@@ -2,15 +2,13 @@
 <html lang="el">
 <head>
   
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <meta charset="UTF-8">
-   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title> index.html</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>index.html</title>
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
       /* Αυτό θα "ξεκλειδώσει" τα κλικ σου αναγκαστικά */
 #loginOverlay.hidden, #loginOverlay[style*="display: none"] {
@@ -44,23 +42,8 @@
     position: fixed;
 }
 
-/* Header & Dragging */
-.modal-header-drag {
-    background: #020617; 
-    color: #7dd3fc;
-    padding: 15px 20px;
-    cursor: grab;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: bold;
-    user-select: none;
-}
-
-.modal-header-drag:active { cursor: grabbing; }
-
-.close-btn-modal { font-size: 24px; cursor: pointer; transition: 0.2s; }
-.close-btn-modal:hover { color: #ef4444; }
+ 
+ 
 
 /* Search & Body */
 .modal-search-wrapper { padding: 15px; background: white; border-bottom: 1px solid #e2e8f0; }
@@ -190,17 +173,16 @@
     position: relative;
     z-index: 2;
 }
-        /* --- ΒΑΣΙΚΑ & LAYOUT --- */
-        #navbar-iframe, .navbar, .b-navbar, #controls { display: none !important; }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        
-        body { 
-            display: flex; 
-            background-color: #f0f9ff; 
-            min-height: 100vh; 
-            color: #1e293b; 
-        }
+      /* --- ΒΑΣΙΚΑ & LAYOUT --- */
+#navbar-iframe, .navbar, .b-navbar, #controls { display: none !important; }
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
 
+body {
+    display: flex;
+    background-color: #f0f9ff;
+    min-height: 100vh;
+    color: #1e293b;
+}
         /* --- DEEP SPACE SIDEBAR --- */
         .sidebar { 
             width: 260px; 
@@ -239,7 +221,7 @@
 .nav-group { display: flex; flex-direction: column; gap: 8px; position: relative; z-index: 2; }
 
 /* ΤΑ ΣΤΑΘΕΡΑ ΚΟΥΜΠΙΑ (Πελάτες, Αγορές, κλπ) */
-.nav-item {
+ .nav-item {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -249,12 +231,12 @@
     border-radius: 10px;
     transition: all 0.3s ease;
     background: rgba(255, 255, 255, 0.03);
-    margin-bottom: 8px; /* Λίγο κενό μεταξύ τους */
+    margin-bottom: 2px; /* Λίγο κενό μεταξύ τους */
     cursor: pointer;
 }
 
 /* Εφέ κίνησης μόνο για τα σταθερά κουμπιά */
-.nav-group { display: flex; flex-direction: column; gap: 8px; position: relative; z-index: 2; }
+.nav-group { display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 2; }
 
 .nav-item { 
     display: flex; align-items: center; gap: 12px;
@@ -285,6 +267,7 @@
             padding: 20px; border-radius: 15px; color: white; text-align: center;
             text-decoration: none; font-size: 0.85rem; font-weight: 700;
         }
+      
         /* --- MAIN CONTENT --- */
         .main-container { margin-left: 260px; flex: 1; display: flex; flex-direction: column; }
         .top-navbar { 
@@ -622,7 +605,25 @@
     
 </head>
 <body>
- 
+ <div id="triton-hub-overlay" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.9); z-index: 99999; justify-content: center; align-items: center; backdrop-filter: blur(8px);">
+    <div style="background: white; padding: 40px; border-radius: 20px; text-align: center; border-top: 10px solid #005A8C; box-shadow: 0 20px 50px rgba(0,0,0,0.5); width: 500px;">
+        <h1 style="color: #005A8C; margin-bottom: 15px; font-size: 28px;">🔵 TRITON HUB ASSISTANT</h1>
+        <p style="font-size: 18px; color: #334155; line-height: 1.6; margin-bottom: 30px;">
+            Καλημέρα! Σήμερα είναι <strong>Τετάρτη</strong>.<br>
+            Μην ξεχάσεις να στείλεις τη λίστα εκκρεμοτήτων στη <strong>METRO</strong> για την πληρωμή της Δευτέρας.
+        </p>
+        
+       <div style="display: flex; flex-direction: column; gap: 12px;">
+            <button onclick="goToMetroAndRemind()" style="background: #005A8C; color: white; border: none; padding: 18px; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.3s;">
+                👉 ΜΕΤΑΒΑΣΗ ΣΤΗ METRO & ΕΛΕΓΧΟΣ
+            </button>
+            <button onclick="document.getElementById('triton-hub-overlay').style.display='none'" style="background: #f1f5f9; color: #64748b; border: none; padding: 12px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600;">
+                Θα το κάνω σε λίγο
+            </button>
+        </div>
+    </div>
+</div>
+  
 <div id="priceAlertBanner" style="display:none; background: #fffbeb; border-left: 5px solid #f59e0b; padding: 15px; margin: 20px auto; max-width: 1100px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); align-items: center; justify-content: space-between; font-family: sans-serif;">
     <div style="display: flex; align-items: center;">
         <span style="font-size: 24px; margin-right: 15px;">📢</span>
@@ -706,7 +707,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <hr style="position: absolute; top: 50%; left: 0; width: 100%; border: 0; border-top: 1px solid #1e293b;">
         </div>
 
-        <button onclick="fakeGoogleLogin()" style="width: 100%; padding: 12px; background: white; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 10px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;">
+        <button onclick="loginWithGoogle()" style="width: 100%; padding: 12px; background: white; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 10px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;">
             <img src="https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png" width="18"> 
             Σύνδεση με Google
         </button>
@@ -725,25 +726,9 @@ document.addEventListener('DOMContentLoaded', () => {
             ☄️ <span class="translate" data-el="Συνοπτική Κατάσταση" data-en="Summary">Συνοπτική Κατάσταση</span>
         </a>
 
-   <div class="nav-item-container">
-    <a href="javascript:void(0)" class="nav-item">
-        📑 <span class="translate" data-el="Παραστατικά" data-en="Invoices">Παραστατικά</span>
-    </a>
-    
-    <div class="submenu">
-        <a href="javascript:void(0)" 
-           onclick="createNewWindow('history.html', '📑 Ιστορικό Παραστατικών', 1100, 800)" 
-           class="submenu-item translate" data-el="Ιστορικό" data-en="History">
-           📂 Ιστορικό Παραστατικών
+        <a href="javascript:void(0)" onclick="createNewWindow('history.html', '📑 Ιστορικό Παραστατικών', 1100, 800)" class="nav-item">
+            📑 <span class="translate" data-el="Παραστατικά" data-en="Invoices">Παραστατικά</span>
         </a>
-        
-        <a href="javascript:void(0)" 
-           onclick="createNewWindow('drafts.html', '📝 Προσχέδια', 1000, 700)" 
-           class="submenu-item translate" data-el="Προσχέδια" data-en="Drafts">
-           📝 Προσχέδια (Drafts)
-        </a>
-    </div>
-</div>
 
         <div class="nav-item-container">
     <a href="#" class="nav-item">
@@ -760,7 +745,11 @@ document.addEventListener('DOMContentLoaded', () => {
             <span>🛸</span> 
             <span class="translate" data-el="Πελάτες" data-en="Customers">Πελάτες</span>
         </a>
-<a href="javascript:void(0)" onclick="createNewWindow('Inventory .html', '📦 Αποθήκη Cloud', 1200, 800)" class="nav-item" style="position: relative;">
+      <a href="javascript:void(0)" onclick="createNewWindow('suppliers.html', '🏛️ Προμηθευτές', 1000, 700)" class="nav-item">
+    <span>🏛️</span> 
+    <span class="translate" data-el="Προμηθευτές" data-en="Suppliers">Προμηθευτές</span>
+</a>
+<a href="javascript:void(0)" onclick="createNewWindow('Inventory.html', '📦 Αποθήκη Cloud', 1200, 800)" class="nav-item" style="position: relative;">
     <span>📦</span> 
     <span class="translate" data-el="Αποθήκη" data-en="Inventory">Αποθήκη</span>
     
@@ -810,16 +799,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     <a href="javascript:void(0)" onclick="createNewWindow('invoice.html?type=TIM', '📄 Τιμολόγιο & Δελτίο', 1200, 850)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;">
                         <span>📄</span> Τιμολόγιο & Δελτίο Αποστολής
                     </a>
-                    <a href="javascript:void(0)" onclick="createNewWindow('invoice.html?type=ΤΙΜΟΛΟΓΙΟ ΠΩΛΗΣΗΣ', '📄 Τιμολόγιο Πώλησης', 1100, 750)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
-                        <span>📄</span> Τιμολόγιο Πώλησης
+                    <a href="javascript:void(0)" onclick="createNewWindow('invoice.html?type=ΤΙΜΟΛΟΓΙΟ ΠΩΛΗΣΗΣ', '📄 Πιστωτικό Τιμολόγιο ', 1100, 750)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
+                        <span>📄</span> Πιστωτικό Τιμολόγιο 
                     </a>
                     <a href="javascript:void(0)" onclick="createNewWindow('deltio.html', '🚚 Δελτίο Αποστολής', 950, 700)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
                         <span>🚚</span> Δελτίο Αποστολής
                     </a>
-                    <a href="javascript:void(0)" onclick="createNewWindow('eispraxi.html?type=ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ', '💰 Απόδειξη Είσπραξης', 750, 800)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
+                    <a href="javascript:void(0)" onclick="createNewWindow('eispraxi.html?type=ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ', '💰 Απόδειξη Είσπραξης', 550, 600)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
                         <span>💰</span> Απόδειξη Είσπραξης
                     </a>
-                    <a href="javascript:void(0)" onclick="createNewWindow('pliromi.html?type=ΑΠΟΔΕΙΞΗ ΠΛΗΡΩΜΗΣ', '💸 Απόδειξη Πληρωμής', 750, 800)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; display: flex; align-items: center; gap: 10px; font-size: 14px;">
+                    <a href="javascript:void(0)" onclick="createNewWindow('pliromi.html?type=ΑΠΟΔΕΙΞΗ ΠΛΗΡΩΜΗΣ', '💸 Απόδειξη Πληρωμής', 550, 600)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; display: flex; align-items: center; gap: 10px; font-size: 14px;">
                         <span>💸</span> Απόδειξη Πληρωμής
                     </a>
                
@@ -889,62 +878,11 @@ document.addEventListener('DOMContentLoaded', () => {
     </main>
 </div>
 
-<script>
-function toggleTritonDropdown(event) {
-    event.stopPropagation();
-    const dropdown = document.getElementById('quickAddDropdown');
-    const isVisible = dropdown.style.display === 'flex';
-    dropdown.style.display = isVisible ? 'none' : 'flex';
-}
-
-// Κλείνει το μενού αν κάνεις κλικ οπουδήποτε αλλού
-document.addEventListener('click', function() {
-    const dropdown = document.getElementById('quickAddDropdown');
-    if (dropdown) dropdown.style.display = 'none';
-});
-
-// Συνάρτηση για άνοιγμα παραθύρων (βεβαιώσου ότι την έχεις ορίσει)
-function createNewWindow(url, title, w, h) {
-    console.log("Opening Window:", url);
-    // Εδώ μπαίνει ο κώδικας για το popup ή το iframe modal σου
-}
-</script>
+ 
   
    
-<script>
- // --- ΣΥΣΤΗΜΑ ΕΙΣΟΔΟΥ & ΕΝΟΙΚΙΑΣΗΣ TRITON ---
-function checkLogin() {
-    const email = document.getElementById('loginEmail').value;
-    const pass = document.getElementById('loginPass').value;
-    const errorMsg = document.getElementById('loginError');
+ <script>
 
-    // 1. ΑΛΛΑΓΗ ΕΔΩ: Βάλε τον προσωρινό κωδικό αντί για TRITON2026
-    if (pass === "12345") { 
-        localStorage.setItem('isLoggedIn', 'true');
-        if(email) localStorage.setItem('triton_user_email', email);
-
-        document.getElementById('loginOverlay').style.opacity = "0";
-        setTimeout(() => {
-            document.getElementById('loginOverlay').style.display = "none";
-        }, 500);
-    } else {
-        errorMsg.style.display = "block";
-        // 2. ΑΛΛΑΓΗ ΕΔΩ: Άλλαξε το μήνυμα που βλέπει ο χρήστης
-        errorMsg.innerText = "❌ Λάθος Κωδικός. Εισάγετε 12345";
-    }
-}
-
-function loginWithGoogle() {
-    const pass = document.getElementById('loginPass').value;
-    
-    // 3. ΑΛΛΑΓΗ ΕΔΩ: Βάλε τον ίδιο προσωρινό κωδικό
-    if (pass === "ΝΕΟΣ_ΚΩΔΙΚΟΣ") {
-        alert("✅ Ο λογαριασμός Google συνδέθηκε επιτυχώς!");
-        checkLogin();
-    } else {
-        alert("⚠️ Πληκτρολογήστε τον Κωδικό (12345) στο πεδίο.");
-    }
-}
 // --- 2. ΡΥΘΜΙΣΕΙΣ ΕΠΙΧΕΙΡΗΣΗΣ (FIXED) ---
 function openSettings() {
     // 1. Φορτώνουμε τα υπάρχοντα στοιχεία στα πεδία
@@ -984,21 +922,7 @@ function closeSettings() {
     }
 }
 
-// --- 2. Η ΑΡΧΙΚΟΠΟΙΗΣΗ ΤΟΥ ΣΥΣΤΗΜΑΤΟΣ (ΣΤΟ ΤΕΛΟΣ ΤΟΥ SCRIPT) ---
-window.onload = function() {
-    console.log("🔱 Triton ERP: Initializing System...");
-
-    // Έλεγχος Login
-    if(localStorage.getItem('isLoggedIn') === 'true') {
-        const loginOverlay = document.getElementById('loginOverlay');
-        if(loginOverlay) loginOverlay.style.display = "none";
-    }
-
-    // Ξεκίνα το Triton Hint (Το μπλε μπανεράκι)
-    showTritonHint(); 
-    
-    console.log("🔱 Triton: System Ready.");
-};
+ 
 // Η νέα συνάρτηση που καθοδηγεί τον χρήστη στο "ανθρωπάκι"
 function showTritonHint() {
     // 1. ΕΛΕΓΧΟΣ: Αν υπάρχει ήδη το banner, μην το ξαναβγάλεις
@@ -1180,50 +1104,8 @@ window.onload = function() {
 };
    </script>
           
-<script>// ==========================================
-// 🔱 1. ΑΡΧΙΚΟΠΟΙΗΣΗ & LOGIN
-// ==========================================
-function completeLogin() {
-    const email = document.getElementById('userEmail').value;
-    const pass = document.getElementById('userPass').value;
-    const overlay = document.getElementById('loginOverlay');
-
-    if (email && pass) {
-        if (overlay) {
-            overlay.style.setProperty('display', 'none', 'important');
-            overlay.style.zIndex = "-1"; 
-        }
-        localStorage.setItem('triton_is_logged_in', 'true');
-        location.reload(); // Reload για να ξεκινήσουν τα πάντα σωστά
-    } else {
-        alert("🔱 Συμπληρώστε Email και Κωδικό!");
-    }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-    const biz = localStorage.getItem('bizSettings');
-    const nameElem = document.getElementById('displayCompanyName');
-    
-    if (!biz) {
-        if (typeof showTritonHint === "function") setTimeout(showTritonHint, 3000); 
-        if(nameElem) nameElem.innerText = "🔱 Triton (Εκκρεμεί Ρύθμιση)";
-    } else {
-        const data = JSON.parse(biz);
-        if(nameElem) nameElem.innerText = data.name;
-    }
-
-    if (localStorage.getItem('triton_is_logged_in') === 'true') {
-        refreshDashboardMetrics();
-        updateLowStockBadge(); // Το Badge της Αποθήκης
-        initMainChart();
-        
-        // Αυτόματη ανανέωση κάθε 2 λεπτά
-        setInterval(() => {
-            refreshDashboardMetrics();
-            updateLowStockBadge();
-        }, 120000);
-    }
-});
+<script>
+ 
 
 // ==========================================
 // 📊 2. DASHBOARD & SUPABASE METRICS
@@ -1380,7 +1262,7 @@ function initMainChart() {
     location.reload(); // Ανανέωση για να "ακουστούν" οι αλλαγές
 }
     </script>      
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ 
 
 <script>
 // ==========================================
@@ -1551,54 +1433,48 @@ document.addEventListener('DOMContentLoaded', () => {
         refreshTritonDashboard();
     }
 });
-      async function checkLowStock() {
-    // Ψάχνουμε προϊόντα με απόθεμα 5 ή λιγότερο
-    const { data, error, count } = await _supabase
-        .from('products')
-        .select('*', { count: 'exact' })
-        .lte('stock', 5);
-
-    const badge = document.getElementById('lowStockBadge');
-    
-    if (!error && count > 0) {
-        badge.innerText = count;
-        badge.style.display = 'block'; // Εμφάνιση αν υπάρχουν ελλείψεις
-    } else {
-        badge.style.display = 'none';  // Απόκρυψη αν όλα είναι οκ
+  
+ 
+  // Έλεγχος για το Popup στο Hub
+function checkHubReminder() {
+    const today = new Date();
+    // Εμφάνιση αν είναι Τετάρτη (3) 
+    // Για δοκιμή τώρα που είναι Κυριακή, μπορείς να αλλάξεις το 3 σε 0
+    if (today.getDay() === 3) {
+        document.getElementById('triton-hub-overlay').style.display = 'flex';
     }
 }
 
-// Εκτέλεση του ελέγχου κάθε φορά που φορτώνει η σελίδα
-checkLowStock();
+// Λειτουργία κουμπιού: Αναζήτηση της METRO αυτόματα
+async function goToMetroAndRemind() {
+    // 1. Κλείνει το popup
+    const overlay = document.getElementById('triton-hub-overlay');
+    if (overlay) overlay.style.display = 'none';
 
-// Προαιρετικά: Επαναλαμβανόμενος έλεγχος κάθε 5 λεπτά
-async function updateLowStockBadge() {
-    try {
-        // ΠΡΟΣΟΧΗ: Χρησιμοποιούμε το supabaseClient (όπως το ορίσαμε στην αρχή)
-        const { count, error } = await supabaseClient
-            .from('products')
-            .select('*', { count: 'exact', head: true })
-            .lte('stock', 5); // lte σημαίνει "μικρότερο ή ίσο με 5"
-
-        const badge = document.getElementById('lowStockBadge');
-        if (!badge) return; // Αν δεν βρει το badge στο HTML, σταματάει εδώ χωρίς σφάλμα
-        
-        if (!error && count > 0) {
-            badge.innerText = count;
-            badge.style.display = 'block'; 
-        } else {
-            badge.style.display = 'none'; 
-        }
-    } catch (err) {
-        console.error("Badge Error:", err);
+    // 2. Γράφει "METRO" στην αναζήτηση για να την βρεις αμέσως
+    const searchInput = document.getElementById('custSearch');
+    if (searchInput) {
+        searchInput.value = "METRO";
+        if (typeof filter === "function") filter();
+        alert("🔵 Η METRO βρέθηκε! Άνοιξε την καρτέλα (📄) για να στείλεις το Email.");
     }
 }
 
-// Εκτέλεση αμέσως μόλις φορτώσει
-updateLowStockBadge();
+// Εκκίνηση μόλις φορτώσει η σελίδα
+window.addEventListener('DOMContentLoaded', checkHubReminder);
+  window.toggleTritonDropdown = function(event) {
+    if (event) event.stopPropagation();
+    const dropdown = document.getElementById('quickAddDropdown');
+    if (!dropdown) return;
+    const isOpen = dropdown.style.display === 'flex';
+    dropdown.style.display = isOpen ? 'none' : 'flex';
+};
 
-// Ανανέωση κάθε 2 λεπτά
-setInterval(updateLowStockBadge, 120000);
+document.addEventListener('click', function() {
+    const dropdown = document.getElementById('quickAddDropdown');
+    if (dropdown) dropdown.style.display = 'none';
+});
+  if (typeof initMainChart === "function") initMainChart();
 </script>
 </body>
 </html>

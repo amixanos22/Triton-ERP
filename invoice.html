@@ -1,63 +1,130 @@
-   <!DOCTYPE html>
+  <!DOCTYPE html>
 <html lang="el">
 <head>
   <meta charset="UTF-8">
   <title>Τιμολόγηση - Πωλήσεις</title>
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdnjs.cloudflare.com https://js.hcaptcha.com https://js.stripe.com https://frontend-assets.supabase.com https://ss.supabase.com https://ph.supabase.com https://vercel.live https://*.pusher.com https://maps.googleapis.com https://web.cmp.usercentrics.eu https://cdn.jsdelivr.net; connect-src 'self' https://pizzmcznytsfqlxnttbv.supabase.co https://*.supabase.co;">
+ <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdnjs.cloudflare.com https://js.hcaptcha.com https://js.stripe.com https://frontend-assets.supabase.com https://ss.supabase.com https://ph.supabase.com https://vercel.live https://*.pusher.com https://maps.googleapis.com https://web.cmp.usercentrics.eu https://cdn.jsdelivr.net https://apis.google.com https://accounts.google.com; connect-src 'self' https://pizzmcznytsfqlxnttbv.supabase.co https://*.supabase.co https://*.googleapis.com;">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <script>
- 
-// Κλείσιμο modal με κλικ έξω (Παραμένει ως έχει)
+// 1. ΔΙΑΧΕΙΡΙΣΗ MODAL
 window.addEventListener('click', function(event) {
     const modal = document.getElementById('newCustomerModal');
-    if (event.target === modal && typeof closeNewCustomerModal === 'function') {
-        closeNewCustomerModal();
+    if (event.target === modal && typeof window.closeNewCustomerModal === 'function') {
+        window.closeNewCustomerModal();
     }
 });
-// 5. CALCULATE ENGINE
+
+// 2. MHXANH ΥΠΟΛΟΓΙΣΜΟΥ (CALCULATE ENGINE)
 window.calculateTotal = function() {
-    let subtotal = 0; let totalVat = 0;
+    let subtotal = 0; 
+    let totalVat = 0;
     const rows = document.querySelectorAll('.item-row, .invoice-row');
+
     rows.forEach(row => {
         const getVal = (sel) => {
             const el = row.querySelector(sel);
-            return parseFloat(el?.value.replace(',', '.') || "0") || 0;
+            if (!el) return 0;
+            // Διαβάζει value αν είναι input, αλλιώς innerText (για σταθερές γραμμές)
+            const rawVal = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') ? el.value : el.innerText;
+            return parseFloat(rawVal.toString().replace(',', '.') || "0") || 0;
         };
+
         const qty = getVal('.row-qty');
         const price = getVal('.row-price');
         const disc = getVal('.row-disc');
         const vatRate = parseFloat(row.getAttribute('data-vat')) || 24;
 
+        // Υπολογισμός Καθαρής Αξίας με στρογγυλοποίηση
         const lineNet = Math.round(((qty * price) * (1 - disc / 100)) * 100) / 100;
+        // Υπολογισμός ΦΠΑ με στρογγυλοποίηση
         const lineVat = Math.round((lineNet * (vatRate / 100)) * 100) / 100;
         
         const lineTotalField = row.querySelector('.row-total');
         if (lineTotalField) {
-            const val = (lineNet + lineVat).toFixed(2).replace('.', ',');
-            lineTotalField.tagName === 'INPUT' ? lineTotalField.value = val : lineTotalField.innerText = val + " €";
+            const formattedTotal = (lineNet + lineVat).toFixed(2).replace('.', ',');
+            if (lineTotalField.tagName === 'INPUT') {
+                lineTotalField.value = formattedTotal;
+            } else {
+                lineTotalField.innerText = formattedTotal + " €";
+            }
         }
-        subtotal += lineNet; totalVat += lineVat;
+        subtotal += lineNet; 
+        totalVat += lineVat;
     });
+
     updateFooterField('footerSubtotal', subtotal);
     updateFooterField('footerVat', totalVat);
     updateFooterField('footerGrandTotal', subtotal + totalVat);
+    
+    // Ενημέρωση και των εναλλακτικών IDs αν υπάρχουν
+    updateFooterField('netAmount', subtotal);
+    updateFooterField('vatAmount', totalVat);
+    updateFooterField('totalAmount', subtotal + totalVat);
 };
 
+// 3. ΕΝΗΜΕΡΩΣΗ FOOTER
 function updateFooterField(id, val) {
     const el = document.getElementById(id);
     if (!el) return;
-    const formatted = val.toLocaleString('el-GR', {minimumFractionDigits: 2}) + " €";
-    el.tagName === 'INPUT' ? el.value = val.toFixed(2) : el.innerText = formatted;
+    const formatted = val.toLocaleString('el-GR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " €";
+    if (el.tagName === 'INPUT') {
+        el.value = val.toFixed(2);
+    } else {
+        el.innerText = formatted;
+    }
 }
 
-// 6. STARTUP
-document.addEventListener('DOMContentLoaded', () => {
-    initTritonSupabase();
-    if (typeof updateDateTime === 'function') updateDateTime();
-    // Start Health Monitor if exists
+// 4. ΗΜΕΡΟΜΗΝΙΑ & ΩΡΑ
+window.updateDateTime = function() {
+    const τώρα = new Date();
+    const dateInput = document.getElementById('invDate');
+    const timeInput = document.getElementById('invTime');
+
+    if (dateInput && !dateInput.value) {
+        dateInput.value = τώρα.toISOString().split('T')[0];
+    }
+    if (timeInput && !timeInput.value) {
+        timeInput.value = τώρα.toTimeString().slice(0, 5);
+    }
+};
+
+// 5. ΦΟΡΤΩΣΗ ΠΕΛΑΤΩΝ ΑΠΟ SUPABASE
+async function initTritonSupabase() {
+    if (!window.client) {
+        console.error("Supabase client missing!");
+        return;
+    }
+    try {
+        const { data, error } = await window.client
+            .from('customers')
+            .select('*')
+            .order('name', { ascending: true });
+
+        if (error) throw error;
+        
+        // Αποθήκευση στη μνήμη για την αναζήτηση
+        window.allCustomers = data || [];
+        console.log("✅ Φορτώθηκαν " + window.allCustomers.length + " πελάτες.");
+    } catch (err) {
+        console.error("Σφάλμα φόρτωσης πελατών:", err.message);
+    }
+}
+
+// 6. ΕΚΚΙΝΗΣΗ (STARTUP)
+document.addEventListener('DOMContentLoaded', async () => {
+    // Φορτώνουμε πρώτα την ώρα/ημερομηνία
+    window.updateDateTime();
+    
+    // Μετά τους πελάτες
+    await initTritonSupabase();
+    
+    // Λοιποί έλεγχοι
     if (typeof startHealthMonitor === 'function') startHealthMonitor();
+    
+    // Αρχικός υπολογισμός αν υπάρχουν ήδη γραμμές
+    window.calculateTotal();
 });
 </script>
 
@@ -189,6 +256,23 @@ document.addEventListener('DOMContentLoaded', () => {
 }
 .search-item:hover { background: #f8fafc; color: #0369a1; }
   
+    /* Triton Color Palette Overrides */
+    .triton-modal input:focus, .triton-modal select:focus {
+        border-color: #0ea5e9 !important;
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2) !important;
+    }
+    
+    #saveCustBtn {
+        background: #0369a1 !important; /* Deep Triton Blue */
+        transition: all 0.2s;
+    }
+    
+    #saveCustBtn:hover {
+        background: #0ea5e9 !important;
+        transform: translateY(-1px);
+    }
+ 
 </style>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -199,7 +283,6 @@ document.addEventListener('DOMContentLoaded', () => {
 <body>
   
   
-   
 <div class="top-banner">
     <div><span style="font-size: 1.5rem; margin-right: 10px;">🏢</span> ΣΥΣΤΗΜΑ ΔΙΑΧΕΙΡΙΣΗΣ v1.0</div>
 </div>
@@ -208,37 +291,53 @@ document.addEventListener('DOMContentLoaded', () => {
     <div id="header">
         <div style="display: flex; align-items: center; gap: 15px;">
             <span style="font-size: 1.5rem;">🚀</span>
-            <select id="mainDocType" style="background: #0ea5e9; color: white; border: none; font-size: 1.2rem; font-weight: 800; padding: 5px 10px; border-radius: 8px; cursor: pointer; text-transform: uppercase;">
-                <option value="ΤΙΜΟΛΟΓΙΟ ΠΩΛΗΣΗΣ">ΤΙΜΟΛΟΓΙΟ ΠΩΛΗΣΗΣ</option>
-                <option value="ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ">ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ</option>
-                <option value="ΤΙΜΟΛΟΓΙΟ - ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ">ΤΙΜΟΛΟΓΙΟ - ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ</option>
-                <option value="ΠΙΣΤΩΤΙΚΟ ΤΙΜΟΛΟΓΙΟ">ΠΙΣΤΩΤΙΚΟ ΤΙΜΟΛΟΓΙΟ</option>
-                <option value="ΑΠΟΔΕΙΞΗ ΛΙΑΝΙΚΗΣ">ΑΠΟΔΕΙΞΗ ΛΙΑΝΙΚΗΣ</option>
-                <option value="ΤΙΜΟΛΟΓΙΟ ΑΓΟΡΑΣ" style="background: #475569;">ΤΙΜΟΛΟΓΙΟ ΑΓΟΡΑΣ</option>
-                <option value="ΔΕΛΤΙΟ ΠΟΣΟΤΙΚΗΣ ΠΑΡΑΛΑΒΗΣ" style="background: #475569;">ΔΕΛΤΙΟ ΠΟΣΟΤΙΚΗΣ ΠΑΡΑΛΑΒΗΣ</option>
+            <select id="mainDocType" style="background: #0ea5e9; color: white; border: none; font-size: 14px; font-weight: 800; padding: 5px 10px; border-radius: 8px; cursor: pointer; text-transform: uppercase;">
+                
+  <option value="ΤΙΜΟΛΟΓΙΟ - ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ" selected>ΤΙΜΟΛΟΓΙΟ & ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ (ΠΩΛΗΣΗ)</option>
+    
+    <option value="ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ">ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ (ΜΟΝΟ ΔΙΑΚΙΝΗΣΗ)</option>
+    
+    <option value="ΠΙΣΤΩΤΙΚΟ ΣΥΣΧΕΤΙΖΟΜΕΝΟ" style="color: #dc2626; font-weight: bold;">⚠️ ΠΙΣΤΩΤΙΚΟ (ΑΚΥΡΩΣΗ ΤΙΜΟΛΟΓΙΟΥ)</option>
+    <option value="ΠΙΣΤΩΤΙΚΟ ΜΗ ΣΥΣΧΕΤΙΖΟΜΕΝΟ" style="color: #ea580c;">🔄 ΠΙΣΤΩΤΙΚΟ (ΕΠΙΣΤΡΟΦΗ ΕΜΠΟΡΕΥΜΑΤΩΝ)</option>
+    
+    <option value="ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ" style="color: #16a34a; font-weight: bold;">💰 ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ (ΑΠΟ ΠΕΛΑΤΗ)</option>
+    <option value="ΑΠΟΔΕΙΞΗ ΠΛΗΡΩΜΗΣ" style="color: #991b1b;">💸 ΑΠΟΔΕΙΞΗ ΠΛΗΡΩΜΗΣ (ΣΕ ΠΡΟΜΗΘΕΥΤΗ)</option>
+    
+    <option value="ΑΠΟΔΕΙΞΗ ΛΙΑΝΙΚΗΣ">ΑΠΟΔΕΙΞΗ ΛΙΑΝΙΚΗΣ (ΙΔΙΩΤΕΣ)</option>
+    
+    <option value="ΤΙΜΟΛΟΓΙΟ ΑΓΟΡΑΣ" style="background: #475569; color: white;">🛒 ΤΙΜΟΛΟΓΙΟ ΑΓΟΡΑΣ (ΕΞΟΔΟ)</option>
+    <option value="ΔΕΛΤΙΟ ΠΟΣΟΤΙΚΗΣ ΠΑΡΑΛΑΒΗΣ" style="background: #475569; color: white;">📦 ΔΕΛΤΙΟ ΠΟΣΟΤΙΚΗΣ ΠΑΡΑΛΑΒΗΣ (ΑΠΟ ΠΡΟΜΗΘΕΥΤΗ)</option>
             </select>
-            <button type="button" onclick="openVendorModal()" style="background: #020617; color: #7dd3fc; border: 1px solid #0ea5e9; padding: 5px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.8rem; white-space: nowrap;">
-                ➕ ΑΓΟΡΑ
-            </button>
+          <div style="display: flex; align-items: center; gap: 8px;">
+    <span style="color: #7dd3fc; font-size: 0.75rem; font-weight: bold; white-space: nowrap;">ΑΡ. ΔΕΛΤΙΟΥ:</span>
+    <input type="text" id="externalReference" disabled 
+           placeholder="---" 
+           style="background: #020617; color: #7dd3fc; border: 1px solid #0ea5e9; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; width: 130px; outline: none; transition: 0.3s;">
+</div>
         </div>
         <div id="displayDocNumber" style="color: #7dd3fc; font-weight: bold; font-size: 1.1rem;"></div>
         <input type="hidden" id="docSeries" value="AA">
         <input type="hidden" id="docNumber" value="001">
     </div>   
-   
-    <form id="invoiceForm">
-    <div class="top-section" style="display: flex; gap: 15px; background: #fff; padding: 15px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; align-items: flex-end;">
-    <div class="input-group" style="flex: 1;">
-        <label style="font-weight: bold; display: block; margin-bottom: 5px;">Ημερομηνία</label>
-        <input type="date" id="invoiceDate" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
+  
+  
+  
+  <div class="top-section" style="display: flex; flex-wrap: wrap; gap: 25px; background: #fff; padding: 25px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 25px; align-items: flex-end;">
+    <div class="input-group" style="flex: 1; min-width: 180px;">
+        <label style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">📅 Ημερομηνία</label>
+        <input type="date" id="invoiceDate" style="width: 100%; padding: 10px; border: 2px solid #0ea5e9; border-radius: 8px; background: #f8fafc; font-weight: bold; outline: none; box-sizing: border-box;">
     </div>
-    <div class="input-group" style="flex: 1;">
-        <label style="font-weight: bold; display: block; margin-bottom: 5px;">Ώρα</label>
-        <input type="time" id="invoiceTime" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
+
+    <div class="input-group" style="flex: 1; min-width: 130px;">
+        <label style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">🕒 Ώρα</label>
+        <input type="time" id="invoiceTime" style="width: 100%; padding: 10px; border: 2px solid #0ea5e9; border-radius: 8px; background: #f8fafc; font-weight: bold; outline: none; box-sizing: border-box;">
     </div>
-    <div class="button-stack" style="display: flex; gap: 10px;">
-     </div>    
+
+    <div class="input-group" style="flex: 1; min-width: 180px;">
+        <label style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">🔢 Αρ. Παραστατικού</label>
+        <input type="text" id="manualDocNumber" placeholder="π.χ. ΤΔΑ-1050" style="width: 100%; padding: 10px; border: 2px solid #0ea5e9; border-radius: 8px; background: #f8fafc; font-weight: bold; outline: none; box-sizing: border-box;">
     </div>
+</div>
    
     
    
@@ -260,12 +359,14 @@ document.addEventListener('DOMContentLoaded', () => {
         <div style="display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr; gap: 15px; align-items: flex-end;">
             <div class="input-group">
                 <label style="font-weight:bold; display:block; margin-bottom:5px;">Επωνυμία / Ονοματεπώνυμο</label>
-                <input type="text" id="custName" placeholder="Αναζήτηση..." list="customersList" oninput="fillCustomerData(this.value)" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+               <input type="text" id="custName" placeholder="Αναζήτηση..." oninput="handleCustomerSearch(this)" autocomplete="off" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+              
                 <datalist id="customersList"></datalist>
             </div>
    
           
-        <div class="input-group">
+      
+    <div class="input-group">
     <div style="display: flex; gap: 5px;">
         <button type="button" 
                 onclick="openNewCustomerModal()" 
@@ -273,16 +374,15 @@ document.addEventListener('DOMContentLoaded', () => {
             ➕ ΝΕΟΣ ΠΕΛΑΤΗΣ
         </button>
         
-        <button type="button" 
-                onclick="openQuickBranchModal()" 
-                style="width:40px; height:38px; background:#0ea5e9; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;" 
-                title="Προσθήκη Υποκαταστήματος">
-            🏢+
-        </button>
+      <button type="button" 
+        onclick="addBranch()" 
+        style="width:40px; height:38px; background:#0ea5e9; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;" 
+        title="Προσθήκη Υποκαταστήματος">
+    🏢+
+</button>
     </div>
 </div> ```
 
- 
           
       
           
@@ -323,9 +423,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       <div style="display: grid; grid-template-columns: 2.2fr 1fr 1fr 1.5fr; gap: 15px; align-items: flex-end;">
     <div class="input-group"> 
-        <label style="font-weight:bold; display:block; margin-bottom:5px;">Διεύθυνση Έδρας</label>
-        <input type="text" id="custAddress" readonly style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px; background: #f8fafc;">
-    </div>
+    <label style="font-weight:bold; display:block; margin-bottom:5px;">Διεύθυνση Έδρας</label>
+    <input type="text" id="custAddress" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px; background: white;">
+</div>
+         
 
     <div class="input-group">
         <label style="font-weight:bold; display:block; margin-bottom:5px;">Τηλέφωνο</label>
@@ -385,19 +486,28 @@ document.addEventListener('DOMContentLoaded', () => {
     </div>
 </div>
 
+<div style="margin: 0 20px 15px 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+    <label style="display: block; font-weight: 800; color: #1e293b; margin-bottom: 8px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+        📝 Παρατηρήσεις Τιμολογίου
+    </label>
+    <textarea id="invoiceNotes" rows="2" 
+        style="width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 0.95rem; resize: none; box-sizing: border-box; background: #f8fafc; transition: 0.2s;"
+        placeholder="Προσθέστε σχόλια ή πληροφορίες παράδοσης..."
+        onfocus="this.style.background='#fff'; this.style.borderColor='#0ea5e9';"></textarea>
+</div>
+
 <div class="bottom-bar" style="display: flex; justify-content: space-between; align-items: flex-end; padding: 20px 30px; background: #fff; border-top: 2px solid #f1f5f9; margin-top: 15px;">
     
     <div style="display: flex; gap: 10px; padding-bottom: 5px;">
-        
-       <button type="button" onclick="saveAsDraft()" 
-        style="background: #fffbeb; color: #b45309; border: 1px solid #fde68a; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.85rem; transition: 0.2s; display: flex; align-items: center; gap: 5px;"
-        onmouseover="this.style.background='#fef3c7'"
-        onmouseout="this.style.background='#fffbeb'">
-    📝 ΠΡΟΣΧΕΔΙΟ
-</button>
+        <button type="button" onclick="saveAsDraft()" 
+            style="background: #fffbeb; color: #b45309; border: 1px solid #fde68a; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.85rem; transition: 0.2s; display: flex; align-items: center; gap: 5px;"
+            onmouseover="this.style.background='#fef3c7'"
+            onmouseout="this.style.background='#fffbeb'">
+            📝 ΠΡΟΣΧΕΔΙΟ
+        </button>
 
         <button type="button" onclick="finalizeAndPrint()" 
-                style="background: linear-gradient(135deg, #0369a1, #0ea5e9); color: white; border: none; padding: 10px 25px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(3, 105, 161, 0.2);">
+            style="background: linear-gradient(135deg, #0369a1, #0ea5e9); color: white; border: none; padding: 10px 25px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(3, 105, 161, 0.2);">
             🖨️ ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ
         </button>
     </div>
@@ -417,237 +527,1430 @@ document.addEventListener('DOMContentLoaded', () => {
             <span id="finalValue" style="border-top: 1px solid #e2e8f0; padding-top: 4px; font-weight: 800; color: #1e293b;">0,00 €</span>
         </div>
 
-      <div style="border-top: 2px solid #0369a1; padding-top: 10px; margin-top: 5px;">
-    <div style="font-size: 0.75rem; color: #0369a1; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: -2px;">
-        ΣΥΝΟΛΙΚΟ ΠΛΗΡΩΤΕΟ
-    </div>
-    <div id="totalAmount" style="font-size: 2.2rem; font-weight: 900; color: #1e293b; line-height: 1; letter-spacing: -1px;">
-        0,00 €
+        <div style="border-top: 2px solid #0369a1; padding-top: 10px; margin-top: 5px;">
+            <div style="font-size: 0.75rem; color: #0369a1; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: -2px;">
+                ΣΥΝΟΛΙΚΟ ΠΛΗΡΩΤΕΟ
+            </div>
+            <div id="totalAmount" style="font-size: 2.2rem; font-weight: 900; color: #1e293b; line-height: 1; letter-spacing: -1px;">
+                0,00 €
+            </div>
+        </div>
     </div>
 </div>
- 
-      <script>
+      
+     <script>
 /* =============================================================
-   🔱 TRITON ERP: ENGINE V24.0 - FINAL CUSTOMIZED BUILD
+   🔱 TRITON ERP: THE "ALL-IN-ONE" MASTER SCRIPT (V24.5)
    ============================================================= */
 
 window.allProducts = [];
+window.allTransporters = [];
+window.currentCustomerBranches = [];
 let isProcessingEnter = false;
 
 const SUPABASE_URL = 'https://pizzmcznytsfqlxnttbv.supabase.co'; 
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI';
 
-// 1. ΣΥΝΔΕΣΗ & ΦΟΡΤΩΣΗ
-async function initTriton() {
-    if (typeof window.supabase !== 'undefined') {
-        window.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        console.log("✅ Triton Engine Active");
-        
-        // Φόρτωση Προϊόντων
-        const { data } = await window.client.from('products').select('*');
-        if (data) window.allProducts = data;
+ 
 
-        // Αρχική Ημερομηνία/Ώρα
-        const now = new Date();
-        if(document.getElementById('invoiceDate')) document.getElementById('invoiceDate').value = now.toISOString().split('T')[0];
-        if(document.getElementById('invoiceTime')) document.getElementById('invoiceTime').value = now.toTimeString().slice(0,5);
-        
-        if (document.querySelectorAll('.item-row').length === 0) window.addItemRow();
-    }
-}
-
-// 2. ΑΝΑΖΗΤΗΣΗ ΠΕΛΑΤΗ (Στο κεντρικό Form)
-// Προσθήκη event listener στο custName για Live Search
-document.addEventListener('input', function(e) {
-    if (e.target.id === 'custName') {
-        handleCustomerSearch(e.target);
-    }
-});
-
+// 2. ΑΝΑΖΗΤΗΣΗ ΠΕΛΑΤΗ & ΑΥΤΟΜΑΤΟ ΓΕΜΙΣΜΑ (ΑΠΟ BRANCHES)
 async function handleCustomerSearch(input) {
     const term = input.value.trim();
-    let list = document.getElementById('customer-dropdown');
-    if (list) list.remove();
     if (term.length < 2) return;
 
-    const { data } = await window.client.from('customers')
-        .select('*')
-        .or(`name.ilike.%${term}%,afm.ilike.%${term}%`)
-        .limit(5);
+    try {
+        const { data } = await window.client.from('customers')
+            .select('*')
+            .or(`name.ilike.%${term}%,afm.ilike.%${term}%`)
+            .limit(5);
 
-    if (data && data.length > 0) {
-        list = document.createElement('div');
-        list.id = 'customer-dropdown';
-        list.style = "position:absolute; top:100%; left:0; width:100%; background:white; border:2px solid #0ea5e9; border-radius:8px; z-index:9999; box-shadow:0 10px 20px rgba(0,0,0,0.2); cursor:pointer;";
-        
-        data.forEach(cust => {
-            const item = document.createElement('div');
-            item.style = "padding:12px; border-bottom:1px solid #f1f5f9; color:#1e293b;";
-            item.innerHTML = `<b>${cust.name}</b> - <small>${cust.afm}</small>`;
-            item.onclick = () => {
-                // Γέμισμα με τα IDs του δικού σου HTML
-                document.getElementById('custName').value = cust.name || '';
-                document.getElementById('custJob').value = cust.job || '';
-                document.getElementById('custAfm').value = cust.afm || '';
-                document.getElementById('custDoy').value = cust.doy || '';
-                document.getElementById('custCity').value = cust.city || '';
-                document.getElementById('custZip').value = cust.zip || '';
-                document.getElementById('custAddress').value = cust.address || '';
-                document.getElementById('custPhone').value = cust.phone || '';
-                document.getElementById('custEmail').value = cust.email || '';
-                list.remove();
-                document.getElementById('custJob').focus();
-            };
-            list.appendChild(item);
-        });
-        input.parentElement.style.position = 'relative';
-        input.parentElement.appendChild(list);
+        let list = document.getElementById('customer-dropdown');
+        if (list) list.remove();
+
+        if (data && data.length > 0) {
+            list = document.createElement('div');
+            list.id = 'customer-dropdown';
+            list.style = "position:absolute; background:white; border:2px solid var(--triton-blue); z-index:9999; width:100%; cursor:pointer; box-shadow: 0 10px 15px rgba(0,0,0,0.1); border-radius:8px; margin-top:5px;";
+            
+            data.forEach(cust => {
+                const item = document.createElement('div');
+                item.style = "padding:12px; border-bottom:1px solid #f1f5f9; transition: background 0.2s;";
+                item.onmouseover = () => item.style.background = "#f8fafc";
+                item.onmouseout = () => item.style.background = "white";
+                item.innerHTML = `<strong>${cust.name}</strong><br><small style="color:#64748b;">ΑΦΜ: ${cust.afm || '---'} | ${cust.city || ''}</small>`;
+                
+                item.onclick = () => {
+                    window.currentCustomerId = cust.id;
+                    window.currentCustomerBranches = cust.branches || [];
+
+                    const smartFill = (label, value) => {
+                        const possibleIds = [
+                            label, 
+                            'm' + label, 
+                            'cust' + label, 
+                            label.toLowerCase(), 
+                            'm' + label.toLowerCase()
+                        ];
+                        
+                        for (let id of possibleIds) {
+                            const el = document.getElementById(id);
+                            if (el) {
+                                el.value = value || '';
+                                break; 
+                            }
+                        }
+                    };
+
+                    // --- 1. ΓΕΜΙΣΜΑ ΕΠΙΠΕΔΟΥ 1: ΦΟΡΟΛΟΓΙΚΑ & ΕΔΡΑ (ΠΡΟΤΕΡΑΙΟΤΗΤΑ) ---
+                    smartFill('Name', cust.name);
+                    smartFill('Afm', cust.afm);
+                    smartFill('Job', cust.job);
+                    smartFill('Doy', cust.doy);
+                    smartFill('Email', cust.email);
+                    smartFill('Addr', cust.address); // Χρησιμοποιεί το mAddr ή Addr
+                    smartFill('Address', cust.address);
+                    smartFill('City', cust.city);
+                    smartFill('Tk', cust.zip);
+                    smartFill('Zip', cust.zip);
+                    smartFill('Phone', cust.phone);
+
+                    // --- 2. ΕΙΔΙΚΗ ΡΥΘΜΙΣΗ: ΑΠΑΛΛΑΓΗ ΦΠΑ ---
+                    const vatCheck = document.getElementById('mVatExempt');
+                    if (vatCheck) {
+                        vatCheck.checked = cust.vat_exempt === true;
+                        // Οπτική ειδοποίηση αν είναι τσεκαρισμένο
+                        vatCheck.parentElement.style.background = cust.vat_exempt ? '#fff1f2' : '#fff';
+                    }
+
+                    // --- 3. ΓΕΜΙΣΜΑ ΕΠΙΠΕΔΟΥ 2: ΕΜΠΟΡΙΚΗ ΠΟΛΙΤΙΚΗ ---
+                    smartFill('CreditLimit', cust.credit_limit);
+                    
+                    const payMethod = document.getElementById('payMethodSelect');
+                    if (payMethod) {
+                        payMethod.value = cust.payment_method || '1';
+                    }
+
+                    // --- 4. ΥΠΟΚΑΤΑΣΤΗΜΑΤΑ (JSON) ---
+                    // Αν υπάρχει συνάρτηση που σχεδιάζει τα υποκαταστήματα στο modal:
+                    if (typeof renderBranches === "function") {
+                        renderBranches(cust.branches || []);
+                    }
+
+                    list.remove();
+                    
+                    // Focus στο επόμενο πεδίο για ταχύτητα
+                    const next = document.getElementById('mJob') || document.getElementById('Job');
+                    if(next) next.focus();
+                };
+                list.appendChild(item);
+            });
+            input.parentElement.style.position = 'relative';
+            input.parentElement.appendChild(list);
+        }
+    } catch (err) { 
+        console.error("Search Error:", err); 
     }
 }
-
-// 3. NAVIGATION ENTER (Ακολουθεί τη σειρά του HTML σου)
+// 3. ΠΛΟΗΓΗΣΗ ΜΕ ENTER
 window.addEventListener('keydown', function(e) {
     if (e.key === 'Enter') {
         const target = e.target;
         if (target.tagName === 'BUTTON' || target.tagName === 'TEXTAREA') return;
         e.preventDefault();
-
+        
         if (isProcessingEnter) return;
         isProcessingEnter = true; setTimeout(() => isProcessingEnter = false, 150);
 
-        // Σειρά πλοήγησης βάσει του Grid σου
-        const flow = {
-            'custName': 'custJob',
-            'custJob': 'custAfm',
-            'custAfm': 'custDoy',
-            'custDoy': 'custCity',
-            'custCity': 'custZip',
-            'custZip': 'custPhone', // ΤΚ -> ΤΗΛΕΦΩΝΟ (Όπως το ζήτησες)
-            'custPhone': 'custEmail',
-            'custEmail': 'deliveryPoint'
-        };
+        const flow = ['custName', 'custJob', 'custAfm', 'custDoy', 'custCity', 'custZip', 'custPhone', 'custEmail', 'deliveryPoint'];
+        const currentIdx = flow.indexOf(target.id);
 
-        const nextId = flow[target.id];
-        if (nextId) {
-            const nextEl = document.getElementById(nextId);
-            if (nextEl) { nextEl.focus(); if(nextEl.select) nextEl.select(); return; }
+        if (currentIdx > -1 && currentIdx < flow.length - 1) {
+            const next = document.getElementById(flow[currentIdx + 1]);
+            if (next) { next.focus(); return; }
         }
 
-        // Πλοήγηση στις γραμμές
         const row = target.closest('.item-row');
         if (row) {
-            const inps = Array.from(row.querySelectorAll('input'));
-            const idx = inps.indexOf(target);
-            if (idx < inps.length - 1) inps[idx+1].focus();
+            const rowInputs = Array.from(row.querySelectorAll('input'));
+            const idx = rowInputs.indexOf(target);
+            if (idx < rowInputs.length - 1) rowInputs[idx+1].focus();
             else window.addItemRow();
         }
     }
 }, true);
 
-// 4. ΑΝΑΖΗΤΗΣΗ ΠΡΟΪΟΝΤΩΝ ΣΤΙΣ ΓΡΑΜΜΕΣ
+// 4. ΠΡΟΪΟΝΤΑ & ΥΠΟΛΟΓΙΣΜΟΙ
+window.addItemRow = function() {
+    const container = document.getElementById('itemsContainer');
+    if (!container) return;
+
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    // Ορίζουμε το default ΦΠΑ στη γραμμή (24%) μέχρι να επιλεγεί προϊόν
+    row.dataset.vat = "24"; 
+
+    row.style = "display:grid; grid-template-columns: 40px 120px 1fr 80px 100px 80px 100px 40px; gap: 10px; padding: 10px; border-bottom: 1px solid #f1f5f9; align-items:center; background:white;";
+
+    row.innerHTML = `
+        <div style="text-align:center; color:#64748b; font-size:12px;">${container.children.length + 1}</div>
+        <input type="text" class="row-code" placeholder="ΚΩΔ" style="border:1px solid #cbd5e1; border-radius:4px; padding:5px;">
+        <input type="text" class="row-desc" placeholder="Περιγραφή..." style="border:1px solid #cbd5e1; border-radius:4px; padding:5px;">
+        <input type="number" class="row-qty" value="1" step="1" style="border:1px solid #cbd5e1; border-radius:4px; padding:5px; text-align:center;">
+        <input type="number" class="row-price" placeholder="0.00" step="0.01" style="border:1px solid #cbd5e1; border-radius:4px; padding:5px; text-align:right;">
+        <input type="number" class="row-disc" value="0" step="0.5" style="border:1px solid #cbd5e1; border-radius:4px; padding:5px; text-align:center;">
+        <div class="row-total" style="text-align:right; font-weight:bold; color:#0369a1;">0,00 €</div>
+        <button type="button" onclick="this.closest('.item-row').remove(); window.calculateTotal();" style="color:#ef4444; border:none; background:none; cursor:pointer; font-size:18px;">✕</button>
+    `;
+
+    container.appendChild(row);
+
+    // Προσθήκη Event Listeners για αυτόματο υπολογισμό σε κάθε αλλαγή
+    row.querySelectorAll('input').forEach(input => {
+        input.addEventListener('input', window.calculateTotal);
+    });
+};
+
+// 5. LIVE PRODUCT SEARCH
 document.addEventListener('input', function(e) {
-    if (e.target.classList.contains('row-desc')) {
+    if (e.target.classList.contains('row-desc') || e.target.classList.contains('row-code')) {
         const query = e.target.value.toLowerCase();
         const row = e.target.closest('.item-row');
-        let results = document.getElementById('product-results');
-        if (results) results.remove();
+        let res = document.getElementById('product-results');
+        if (res) res.remove();
         if (query.length < 2) return;
 
         const matches = (window.allProducts || []).filter(p => 
-            p.name?.toLowerCase().includes(query) || p.code?.toLowerCase().includes(query)
+            (p.name||"").toLowerCase().includes(query) || (p.code||"").toLowerCase().includes(query)
         ).slice(0, 10);
 
-        if (matches.length > 0) {
-            results = document.createElement('div');
-            results.id = 'product-results';
-            results.style = `position:absolute; background:white; border:2px solid #0ea5e9; border-radius:8px; z-index:9999; width:${e.target.offsetWidth}px; box-shadow:0 10px 15px rgba(0,0,0,0.1); cursor:pointer;`;
+        if (matches.length) {
+            res = document.createElement('div'); res.id = 'product-results';
+            res.style = "position:absolute; background:white; border:2px solid #0ea5e9; z-index:9999; width:"+e.target.offsetWidth+"px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);";
             matches.forEach(p => {
                 const item = document.createElement('div');
-                item.style = "padding:10px; border-bottom:1px solid #f1f5f9; font-size:13px;";
-                item.innerHTML = `<strong>${p.code || ''}</strong> - ${p.name} <span style="float:right; color:#059669;">${p.price}€</span>`;
-                item.onclick = () => {
+                item.style = "padding:8px; border-bottom:1px solid #eee; cursor:pointer;";
+                item.innerHTML = `<b>${p.code}</b> - ${p.name} <span style="float:right; color:#64748b;">ΦΠΑ: ${p.vat_percent || p.vat || 24}%</span>`;
+                
+                item.onmousedown = (ev) => {
+                    ev.preventDefault();
                     row.querySelector('.row-code').value = p.code || '';
                     row.querySelector('.row-desc').value = p.name;
                     row.querySelector('.row-price').value = p.price;
-                    results.remove();
-                    window.calculateTotal();
+                    
+                    // --- ΕΔΩ ΓΙΝΕΤΑΙ Η ΔΙΟΡΘΩΣΗ ---
+                    // Αποθηκεύουμε το ΦΠΑ του συγκεκριμένου προϊόντος στη γραμμή
+                    row.dataset.vat = p.vat_percent || p.vat || 24; 
+                    
+                    res.remove(); 
+                    window.calculateTotal(); // Ξανατρέχουμε τους υπολογισμούς
                     row.querySelector('.row-qty').focus();
                 };
-                results.appendChild(item);
+                res.appendChild(item);
             });
             const rect = e.target.getBoundingClientRect();
-            results.style.top = (window.scrollY + rect.bottom) + 'px';
-            results.style.left = (window.scrollX + rect.left) + 'px';
-            document.body.appendChild(results);
+            res.style.top = (window.scrollY + rect.bottom) + 'px';
+            res.style.left = (window.scrollX + rect.left) + 'px';
+            document.body.appendChild(res);
         }
     }
 });
-
-// 5. ΓΡΑΜΜΕΣ & ΥΠΟΛΟΓΙΣΜΟΙ
-window.addItemRow = function() {
-    const container = document.getElementById('itemsContainer');
-    const row = document.createElement('div');
-    row.className = 'item-row';
-    row.style = "display:grid; grid-template-columns: 50px 110px 1fr 100px 100px 80px 100px 40px; gap: 20px; padding: 10px 20px; border-bottom: 1px solid #f1f5f9; align-items:center; background:white;";
-    row.innerHTML = `
-        <div style="text-align:center; font-size:12px; color:#64748b;">${container.children.length + 1}</div>
-        <input type="text" class="row-code" placeholder="ΚΩΔ" style="width:100%; border:1px solid #cbd5e1; border-radius:4px; padding:5px;">
-        <input type="text" class="row-desc" placeholder="Περιγραφή..." style="width:100%; border:1px solid #cbd5e1; border-radius:4px; padding:5px;">
-        <input type="number" class="row-qty" value="1" style="width:100%; text-align:center; border:1px solid #cbd5e1; border-radius:4px; padding:5px;">
-        <input type="number" class="row-price" placeholder="0.00" style="width:100%; text-align:right; border:1px solid #cbd5e1; border-radius:4px; padding:5px;">
-        <input type="number" class="row-disc" value="0" style="width:100%; text-align:center; border:1px solid #cbd5e1; border-radius:4px; padding:5px;">
-        <div class="row-total" style="text-align:right; font-weight:bold; color:#0369a1;">0,00 €</div>
-        <button type="button" onclick="this.closest('.item-row').remove(); window.calculateTotal();" style="color:#ef4444; background:none; border:none; cursor:pointer; font-weight:bold;">✕</button>
-    `;
-    container.appendChild(row);
-    row.querySelectorAll('input').forEach(i => i.oninput = window.calculateTotal);
-    setTimeout(() => row.querySelector('.row-code').focus(), 50);
-};
-
+       
+// 2. ΔΙΟΡΘΩΜΕΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ (ΟΧΙ ΠΙΑ ΚΑΡΦΩΤΟ 24%)
 window.calculateTotal = function() {
-    let subtotal = 0, totalVat = 0;
+    let totalNet = 0;
+    let totalVatAmount = 0;
+
     document.querySelectorAll('.item-row').forEach(row => {
         const q = parseFloat(row.querySelector('.row-qty').value) || 0;
         const p = parseFloat(row.querySelector('.row-price').value) || 0;
-        const d = parseFloat(row.querySelector('.row-disc').value) || 0;
-        const net = (q * p) * (1 - d/100);
-        const vat = net * 0.24;
-        row.querySelector('.row-total').innerText = (net + vat).toFixed(2).replace('.', ',') + " €";
-        subtotal += net; totalVat += vat;
+        const d = parseFloat(row.querySelector('.row-disc')?.value) || 0;
+        
+        // --- ΕΔΩ ΓΙΝΕΤΑΙ Η ΔΙΟΡΘΩΣΗ ---
+        // Διαβάζουμε το ΦΠΑ από το dataset της γραμμής. Αν δεν υπάρχει (π.χ. χειροκίνητη εγγραφή), βάζουμε 24.
+        const currentVatRate = parseFloat(row.dataset.vat) || 24;
+
+        const netLine = (q * p) * (1 - d/100);
+        const vatLine = netLine * (currentVatRate / 100); // Υπολογισμός με το σωστό συντελεστή!
+
+        totalNet += netLine;
+        totalVatAmount += vatLine;
+
+        // Ενημέρωση συνόλου γραμμής (Καθαρό + ΦΠΑ)
+        const rowTotalDisplay = row.querySelector('.row-total');
+        if (rowTotalDisplay) {
+            rowTotalDisplay.innerText = (netLine + vatLine).toLocaleString('el-GR', {minimumFractionDigits:2}) + " €";
+        }
     });
+
+    // Ενημέρωση των τελικών πεδίων στο κάτω μέρος της φόρμας
+    if(document.getElementById('netAmount')) 
+        document.getElementById('netAmount').innerText = totalNet.toLocaleString('el-GR', {minimumFractionDigits:2}) + " €";
     
-    document.getElementById('netAmount').innerText = subtotal.toFixed(2).replace('.', ',') + " €";
-    document.getElementById('vatAmount').innerText = totalVat.toFixed(2).replace('.', ',') + " €";
-    document.getElementById('totalAmount').innerText = (subtotal + totalVat).toFixed(2).replace('.', ',') + " €";
-    document.getElementById('finalValue').innerText = (subtotal + totalVat).toFixed(2).replace('.', ',') + " €";
+    if(document.getElementById('vatAmount')) 
+        document.getElementById('vatAmount').innerText = totalVatAmount.toLocaleString('el-GR', {minimumFractionDigits:2}) + " €";
+    
+    if(document.getElementById('totalAmount')) 
+        document.getElementById('totalAmount').innerText = (totalNet + totalVatAmount).toLocaleString('el-GR', {minimumFractionDigits:2}) + " €";
+};
+async function finalizeAndPrint() {
+    const afm = document.getElementById('custAfm')?.value;
+    
+    // Καθαρισμός του total από "€" και μετατροπή κόμματος σε τελεία
+    const totalElement = document.getElementById('totalAmount');
+    let totalText = totalElement?.innerText || "0";
+    const total = parseFloat(totalText.replace('€', '').replace('.', '').replace(',', '.').trim()) || 0;
+    
+    const selectedDate = document.getElementById('invoiceDate')?.value;
+    const selectedTime = document.getElementById('invoiceTime')?.value;
+    const fullDateTime = `${selectedDate}T${selectedTime || '00:00'}:00`;
+
+    if(!afm || total === 0) return alert("⚠️ Συμπληρώστε πελάτη και προϊόντα.");
+    if(!selectedDate) return alert("⚠️ Επιλέξτε ημερομηνία!");
+
+    try {
+        // 1. Εύρεση Πελάτη
+        const { data: cust, error: custErr } = await window.client.from('customers').select('id').eq('afm', afm).single();
+        if (custErr || !cust) throw new Error("Ο πελάτης με αυτό το ΑΦΜ δεν βρέθηκε.");
+
+        // 2. Αποθήκευση Τιμολογίου
+        const { data: mainTrans, error: mainErr } = await window.client.from('transactions').insert([{
+            customer_id: cust.id,
+            amount: total,
+            type: document.getElementById('mainDocType')?.value || 'ΤΙΜΟΛΟΓΙΟ',
+            branch_name: document.getElementById('deliveryPoint')?.value || 'Κεντρικό',
+            created_at: fullDateTime,
+            notes: document.getElementById('invoiceNotes')?.value || ""
+        }]).select().single(); 
+
+        if (mainErr) throw mainErr;
+
+        // 3. ΣΥΛΛΟΓΗ ΠΡΟΪΟΝΤΩΝ (Προσαρμοσμένο στο Div-Grid Layout)
+        const itemsContainer = document.getElementById('itemsContainer');
+        // Παίρνουμε όλα τα άμεσα παιδιά του container που αντιπροσωπεύουν γραμμές
+        const rows = itemsContainer ? itemsContainer.children : [];
+        
+        console.log("Σειρές που βρέθηκαν στο container:", rows.length);
+
+        const itemsToSave = [];
+        
+        Array.from(rows).forEach((row) => {
+            // Ψάχνουμε τα inputs μέσα σε κάθε σειρά (div)
+            const inputs = row.querySelectorAll('input');
+            
+            // Με βάση το grid σου: 
+            // inputs[0] -> ΚΩΔΙΚΟΣ, inputs[1] -> ΠΕΡΙΓΡΑΦΗ, inputs[2] -> ΠΟΣΟΤΗΤΑ κλπ.
+            // Αν χρησιμοποιείς συγκεκριμένα classes (π.χ. .item-desc), είναι ακόμα καλύτερα:
+            const name = row.querySelector('.item-desc')?.value || inputs[1]?.value || "";
+            const qty = parseFloat(row.querySelector('.item-qty')?.value || inputs[2]?.value) || 0;
+            const price = parseFloat(row.querySelector('.item-price')?.value || inputs[3]?.value) || 0;
+            
+            // Το σύνολο της σειράς είναι συνήθως το div πριν το κουμπί διαγραφής
+            const rowTotalDiv = row.querySelector('.item-total') || row.children[6];
+            const rowTotal = parseFloat(rowTotalDiv?.innerText.replace('€', '').replace('.', '').replace(',', '.').trim()) || 0;
+
+            if (name.trim() !== "" && qty > 0) {
+                itemsToSave.push({
+                    transaction_id: mainTrans.id,
+                    product_name: name.trim(),
+                    quantity: qty,
+                    price: price,
+                    total: rowTotal
+                });
+            }
+        });
+
+        // 4. Αποθήκευση Προϊόντων
+        if (itemsToSave.length > 0) {
+            const { error: itemsErr } = await window.client.from('transaction_items').insert(itemsToSave);
+            if (itemsErr) throw itemsErr;
+            alert(`✅ Επιτυχία! Το παραστατικό σώθηκε με ${itemsToSave.length} προϊόντα.`);
+        } else {
+            alert("⚠️ Το παραστατικό σώθηκε, αλλά δεν βρέθηκαν προϊόντα για αποθήκευση.");
+        }
+
+        location.reload();
+
+    } catch (e) { 
+        console.error("Database Error:", e);
+        alert("Σφάλμα: " + e.message); 
+    }
+}
+</script>
+   
+  
+   
+  
+  
+  
+ <script>
+ 
+// 2. 🧮 CALCULATE ENGINE
+window.calculateTotal = function() {
+    let subtotal = 0; 
+    let totalVat = 0; 
+
+    const rows = document.querySelectorAll('.item-row, .invoice-row');
+
+    rows.forEach(row => {
+        const getVal = (selector) => {
+            const el = row.querySelector(selector);
+            if (!el) return 0;
+            const val = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') ? el.value : el.innerText;
+            return parseFloat(val.toString().replace(',', '.')) || 0;
+        };
+
+        const qty   = getVal('.row-qty');
+        const price = getVal('.row-price');
+        const disc  = getVal('.row-disc');
+        const vatRate = parseFloat(row.getAttribute('data-vat')) || 24;
+
+        const lineNet = Math.round(((qty * price) * (1 - disc / 100)) * 100) / 100;
+        const lineVat = Math.round((lineNet * (vatRate / 100)) * 100) / 100;
+        
+        const lineTotalField = row.querySelector('.row-total');
+        if (lineTotalField) {
+            lineTotalField.innerText = (lineNet + lineVat).toFixed(2).replace('.', ',') + " €";
+        }
+
+        subtotal += lineNet;
+        totalVat += lineVat;
+    });
+
+    const updateDisplay = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = value.toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+    };
+
+    updateDisplay('footerSubtotal', subtotal);
+    updateDisplay('netAmount', subtotal);
+    updateDisplay('footerVat', totalVat);
+    updateDisplay('vatAmount', totalVat);
+    updateDisplay('footerGrandTotal', subtotal + totalVat);
+    updateDisplay('totalAmount', subtotal + totalVat);
+    updateDisplay('finalValue', subtotal + totalVat);
+};
+   
+// Βοηθητική συνάρτηση για το Footer
+function updateFooterField(id, value) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const roundedValue = Math.round(value * 100) / 100;
+    const formatted = roundedValue.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + " €";
+    
+    if (el.tagName === 'INPUT') el.value = roundedValue.toFixed(2);
+    else el.innerText = formatted;
+}
+
+// 3. 🚦 HEALTH MONITOR
+async function checkSupabaseHealth() {
+    const statusDot = document.getElementById('supabase-status-dot');
+    const statusText = document.getElementById('supabase-status-text');
+    const client = window.client || window.supabase || (typeof supabase !== 'undefined' ? supabase : null);
+
+    if (!client) {
+        if (statusDot && statusText) {
+            statusDot.style.backgroundColor = "#ef4444";
+            statusText.innerText = "TRITON OFFLINE (No Client)";
+        }
+        return; 
+    }
+
+    try {
+        const { error } = await client.from('products').select('id', { head: true }).limit(1);
+        const isOnline = !error;
+        if (statusDot && statusText) {
+            statusDot.style.backgroundColor = isOnline ? "#22c55e" : "#ef4444";
+            statusDot.style.boxShadow = isOnline ? "0 0 10px #22c55e" : "0 0 10px #ef4444";
+            statusText.innerText = isOnline ? "TRITON ONLINE" : "TRITON OFFLINE";
+        }
+    } catch (e) {
+        if (statusDot && statusText) {
+            statusDot.style.backgroundColor = "#ef4444";
+            statusText.innerText = "TRITON OFFLINE (Error)";
+        }
+    }
+}
+// --- 1. SMART RECONNECT IMPLEMENTATION (Global & Fixed) ---
+window.startMonitor = function() {
+    // Ελέγχουμε αν η συνάρτηση checkSupabaseHealth είναι ορισμένη
+    if (typeof checkSupabaseHealth === 'function') {
+        checkSupabaseHealth().then(() => {
+            const statusElement = document.getElementById('supabase-status-text');
+            // Αν το κείμενο περιέχει "OFFLINE", ο επόμενος έλεγχος θα γίνει σε 5 δευτ., αλλιώς σε 30
+            const isOffline = statusElement ? statusElement.innerText.includes("OFFLINE") : false;
+            
+            setTimeout(window.startMonitor, isOffline ? 5000 : 30000);
+        }).catch(err => {
+            console.error("Monitor Error:", err);
+            setTimeout(window.startMonitor, 10000); // Προσπάθεια ξανά σε 10 δευτ.
+        });
+    } else {
+        console.warn("Η συνάρτηση checkSupabaseHealth δεν βρέθηκε ακόμα...");
+        setTimeout(window.startMonitor, 2000);
+    }
 };
 
-document.addEventListener('DOMContentLoaded', initTriton);
-</script>
-      
+// --- 2. ΕΚΚΙΝΗΣΗ ΑΡΧΙΚΩΝ ΤΙΜΩΝ & MONITOR ---
+document.addEventListener('DOMContentLoaded', () => {
+    // α) Ορισμός σημερινής ημερομηνίας σε όλα τα date inputs
+    const today = new Date().toISOString().split('T')[0];
+    const dateInputs = document.querySelectorAll('input[type="date"]');
+    dateInputs.forEach(input => {
+        if (!input.value) { // Βάζουμε ημερομηνία μόνο αν το πεδίο είναι κενό
+            input.value = today;
+        }
+    });
+
+    // β) Εκκίνηση του Health Monitor
+    window.startMonitor();
+    
+    console.log("✅ Triton Engine Initialized: Monitor & Dates Ready.");
+});
    
- <div id="newCustomerModal" class="triton-modal" style="display:none; position:fixed; z-index:20000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5);">
+ // 🔍 TRITON LIVE SEARCH ENGINE
+// 1. GLOBAL VARIABLES
+window.allProducts = [];
+
+// 2. INITIALIZATION
+// ΕΝΙΑΙΑ ΕΚΚΙΝΗΣΗ ΤΡΙΤΩΝ (V24.9)
+async function initTriton() {
+    const SUPABASE_URL = 'https://pizzmcznytsfqlxnttbv.supabase.co'; 
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI';
+
+    try {
+        // 1. Έλεγχος αν είναι ήδη συνδεδεμένο (Λύνει το Multiple Instances)
+        if (window.client) {
+            console.log("ℹ️ Triton: Supabase already active.");
+            return;
+        }
+
+        if (typeof window.supabase !== 'undefined') {
+            window.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            console.log("✅ Triton: Supabase Connected.");
+            
+            // 2. Παράλληλη Φόρτωση Προϊόντων & Μεταφορέων
+            const [pRes, tRes] = await Promise.all([
+                window.client.from('products').select('*'),
+                window.client.from('transporters').select('*')
+            ]);
+
+            if (pRes.data) {
+                window.allProducts = pRes.data;
+                console.log(`📦 Triton: ${pRes.data.length} προϊόντα φορτώθηκαν.`);
+            }
+            if (tRes.data) {
+                window.allTransporters = tRes.data;
+                console.log(`🚚 Triton: ${tRes.data.length} μεταφορείς φορτώθηκαν.`);
+            }
+
+            // 3. Αυτόματη Ημερομηνία & Ώρα
+            const now = new Date();
+            const dEl = document.getElementById('invoiceDate');
+            const tEl = document.getElementById('invoiceTime');
+            if(dEl) dEl.value = now.toISOString().split('T')[0];
+            if(tEl) tEl.value = now.toTimeString().slice(0,5);
+
+            // 4. Πρώτη γραμμή τιμολογίου
+            if (document.querySelectorAll('.item-row').length === 0) {
+                window.addItemRow();
+            }
+
+            // 5. Utility για το Zip
+            window.fixZipIssue = function(data) {
+                return data.postalCode || (data.address && data.address.postalCode) || data.zip || "";
+            };
+
+            console.log("✅ Triton Engine V24.9: Full System Loaded");
+            checkSupabaseHealth();
+
+        } else {
+            console.error("❌ Triton: Supabase Library missing!");
+        }
+    } catch (e) {
+        console.error("❌ Triton: Init Error:", e);
+    }
+}
+
+// Κλήση μόνο μία φορά στο τέλος
+document.addEventListener('DOMContentLoaded', initTriton);
+// 3. PRODUCT LOGIC (Φόρτωση Προϊόντων)
+async function loadProductsFromSupabase() {
+    const sb = window.client;
+    if (!sb) { 
+        setTimeout(loadProductsFromSupabase, 500); 
+        return; 
+    }
+
+    try {
+        const { data, error } = await sb.from('products').select('*');
+        if (error) throw error;
+        window.allProducts = data || [];
+        console.log("📦 Triton: " + window.allProducts.length + " προϊόντα φορτώθηκαν.");
+    } catch (e) { 
+        console.error("❌ Products Load Error:", e.message); 
+    }
+}
+
+// 4. CUSTOMER SEARCH (Αναζήτηση Πελάτη)
+ window.searchBranch = function(val) {
+    const popup = document.getElementById('branchPopup');
+    const branches = window.currentCustomerBranches || []; 
+    const searchTerm = val.toLowerCase().trim();
+    
+    if (!popup) return;
+
+    // 1. Φιλτράρισμα με έλεγχο αν το branch είναι Object ή String
+    const filtered = branches.filter(b => {
+        let fullText = "";
+        if (typeof b === 'object' && b !== null) {
+            // Εδώ παίρνουμε όλα τα πεδία του αντικειμένου (address, city, κλπ)
+            fullText = `${b.address || ''} ${b.city || ''} ${b.addr || ''}`.toLowerCase();
+        } else {
+            fullText = String(b).toLowerCase();
+        }
+        return fullText.includes(searchTerm);
+    });
+
+    // 2. Εμφάνιση Popup
+    popup.style.display = 'block';
+
+    // 3. Κατασκευή HTML
+    let html = `
+        <div style="padding:10px; background:#0ea5e9; color:white; font-size:12px; font-weight:bold; position:sticky; top:0; z-index:10;">
+            🔍 Αποτελέσματα: ${filtered.length}
+        </div>
+    `;
+
+    if (filtered.length === 0) {
+        html += `<div style="padding:20px; text-align:center; color:#64748b;">Δεν βρέθηκε κάτι με "${val}"</div>`;
+    } else {
+        filtered.forEach(b => {
+            // Δημιουργία καθαρού κειμένου για εμφάνιση και επιλογή
+            let displayAddr = "";
+            if (typeof b === 'object' && b !== null) {
+                displayAddr = b.address || b.addr || "";
+                if (b.city) displayAddr += ", " + b.city;
+            } else {
+                displayAddr = String(b);
+            }
+
+            html += `
+                <div onclick="selectBranch('${displayAddr.replace(/'/g, "\\'")}')" 
+                     style="padding:12px; cursor:pointer; border-bottom:1px solid #f1f5f9; font-size:13px; color:#1e293b;"
+                     onmouseover="this.style.background='#f0f9ff'" 
+                     onmouseout="this.style.background='white'">
+                    📍 ${displayAddr}
+                </div>`;
+        });
+    }
+
+    popup.innerHTML = html;
+};
+   
+   
+   
+window.addBranch = async function() {
+    // 1. Έλεγχος αν υπάρχει επιλεγμένος πελάτης
+    const customerId = window.currentCustomerId; 
+    if (!customerId) {
+        alert("⚠️ Παρακαλώ επιλέξτε πρώτα έναν πελάτη!");
+        return;
+    }
+
+    // 2. Συλλογή στοιχείων από τον χρήστη (Prompts)
+    const newAddr = prompt("Διεύθυνση Υποκαταστήματος:");
+    if (!newAddr || newAddr.trim() === "") return;
+
+    const newCity = prompt("Πόλη:", "ΑΘΗΝΑ") || "ΑΘΗΝΑ";
+    const newZip = prompt("ΤΚ:") || "";
+    const newPhone = prompt("Τηλέφωνο:") || "";
+
+    const sb = window.client; 
+    if (!sb) return alert("❌ Σφάλμα: Η σύνδεση Supabase δεν βρέθηκε.");
+
+    try {
+        // 3. Τράβηγμα των υπαρχόντων υποκαταστημάτων από τη βάση
+        const { data: customer, error: fetchError } = await sb
+            .from('customers')
+            .select('branches')
+            .eq('id', customerId)
+            .single();
+
+        if (fetchError) throw fetchError;
+
+        const currentBranches = Array.isArray(customer.branches) ? customer.branches : [];
+
+        // 4. Έλεγχος για διπλότυπο (Case Insensitive)
+        const isDuplicate = currentBranches.some(b => 
+            b.addr?.toLowerCase() === newAddr.trim().toLowerCase() && 
+            b.city?.toLowerCase() === newCity.trim().toLowerCase()
+        );
+
+        if (isDuplicate) {
+            alert(`ℹ️ Το υποκατάστημα "${newAddr}, ${newCity}" υπάρχει ήδη.`);
+            if (document.getElementById('deliveryPoint')) {
+                document.getElementById('deliveryPoint').value = `${newAddr.trim()}, ${newCity.trim()}`;
+            }
+            return; 
+        }
+
+        // 5. Δημιουργία του πλήρους αντικειμένου (Απόλυτο Match με τη φόρμα)
+        const newBranch = {
+            addr: newAddr.trim(),
+            city: newCity.trim(),
+            zip: newZip.trim(),
+            phone: newPhone.trim(),
+            email: "",
+            manager: "",
+            route: "",
+            trans_name: "",
+            trans_addr: "",
+            trans_city: "",
+            trans_phone: "",
+            trans_email: ""
+        };
+
+        const updatedBranches = [...currentBranches, newBranch];
+
+        // 6. Ενημέρωση στη Βάση (Update)
+        const { error: updateError } = await sb
+            .from('customers')
+            .update({ branches: updatedBranches })
+            .eq('id', customerId);
+
+        if (updateError) throw updateError;
+
+        // 7. Ενημέρωση "Μνήμης" & UI
+        window.currentCustomerBranches = updatedBranches;
+        const deliveryInput = document.getElementById('deliveryPoint');
+        if (deliveryInput) {
+            deliveryInput.value = `${newBranch.addr}, ${newBranch.city}`;
+        }
+        
+        alert("✅ Το υποκατάστημα προστέθηκε μόνιμα στη βάση!");
+
+    } catch (err) {
+        console.error("Σφάλμα addBranch:", err);
+        alert("❌ Αποτυχία: " + err.message);
+    }
+};
+// --- 2. Η ΣΥΝΑΡΤΗΣΗ ΓΙΑ ΤΗΝ ΚΑΡΤΕΛΑ (Statement) ---
+window.handleCustomerStatement = async function() {
+    // 1. Χρήση του Supabase που είναι ήδη Connected
+    const sb = window._supabase || window.supabase;
+    
+    if (!sb) {
+        alert("❌ Σφάλμα: Η σύνδεση Triton/Supabase δεν εντοπίστηκε.");
+        return;
+    }
+
+    // 2. Διάβασμα στοιχείων - Δοκιμάζουμε ΟΛΑ τα πιθανά IDs της invoice.html
+    const afm = (
+        document.getElementById('custAfm')?.value || 
+        document.getElementById('mAfm')?.value || 
+        document.querySelector('input[placeholder*="ΑΦΜ"]')?.value || ""
+    ).trim();
+    
+    const name = (
+        document.getElementById('custName')?.value || 
+        document.getElementById('mName')?.value || 
+        document.querySelector('input[placeholder*="Όνομα"]')?.value || ""
+    ).trim();
+
+    console.log("Triton Query Info:", { afm, name });
+
+    if (!afm && !name) {
+        alert("⚠️ Παρακαλώ επιλέξτε έναν πελάτη από την αναζήτηση πρώτα.");
+        return;
+    }
+
+    try {
+        // 3. Αναζήτηση στη βάση (Σύμφωνα με το SQL σου: afm ή vat_number)
+        let query = sb.from('customers').select('id, name, balance');
+
+        if (afm !== "") {
+            // Ψάχνουμε και στις δύο στήλες που υπάρχουν στο SQL σου
+            query = query.or(`afm.eq.${afm},vat_number.eq.${afm}`);
+        } else {
+            query = query.ilike('name', `%${name}%`);
+        }
+
+        const { data: customers, error } = await query;
+
+        if (error) throw error;
+
+        if (!customers || customers.length === 0) {
+            alert(`❌ Ο πελάτης [${afm || name}] δεν βρέθηκε στη βάση Triton.`);
+            return;
+        }
+
+        const customer = customers[0];
+
+        // 4. Εμφάνιση Καρτέλας
+        if (typeof window.loadLedger === "function") {
+            await window.loadLedger(customer.id);
+            
+            const modal = document.getElementById('ledgerModal') || document.getElementById('statementModal');
+            if (modal) {
+                modal.style.display = 'flex';
+                modal.style.zIndex = '20000'; // Πάνω από όλα τα layers του τιμολογίου
+            }
+        } else {
+            alert(`✅ Βρέθηκε: ${customer.name}. (Λείπει η συνάρτηση loadLedger)`);
+        }
+
+    } catch (err) {
+        console.error("Triton Critical Error:", err);
+        alert("❌ Σφάλμα: " + err.message);
+    }
+};
+   
+function showStatementModal(name, balance, transactions) {
+    let modal = document.getElementById('statementModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'statementModal';
+        // Προσθήκη CSS για την εκτύπωση
+        const style = document.createElement('style');
+        style.innerHTML = `
+            @media print {
+                body * { visibility: hidden; }
+                #statementModal, #statementModal * { visibility: visible; }
+                #statementModal { position: absolute; left: 0; top: 0; width: 100%; background: white !important; }
+                button { display: none !important; } /* Κρύβουμε τα κουμπιά στην εκτύπωση */
+            }
+            @keyframes modalFadeIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        `;
+        document.head.appendChild(style);
+        
+        modal.style = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:100000; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px);";
+        modal.onclick = function(e) { if(e.target === modal) modal.style.display='none'; };
+        document.body.appendChild(modal);
+    }
+
+    // Ταξινόμηση κινήσεων από την πιο πρόσφατη στην πιο παλιά
+    const sortedTransactions = [...transactions].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+    let rowsHtml = sortedTransactions.map(t => {
+        const isPayment = t.type === 'ΠΛΗΡΩΜΗ';
+        const date = new Date(t.created_at).toLocaleDateString('el-GR', {
+            day: '2-digit', month: '2-digit', year: 'numeric'
+        });
+        
+        return `
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding:12px;">${date}</td>
+                <td style="padding:12px;">${t.description || '-'}</td>
+                <td style="padding:12px;">
+                    <span style="padding:4px 8px; border-radius:4px; font-size:11px; background:${isPayment ? '#dcfce7' : '#fee2e2'}; color:${isPayment ? '#166534' : '#991b1b'}; font-weight:bold;">
+                        ${t.type}
+                    </span>
+                </td>
+                <td style="padding:12px; text-align:right; font-family:monospace; font-weight:bold; color:${isPayment ? '#166534' : '#991b1b'};">
+                    ${isPayment ? '-' : '+'}${t.amount.toLocaleString('el-GR', {minimumFractionDigits:2})} €
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    if (sortedTransactions.length === 0) {
+        rowsHtml = '<tr><td colspan="4" style="padding:40px; text-align:center; color:#94a3b8;">Δεν υπάρχουν καταγεγραμμένες κινήσεις.</td></tr>';
+    }
+
+    modal.innerHTML = `
+        <div id="printableModal" style="background:white; width:95%; max-width:850px; border-radius:16px; overflow:hidden; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); animation: modalFadeIn 0.3s ease;">
+            <div style="background:#0ea5e9; color:white; padding:20px; display:flex; justify-content:space-between; align-items:center;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="font-size:24px;">📂</span>
+                    <h3 style="margin:0; font-weight:600;">Καρτέλα Πελάτη: ${name}</h3>
+                </div>
+                <button onclick="document.getElementById('statementModal').style.display='none'" style="background:rgba(255,255,255,0.2); border:none; color:white; width:32px; height:32px; border-radius:50%; cursor:pointer; font-weight:bold;">✕</button>
+            </div>
+
+            <div style="padding:25px;">
+                <div style="background:#f0f9ff; border:1px solid #bae6fd; padding:15px; border-radius:12px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <span style="color:#0369a1; font-weight:500;">Τρέχον Υπόλοιπο</span>
+                        <div style="font-size:11px; color:#64748b;">Ημερομηνία εκτύπωσης: ${new Date().toLocaleDateString('el-GR')}</div>
+                    </div>
+                    <span style="font-weight:900; color:#0ea5e9; font-size:1.8rem;">${(balance || 0).toLocaleString('el-GR', {minimumFractionDigits:2})} €</span>
+                </div>
+
+                <div style="max-height:450px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                    <table style="width:100%; border-collapse:collapse; font-size:14px;">
+                        <thead>
+                            <tr style="background:#f8fafc; text-align:left; border-bottom:2px solid #e2e8f0; position:sticky; top:0;">
+                                <th style="padding:12px; color:#64748b;">Ημερομηνία</th>
+                                <th style="padding:12px; color:#64748b;">Αιτιολογία</th>
+                                <th style="padding:12px; color:#64748b;">Τύπος</th>
+                                <th style="padding:12px; text-align:right; color:#64748b;">Ποσό</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div style="padding:15px; background:#f8fafc; text-align:right; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:10px;">
+                 <button onclick="document.getElementById('statementModal').style.display='none'" style="background:white; color:#64748b; border:1px solid #e2e8f0; padding:8px 16px; border-radius:6px; cursor:pointer;">Κλείσιμο</button>
+                 <button onclick="window.print()" style="background:#0ea5e9; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-weight:600; display:flex; align-items:center; gap:5px;">
+                    <span>🖨️</span> Εκτύπωση Καρτέλας
+                 </button>
+            </div>
+        </div>
+    `;
+    modal.style.display = 'flex';
+}
+   // 1. ΚΕΝΤΡΙΚΗ ΣΥΝΑΡΤΗΣΗ ΚΑΡΤΕΛΑΣ ( handleCustomerStatement )
+window.handleCustomerStatement = async function() {
+    const custName = document.getElementById('custName').value;
+    const afm = document.getElementById('custAfm').value;
+    const email = document.getElementById('custEmail').value;
+
+    if (!custName || !afm) {
+        alert("⚠️ Παρακαλώ επιλέξτε πρώτα έναν πελάτη.");
+        return;
+    }
+
+    // Αναζήτηση ID πελάτη
+    const { data: customer, error: custError } = await window.client
+        .from('customers')
+        .select('id, balance')
+        .eq('afm', afm)
+        .single();
+
+    if (custError || !customer) {
+        alert("❌ Ο πελάτης δεν βρέθηκε.");
+        return;
+    }
+
+    // Τράβηγμα κινήσεων
+    const { data: ledger, error: ledgerError } = await window.client
+        .from('customer_ledger')
+        .select('*')
+        .eq('customer_id', customer.id)
+        .order('created_at', { ascending: false });
+
+    if (ledgerError) {
+        console.error(ledgerError);
+        alert("❌ Σφάλμα φόρτωσης καρτέλας.");
+        return;
+    }
+
+    // Αποθήκευση των δεδομένων στη μνήμη για εκτύπωση/email
+    window.currentStatementData = {
+        name: custName,
+        afm: afm,
+        email: email,
+        balance: customer.balance || 0,
+        transactions: ledger
+    };
+
+    showStatementModal();
+};
+
+// 2. ΕΜΦΑΝΙΣΗ MODAL ΜΕ ΚΟΥΜΠΙΑ ΕΚΤΥΠΩΣΗΣ/EMAIL
+function showStatementModal() {
+    const data = window.currentStatementData;
+    let modal = document.getElementById('statementModal');
+    
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'statementModal';
+        modal.className = 'print-exclude'; // Εξαίρεση από εκτύπωση
+        modal.style = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:100000; display:flex; align-items:center; justify-content:center;";
+        document.body.appendChild(modal);
+    }
+
+    // Δημιουργία γραμμών πίνακα
+    let rowsHtml = data.transactions.map(t => `
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+            <td style="padding:10px;">${new Date(t.created_at).toLocaleDateString('el-GR')}</td>
+            <td style="padding:10px;">${t.description}</td>
+            <td style="padding:10px; font-weight:bold; color:${t.type === 'ΠΛΗΡΩΜΗ' ? '#059669' : '#e11d48'};">${t.type}</td>
+            <td style="padding:10px; text-align:right;">${t.amount.toFixed(2)} €</td>
+        </tr>
+    `).join('');
+
+    if (data.transactions.length === 0) {
+        rowsHtml = '<tr><td colspan="4" style="padding:20px; text-align:center; color:#64748b;">Δεν υπάρχουν κινήσεις.</td></tr>';
+    }
+
+    modal.innerHTML = `
+        <div style="background:white; width:95%; max-width:850px; border-radius:12px; overflow:hidden; box-shadow:0 20px 25px rgba(0,0,0,0.2);">
+            <div style="background:#0ea5e9; color:white; padding:15px; display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="margin:0;">📂 Καρτέλα: ${data.name}</h3>
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <button onclick="printStatement()" style="background:white; color:#1e293b; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:700; font-size:12px; display:flex; align-items:center; gap:5px;">
+                        🖨️ ΕΚΤΥΠΩΣΗ
+                    </button>
+                    <button onclick="sendStatementEmail()" style="background:#059669; color:white; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:700; font-size:12px; display:flex; align-items:center; gap:5px;">
+                        ✉️ ΑΠΟΣΤΟΛΗ EMAIL
+                    </button>
+                    <button onclick="document.getElementById('statementModal').style.display='none'" style="background:none; border:none; color:white; font-size:22px; cursor:pointer;">✕</button>
+                </div>
+            </div>
+            <div style="padding:20px;">
+                <div style="background:#f8fafc; padding:15px; border-radius:8px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; border:1px solid #e2e8f0;">
+                    <span style="color:#64748b; font-size:14px;">ΑΦΜ: ${data.afm} ${data.email ? ' | ' + data.email : ''}</span>
+                    <div style="text-align:right;">
+                        <div style="font-size:12px; color:#64748b;">Τρέχον Υπόλοιπο</div>
+                        <div style="font-weight:900; color:#0ea5e9; font-size:1.6rem; line-height:1;">${data.balance.toFixed(2)} €</div>
+                    </div>
+                </div>
+                <div id="statementTableContainer" style="max-height:450px; overflow-y:auto; padding-right:5px;">
+                    <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                        <thead>
+                            <tr style="background:#f1f5f9; text-align:left; color:#1e293b;">
+                                <th style="padding:10px;">Ημ/νία</th>
+                                <th style="padding:10px;">Περιγραφή</th>
+                                <th style="padding:10px;">Τύπος</th>
+                                <th style="padding:10px; text-align:right;">Ποσό</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    `;
+    modal.style.display = 'flex';
+}
+
+// 3. ΣΥΝΑΡΤΗΣΗ ΕΚΤΥΠΩΣΗΣ (printStatement)
+window.printStatement = function() {
+    const data = window.currentStatementData;
+    
+    // Δημιουργούμε ένα κρυφό div μόνο για την εκτύπωση
+    const printDiv = document.createElement('div');
+    printDiv.id = 'printArea';
+    printDiv.style = "display:none; padding:40px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color:#1e293b;";
+    
+    // HTML για την εκτύπωση
+    printDiv.innerHTML = `
+        <div style="text-align:center; border-bottom:2px solid #0ea5e9; padding-bottom:20px; margin-bottom:20px;">
+            <h1 style="margin:0; color:#0ea5e9;">TRITON ERP</h1>
+            <h3 style="margin:5px 0 0 0; color:#64748b;">ΚΑΡΤΕΛΑ ΚΙΝΗΣΕΩΝ ΠΕΛΑΤΗ</h3>
+        </div>
+        
+        <div style="display:flex; justify-content:space-between; margin-bottom:30px; background:#f8fafc; padding:15px; border-radius:8px;">
+            <div>
+                <div style="font-weight:bold; font-size:1.2rem;">${data.name}</div>
+                <div style="font-size:14px; color:#64748b;">ΑΦΜ: ${data.afm}</div>
+                <div style="font-size:14px; color:#64748b;">Ημ. Εκτύπωσης: ${new Date().toLocaleDateString('el-GR')}</div>
+            </div>
+            <div style="text-align:right;">
+                <div style="font-size:14px; color:#64748b;">ΤΡΕΧΟΝ ΥΠΟΛΟΙΠΟ</div>
+                <div style="font-weight:900; font-size:2rem; color:#e11d48;">${data.balance.toFixed(2)} €</div>
+            </div>
+        </div>
+
+        <table style="width:100%; border-collapse:collapse; font-size:13px; border:1px solid #e2e8f0;">
+            <thead>
+                <tr style="background:#f1f5f9; text-align:left; color:#1e293b;">
+                    <th style="padding:12px; border-bottom:1px solid #e2e8f0;">Ημ/νία</th>
+                    <th style="padding:12px; border-bottom:1px solid #e2e8f0;">Περιγραφή</th>
+                    <th style="padding:12px; border-bottom:1px solid #e2e8f0;">Τύπος</th>
+                    <th style="padding:12px; border-bottom:1px solid #e2e8f0; text-align:right;">Ποσό</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${data.transactions.map(t => `
+                    <tr style="border-bottom: 1px solid #f1f5f9;">
+                        <td style="padding:10px;">${new Date(t.created_at).toLocaleDateString('el-GR')}</td>
+                        <td style="padding:10px;">${t.description}</td>
+                        <td style="padding:10px; font-weight:bold; color:${t.type === 'ΠΛΗΡΩΜΗ' ? '#059669' : '#e11d48'};">${t.type}</td>
+                        <td style="padding:10px; text-align:right;">${t.amount.toFixed(2)} €</td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+        
+        <div style="margin-top:40px; text-align:center; font-size:12px; color:#94a3b8; border-top:1px solid #e2e8f0; padding-top:10px;">
+            Εκδόθηκε αυτόματα από το Triton ERP v24.0
+        </div>
+    `;
+
+    document.body.appendChild(printDiv);
+    
+    // Κρύβουμε όλη τη σελίδα (συμπεριλαμβανομένου του modal)
+    const elementsToHide = document.querySelectorAll('body > :not(#printArea)');
+    elementsToHide.forEach(el => el.style.display = 'none');
+    
+    // Εμφανίζουμε το print area
+    printDiv.style.display = 'block';
+    
+    // Εκτύπωση
+    window.print();
+    
+    // Επαναφορά της σελίδας
+    elementsToHide.forEach(el => el.style.display = '');
+    printDiv.remove();
+};
+
+// 4. ΣΥΝΑΡΤΗΣΗ EMAIL (sendStatementEmail)
+window.sendStatementEmail = async function(event) {
+    const data = window.currentStatementData;
+    const btn = event.target.closest('button');
+    const targetEmail = prompt("📧 Email παραλήπτη:", data.email || "");
+
+    if (!targetEmail) return;
+
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = "⏳ ΑΠΟΣΤΟΛΗ...";
+
+    const emailHtml = `
+        <div style="font-family: sans-serif; max-width: 600px; border:1px solid #e2e8f0; border-radius:10px; overflow:hidden;">
+            <div style="background:#0ea5e9; color:white; padding:20px;">
+                <h2 style="margin:0;">Ενημέρωση Καρτέλας: ${data.name}</h2>
+            </div>
+            <div style="padding:20px;">
+                <div style="background:#f8fafc; padding:20px; border-radius:10px; text-align:center; margin-bottom:20px;">
+                    <span style="color:#64748b;">Τρέχον Υπόλοιπο:</span><br>
+                    <span style="font-weight:900; color:#0ea5e9; font-size:2.5rem;">${data.balance.toLocaleString('el-GR', {minimumFractionDigits:2})} €</span>
+                </div>
+                <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                    <thead>
+                        <tr style="background:#f1f5f9; text-align:left;">
+                            <th style="padding:8px;">Ημ/νία</th>
+                            <th style="padding:8px;">Περιγραφή</th>
+                            <th style="padding:8px;">Τύπος</th>
+                            <th style="padding:8px; text-align:right;">Ποσό</th>
+                        </tr>
+                    </thead>
+                    <tbody>${getStatementRowsHtml(data.transactions)}</tbody>
+                </table>
+            </div>
+        </div>
+    `;
+
+    try {
+        await window.client.functions.invoke('send-customer-ledger', {
+            body: { to: targetEmail, customerName: data.name, html: emailHtml, subject: `Καρτέλα: ${data.name}` }
+        });
+        alert("✅ Η καρτέλα στάλθηκε!");
+    } catch (err) {
+        alert("❌ Σφάλμα: " + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
+};
+   
+ window.saveAsDraft = async function() {
+    const btn = event.target.closest('button');
+    const custName = document.getElementById('custName').value;
+    const afm = document.getElementById('custAfm').value;
+
+    if (!custName) {
+        alert("⚠️ Πρέπει να επιλέξετε πελάτη.");
+        return;
+    }
+
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = "⏳ ΑΠΟΘΗΚΕΥΣΗ...";
+
+    try {
+        // 1. Αποθήκευση Κεφαλίδας Τιμολογίου
+        const { data: inv, error: invError } = await window.client
+            .from('invoices')
+            .insert([{
+                customer_name: custName,
+                customer_afm: afm,
+                status: 'draft',
+                subtotal: parseFloat(document.getElementById('subtotal')?.innerText) || 0
+            }])
+            .select().single();
+
+        if (invError) throw invError;
+
+        const rows = document.querySelectorAll('.item-row');
+        for (const row of rows) {
+            const desc = row.querySelector('.item-desc').value.trim();
+            const price = parseFloat(row.querySelector('.item-price').value);
+            
+            if (desc) {
+                // ΕΛΕΓΧΟΣ ΔΙΠΛΟΤΥΠΟΥ ΠΡΟΪΟΝΤΟΣ (Auto-Learning)
+                const { data: existingProd } = await window.client
+                    .from('products')
+                    .select('id')
+                    .eq('name', desc)
+                    .maybeSingle();
+
+                if (existingProd) {
+                    console.log(`ℹ️ Το προϊόν "${desc}" είναι ήδη αποθηκευμένο.`);
+                } else {
+                    // Αν δεν υπάρχει, το αποθηκεύουμε αυτόματα
+                    await window.client.from('products').insert([{
+                        name: desc,
+                        price: price,
+                        code: "P-" + Math.floor(Math.random() * 10000)
+                    }]);
+                }
+            }
+        }
+
+      
+      
+    } catch (err) {
+        console.error(err);
+        alert("❌ Σφάλμα: " + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
+};
+    
+  // <--- ΕΔΩ ΚΛΕΙΝΕΙ Η ΠΡΟΗΓΟΥΜΕΝΗ ΣΥΝΑΡΤΗΣΗ
+async function addBranch() {
+    // 1. Βρίσκουμε ποιον πελάτη έχουμε επιλέξει στο τιμολόγιο
+    // Χρησιμοποιούμε το window.currentCustomerId που ορίσαμε στην αναζήτηση
+    const custId = window.currentCustomerId; 
+    
+    if (!custId) {
+        alert("⚠️ Πρέπει πρώτα να επιλέξετε πελάτη για να προσθέσετε υποκατάστημα!");
+        return;
+    }
+
+    // 2. Ζητάμε τα στοιχεία (Γρήγορη είσοδος με prompt)
+    const newAddr = prompt("Διεύθυνση Υποκαταστήματος:");
+    if (!newAddr || newAddr.trim() === "") return; // Αν πατήσει άκυρο
+    const newCity = prompt("Πόλη:", "ΑΘΗΝΑ") || "ΑΘΗΝΑ";
+
+    try {
+        // 3. Τραβάμε τα ήδη υπάρχοντα υποκαταστήματα από τη Supabase
+        // ΠΡΟΣΟΧΗ: Χρησιμοποιούμε το window.client αντί για το _supabase
+        const { data: customer, error: fetchErr } = await window.client
+            .from('customers')
+            .select('branches')
+            .eq('id', custId)
+            .single();
+
+        if (fetchErr) throw fetchErr;
+
+        // 4. Δημιουργούμε τη νέα λίστα (Παλιά + Το Καινούργιο)
+        const oldBranches = Array.isArray(customer.branches) ? customer.branches : [];
+        
+        // Φτιάχνουμε το αντικείμενο με όλα τα πεδία που περιμένει η βάση
+        const newBranchObj = { 
+            addr: newAddr.trim(), 
+            city: newCity.trim(), 
+            zip: "",
+            phone: "",
+            email: "",
+            manager: "",
+            route: ""
+        };
+
+        const updatedBranches = [...oldBranches, newBranchObj];
+
+        // 5. ΕΝΗΜΕΡΩΣΗ SUPABASE (Πίνακας Customers)
+        const { error: updateErr } = await window.client
+            .from('customers')
+            .update({ branches: updatedBranches })
+            .eq('id', custId);
+
+        if (updateErr) throw updateErr;
+
+        // 6. ΕΝΗΜΕΡΩΣΗ ΤΙΜΟΛΟΓΙΟΥ (UI)
+        const deliveryInput = document.getElementById('deliveryPoint');
+        if (deliveryInput) {
+            deliveryInput.value = `${newAddr.trim()}, ${newCity.trim()}`;
+        }
+
+        // Ενημερώνουμε και τη "μνήμη" για να φαίνεται στο dropdown υποκαταστημάτων
+        window.currentCustomerBranches = updatedBranches;
+
+        alert("✅ Το υποκατάστημα αποθηκεύτηκε μόνιμα στον πελάτη!");
+
+    } catch (err) {
+        console.error("Σφάλμα addBranch:", err);
+        alert("❌ Αποτυχία ενημέρωσης: " + err.message);
+    }
+}
+
+// Κάνουμε τη συνάρτηση global για να τη βλέπει το κουμπί onclick
+window.addBranch = addBranch;
+   
+ // ΣΥΝΑΡΤΗΣΗ ΓΙΑ ΝΑ ΑΝΟΙΓΕΙ ΤΟ POPUP ΜΕ ΤΑ ΥΠΟΚΑΤΑΣΤΗΜΑΤΑ
+window.toggleBranchPopup = function() {
+    const popup = document.getElementById('branchPopup');
+    const branches = window.currentCustomerBranches || [];
+    
+    if (popup.style.display === 'block') {
+        popup.style.display = 'none';
+        return;
+    }
+
+    let html = `<div style="padding:10px; background:#f8fafc; font-size:11px; color:#64748b; font-weight:bold; border-bottom:1px solid #e2e8f0;">ΕΠΙΛΟΞΤΕ ΥΠΟΚΑΤΑΣΤΗΜΑ</div>`;
+    
+    if (branches.length === 0) {
+        html += `<div style="padding:15px; text-align:center; color:#94a3b8;">Δεν υπάρχουν υποκαταστήματα.</div>`;
+    } else {
+        branches.forEach(b => {
+            // Παίρνουμε τη διεύθυνση είτε είναι string είτε object
+            const addr = typeof b === 'string' ? b : (b.addr || b.address || "");
+            const city = b.city ? `, ${b.city}` : "";
+            const fullAddr = `${addr}${city}`.trim();
+
+            html += `
+                <div onclick="selectBranch('${fullAddr}')" 
+                     style="padding:12px; cursor:pointer; border-bottom:1px solid #f1f5f9; font-size:13px;"
+                     onmouseover="this.style.background='#f0f9ff'" 
+                     onmouseout="this.style.background='white'">
+                    📍 ${fullAddr}
+                </div>`;
+        });
+    }
+
+    popup.innerHTML = html;
+    popup.style.display = 'block';
+};
+
+// ΣΥΝΑΡΤΗΣΗ ΓΙΑ ΤΗΝ ΕΠΙΛΟΓΗ ΑΠΟ ΤΟ POPUP
+window.selectBranch = function(val) {
+    document.getElementById('deliveryPoint').value = val;
+    document.getElementById('branchPopup').style.display = 'none';
+};
+
+// ΚΛΕΙΣΙΜΟ POPUP ΑΝ ΚΑΝΕΙΣ ΚΛΙΚ ΕΞΩ
+document.addEventListener('click', function(event) {
+    const popup = document.getElementById('branchPopup');
+    const input = document.getElementById('deliveryPoint');
+    if (popup && !input.contains(event.target) && !popup.contains(event.target)) {
+        popup.style.display = 'none';
+    }
+});
+   
+ 
+ 
+function toggleReferenceField() {
+    const selectEl = document.getElementById('invoiceType');
+    const container = document.getElementById('refFieldContainer');
+    const inputEl = document.getElementById('externalReference'); 
+    
+    if (!selectEl || !container || !inputEl) {
+        console.error("Triton: Στοιχεία HTML δεν βρέθηκαν.");
+        return;
+    }
+
+    const value = selectEl.value;
+    // Ελέγχουμε αν η επιλογή περιέχει τις λέξεις-κλειδιά
+    const isSpecial = value.includes("ΠΙΣΤΩΤΙΚΟ") || value.includes("ΑΠΟΔΕΙΞΗ");
+
+    if (isSpecial) {
+        // 1. Εμφάνιση Container (χρησιμοποιούμε flex για το header)
+        container.style.setProperty('display', 'flex', 'important');
+        
+        // 2. Πλήρες Ξεκλείδωμα
+        inputEl.disabled = false;
+        inputEl.removeAttribute('disabled'); // Διπλή σιγουριά
+        inputEl.style.pointerEvents = "auto";
+        inputEl.style.background = "#0f172a"; 
+        inputEl.style.color = "#7dd3fc";
+        
+        // 3. Focus με μικρή καθυστέρηση για να προλάβει το UI
+        setTimeout(() => {
+            inputEl.focus();
+        }, 100);
+        
+    } else {
+        // Κλείδωμα και εξαφάνιση
+        container.style.setProperty('display', 'none', 'important');
+        inputEl.disabled = true;
+        inputEl.setAttribute('disabled', 'disabled');
+        inputEl.value = '';
+    }
+}
+
+// 3. Εκτέλεση και κατά το φόρτωμα της σελίδας
+document.addEventListener("DOMContentLoaded", function() {
+    toggleReferenceField();
+});
+ 
+ async function saveTritonInvoice() {
+    const type = document.getElementById('invoiceType').value;
+    const refInput = document.getElementById('externalReference');
+    const ref = refInput ? refInput.value : ''; // Ασφαλής λήψη τιμής
+    const customerName = document.getElementById('customerName').value;
+    
+    let totalText = document.getElementById('grandTotal').innerText;
+    let totalAmount = parseFloat(totalText.replace(/[^\d.-]/g, '')) || 0;
+
+    // Λογική προσήμου
+    if (type.includes("ΠΙΣΤΩΤΙΚΟ") || type.includes("ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ")) {
+        totalAmount = -Math.abs(totalAmount); 
+    }
+
+    try {
+        const { error: invError } = await supabase
+            .from('invoices')
+            .insert([{
+                customer_name: customerName,
+                grand_total: totalAmount, 
+                mark: ref, 
+                status: 'completed',
+                created_at: new Date()
+            }]);
+
+        if (invError) throw invError;
+
+        const { error: rpcError } = await supabase.rpc('update_customer_balance', { 
+            cust_name: customerName, 
+            amount_to_add: totalAmount 
+        });
+
+        if (rpcError) throw rpcError;
+        
+        alert("✅ Triton: Η εγγραφή ολοκληρώθηκε!");
+        
+        // ΚΑΘΑΡΙΣΜΟΣ ΠΕΔΙΟΥ μετά την επιτυχία
+        if(refInput) refInput.value = '';
+
+    } catch (err) {
+        console.error("Triton Database Error:", err.message);
+        alert("❌ Σφάλμα Triton: " + err.message);
+    }
+}
+   
+</script>
+  
+  <div id="newCustomerModal" class="triton-modal" style="display:none; position:fixed; z-index:20000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5);">
+    
     <div class="modal-content" style="background:#fff; margin:5% auto; padding:25px; border-radius:12px; width:90%; max-width:600px; box-shadow:0 20px 25px rgba(0,0,0,0.2); font-family: sans-serif;">
         
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0ea5e9; padding-bottom:15px; margin-bottom:20px;">
             <h2 style="margin:0; color:#0369a1; font-size:1.5rem;">🔱 Νέος Πελάτης / Αναζήτηση ΑΑΔΕ</h2>
-            <span onclick="closeNewCustomerModal()" style="cursor:pointer; font-size:24px; color:#64748b;">&times;</span>
+            <span onclick="closeNewCustomerModal()" style="cursor:pointer; font-size:24px; color:#64748b;">×</span>
         </div>
 
         <div style="background:#f0f9ff; padding:15px; border-radius:8px; margin-bottom:20px; display:flex; gap:10px; align-items:flex-end;">
             <div style="flex-grow:1;">
-                <label style="display:block; font-size:12px; color:#0369a1; font-weight:bold; margin-bottom:5px;">ΑΦΜ για Αναζήτηση</label>
-                <input type="text" id="searchAfmOnly" placeholder="π.χ. 123456789" style="width:100%; padding:10px; border:1px solid #0ea5e9; border-radius:6px;">
+                <label style="display:block; font-size:12px; color:#0369a1; font-weight:bold; margin-bottom:5px;">ΑΦΜ για Αναζήτηση myDATA</label>
+                <input type="text" 
+                       id="searchAfmInput" 
+                       placeholder="Πληκτρολογήστε ΑΦΜ..." 
+                       onkeydown="if(event.key==='Enter') { 
+                           event.preventDefault(); 
+                           searchMyData(this.value); 
+                       }"
+                       style="width:100%; padding:10px; border:1px solid #0ea5e9; border-radius:6px; outline-color:#0369a1;">
             </div>
-            <button onclick="searchMyData(document.getElementById('searchAfmOnly').value)" id="myDataBtn" style="background:#0ea5e9; color:white; border:none; padding:11px 20px; border-radius:6px; cursor:pointer; font-weight:bold; transition:0.3s;">
-                🔍 myDATA
+
+            <button type="button"
+                    onclick="searchMyData(document.getElementById('searchAfmInput').value)" 
+                    id="myDataBtn" 
+                    style="background:#0ea5e9; color:white; border:none; padding:11px 20px; height:38px; border-radius:6px; cursor:pointer; font-weight:bold; transition:0.3s; display:flex; align-items:center; gap:5px;">
+                🔍 ΑΝΑΖΗΤΗΣΗ
             </button> 
         </div>
 
         <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap: 20px; padding: 10px;">
             <div>
                 <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Επωνυμία / Ονοματεπώνυμο</label>
-              <input type="text" id="newCustName" oninput="window.searchCustomer(this)" placeholder="Ξεκινήστε την πληκτρολόγηση (Όνομα ή ΑΦΜ)..." style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
+                <input type="text" id="newCustName" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
             </div>
             
             <div>
@@ -664,8 +1967,8 @@ document.addEventListener('DOMContentLoaded', initTriton);
                 <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Δ.Ο.Υ.</label>
                 <input type="text" id="newCustDoy" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
             </div>
-          
-           <div>
+
+            <div>
                 <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Πόλη</label>
                 <input type="text" id="newCustCity" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
             </div>
@@ -675,13 +1978,11 @@ document.addEventListener('DOMContentLoaded', initTriton);
                 <input type="text" id="newCustZip" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
             </div>
 
-
             <div>
                 <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Διεύθυνση</label>
                 <input type="text" id="newCustAddress" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
             </div>
 
-            
             <div>
                 <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Τηλέφωνο</label>
                 <input type="text" id="newCustPhone" placeholder="Προαιρετικό" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
@@ -699,397 +2000,8 @@ document.addEventListener('DOMContentLoaded', initTriton);
         </div>
     </div>
 </div>
-      
-      
-  <div id="newProductModal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 10020; align-items: center; justify-content: center;">
-    <div style="background: white; padding: 25px; border-radius: 12px; width: 380px; box-shadow: 0 15px 30px rgba(0,0,0,0.3); border-top: 6px solid #0ea5e9; font-family: sans-serif;">
-        <h3 style="margin-top: 0; color: #1e293b; display: flex; align-items: center; gap: 10px;">📦 Νέο Προϊόν</h3>
-        
-        <div style="margin-bottom: 15px;">
-            <label style="display:block; font-size: 11px; font-weight: bold; color: #64748b; text-transform: uppercase;">Κωδικός / Barcode</label>
-            <input type="text" id="newProdCode" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; background: #f8fafc;">
-        </div>
 
-        <div style="margin-bottom: 15px;">
-            <label style="display:block; font-size: 11px; font-weight: bold; color: #64748b; text-transform: uppercase;">Περιγραφή</label>
-            <input type="text" id="newProdName" placeholder="π.χ. Λάδι 5L" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-        </div>
-
-        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <div style="flex: 1;">
-                <label style="display:block; font-size: 11px; font-weight: bold; color: #64748b; text-transform: uppercase;">Τιμή (Προ ΦΠΑ)</label>
-                <input type="number" id="newProdPrice" step="0.01" value="0.00" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; text-align: right;">
-            </div>
-            <div style="flex: 1;">
-                <label style="display:block; font-size: 11px; font-weight: bold; color: #64748b; text-transform: uppercase;">ΦΠΑ %</label>
-                <select id="newProdVat" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; background: white;">
-                    <option value="24">24%</option>
-                    <option value="13">13%</option>
-                    <option value="6">6%</option>
-                    <option value="0">0%</option>
-                </select>
-            </div>
-        </div>
-
-        <div style="display: flex; gap: 10px;">
-            <button onclick="saveNewProduct()" id="saveProdBtn" style="flex: 2; padding: 12px; background: #0ea5e9; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: background 0.2s;">💾 Αποθήκευση</button>
-            <button onclick="closeProductModal()" style="flex: 1; padding: 12px; background: #f1f5f9; color: #64748b; border: none; border-radius: 8px; cursor: pointer;">Άκυρο</button>
-        </div>
-    </div>
-</div>
-   
-  <div id="tritonSettingsModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center; font-family: sans-serif;">
-    <div style="background:white; padding:25px; border-radius:12px; width:400px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1); border-top: 6px solid #0369a1;">
-        <h3 style="margin-top:0; color:#1e293b; display:flex; align-items:center; gap:10px;">
-            ⚙️ Ρυθμίσεις myDATA
-        </h3>
-        <hr style="border:0; border-top:1px solid #f1f5f9; margin:15px 0;">
-        
-        <div style="margin-bottom:15px;">
-            <label style="display:block; font-size:0.75rem; font-weight: bold; color:#64748b; margin-bottom:5px; text-transform: uppercase;">InvoicePro</label>
-            <input type="text" id="setting_user" placeholder="π.χ. MyUser123" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box;">
-        </div>
-
-        <div style="margin-bottom:15px;">
-            <label style="display:block; font-size:0.75rem; font-weight: bold; color:#64748b; margin-bottom:5px; text-transform: uppercase;">e7d84568bef625129cb0de9b2570567a</label>
-            <input type="password" id="setting_key" placeholder="Επικολλήστε το κλειδί εδώ" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box;">
-        </div>
-
-        <div style="margin-bottom:20px;">
-            <label style="display:block; font-size:0.75rem; font-weight: bold; color:#64748b; margin-bottom:5px; text-transform: uppercase;">Περιβάλλον Διαβίβασης</label>
-            <select id="setting_mode" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box; background: white;">
-                <option value="sandbox">Δοκιμαστικό (Development)</option>
-                <option value="production">Κανονικό (Production)</option>
-            </select>
-        </div>
-
-        <div style="display:flex; gap:10px;">
-            <button onclick="saveMyDataSettings()" id="saveSettingsBtn" style="flex:1; background:#0ea5e9; color:white; border:none; padding:12px; border-radius:6px; cursor:pointer; font-weight:bold; transition: background 0.2s;">💾 Αποθήκευση</button>
-            <button onclick="toggleTritonSettings()" style="flex:1; background:#f1f5f9; color:#475569; border:none; padding:12px; border-radius:6px; cursor:pointer;">Άκυρο</button>
-        </div>
-    </div>
-</div>
-  
-   
-  
-  
-  
- <script>
- 
-// 2. 🧮 CALCULATE ENGINE (Precision Focus)
-window.calculateTotal = function() {
-    let subtotal = 0; 
-    let totalVat = 0; 
-
-    const rows = document.querySelectorAll('.item-row, .invoice-row');
-
-    rows.forEach(row => {
-        const getVal = (selector) => {
-            const el = row.querySelector(selector);
-            const val = el ? el.value : "0";
-            return parseFloat(val.replace(',', '.')) || 0;
-        };
-
-        const qty   = getVal('.row-qty');
-        const price = getVal('.row-price');
-        const disc  = getVal('.row-disc');
-        const vatRate = parseFloat(row.getAttribute('data-vat')) || 24;
-
-        const lineNet = Math.round(((qty * price) * (1 - disc / 100)) * 100) / 100;
-        const lineVat = Math.round((lineNet * (vatRate / 100)) * 100) / 100;
-        
-        const lineTotalField = row.querySelector('.row-total');
-        if (lineTotalField) {
-            const totalVal = (lineNet + lineVat).toFixed(2);
-            lineTotalField.innerText = totalVal.replace('.', ',') + " €";
-        }
-
-        subtotal += lineNet;
-        totalVat += lineVat;
-    });
-
-    updateFooterField('footerSubtotal', subtotal);
-    updateFooterField('footerVat', totalVat);
-    updateFooterField('footerGrandTotal', subtotal + totalVat);
-};
-
-function updateFooterField(id, value) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const roundedValue = Math.round(value * 100) / 100;
-    const formatted = roundedValue.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + " €";
-    
-    if (el.tagName === 'INPUT') el.value = roundedValue.toFixed(2);
-    else el.innerText = formatted;
-}
-
-  
-        // 4. ΛΟΓΙΚΗ ΤΙΜΟΛΟΓΗΣΗΣ (Προϊόντα & Πελάτης Τιμολογίου)
-        // Εδώ προσθέτουμε e.preventDefault() για να μη σε πετάει στον Κωδ. Προϊόντος
-        e.preventDefault(); 
-        e.stopImmediatePropagation();
-
-        isProcessingEnter = true;
-        setTimeout(() => { isProcessingEnter = false; }, 200);
-
-        // ΠΡΟΣΘΗΚΗ ΓΡΑΜΜΗΣ (Μόνο στο πεδίο row-disc)
-        if (target.classList.contains('row-disc')) {
-            if (typeof window.addItemRow === 'function') {
-                window.addItemRow();
-            } else if (typeof window.addNewInvoiceRow === 'function') {
-                window.addNewInvoiceRow();
-            }
-            return;
-        }
-
-        // ΓΕΝΙΚΗ ΠΛΟΗΓΗΣΗ (Εκτός Modal)
-        // Φιλτράρουμε ώστε να ΜΗΝ περιλαμβάνει τα πεδία του Modal
-        const allElements = Array.from(document.querySelectorAll('input:not([disabled]):not([readonly]), select:not([disabled])'))
-            .filter(el => el.offsetWidth > 0 && el.offsetHeight > 0 && !el.closest('#newCustomerModal'));
-
-        const currentIndex = allElements.indexOf(target);
-        if (currentIndex > -1 && currentIndex < allElements.length - 1) {
-            const nextEl = allElements[currentIndex + 1];
-            nextEl.focus();
-            if (nextEl.tagName === 'INPUT') nextEl.select();
-        }
-    }
-}, true);
-
-// 5. ΚΛΕΙΣΙΜΟ MODAL
-window.addEventListener('click', function(event) {
-    const modal = document.getElementById('newCustomerModal');
-    if (event.target === modal && typeof closeNewCustomerModal === 'function') {
-        closeNewCustomerModal();
-    }
-});  
-   
-// 3. 🚦 HEALTH MONITOR (V2)
-async function checkSupabaseHealth() {
-    const statusDot = document.getElementById('supabase-status-dot');
-    const statusText = document.getElementById('supabase-status-text');
-    const client = window.supabase || (typeof supabase !== 'undefined' ? supabase : null);
-
-    if (!client) {
-        updateUIStatus(false);
-        return;
-    }
-
-    try {
-        const { error } = await client.from('products').select('id').limit(1);
-        updateUIStatus(!error);
-    } catch (e) {
-        updateUIStatus(false);
-    }
-
-    function updateUIStatus(isOnline) {
-        if (!statusDot || !statusText) return;
-        statusDot.style.backgroundColor = isOnline ? "#22c55e" : "#ef4444";
-        statusDot.style.boxShadow = isOnline ? "0 0 10px #22c55e" : "0 0 10px #ef4444";
-        statusText.innerText = isOnline ? "TRITON ONLINE" : "TRITON OFFLINE";
-    }
-}
-
-// Smart Reconnect Implementation
-(function startMonitor() {
-    checkSupabaseHealth().then(() => {
-        const isOffline = document.getElementById('supabase-status-text')?.innerText.includes("OFFLINE");
-        setTimeout(startMonitor, isOffline ? 5000 : 30000);
-    });
-})();
-
-// Εκκίνηση αρχικών τιμών
-document.addEventListener('DOMContentLoaded', () => {
-    const d = new Date().toISOString().split('T')[0];
-    document.querySelectorAll('input[type="date"]').forEach(i => i.value = d);
-});
-   
-  // 🔍 TRITON LIVE SEARCH ENGINE
-// 1. GLOBAL VARIABLES
-var client; // Η κύρια μεταβλητή για τη Supabase
-window.allProducts = [];
-
-// 2. INITIALIZATION (Το καλείς στο window.onload)
-function initTritonSupabase() {
-    const SUPABASE_URL = 'https://pizzmcznytsfqlxnttbv.supabase.co'; 
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI';
-
-    try {
-        if (typeof window.supabase !== 'undefined') {
-            // Ορίζουμε το client στο window για να είναι προσβάσιμο παντού
-            window.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-            client = window.client; 
-            console.log("✅ Triton: Supabase Connected as 'client'.");
-            
-            loadProductsFromSupabase();
-        } else {
-            console.error("❌ Triton: Supabase Library missing!");
-        }
-    } catch (e) { 
-        console.error("❌ Triton: Init Error:", e); 
-    }
-}
-
-// 3. PRODUCT LOGIC (Φόρτωση Προϊόντων)
-async function loadProductsFromSupabase() {
-    // Σιγουρευόμαστε ότι το client υπάρχει
-    const sb = window.client || client;
-    if (!sb) { 
-        console.warn("⏳ Waiting for Supabase client...");
-        setTimeout(loadProductsFromSupabase, 500); 
-        return; 
-    }
-
-    try {
-        const { data, error } = await sb.from('products').select('*');
-        if (error) throw error;
-        window.allProducts = data || [];
-        console.log("📦 Triton: " + window.allProducts.length + " προϊόντα φορτώθηκαν.");
-    } catch (e) { 
-        console.error("❌ Products Load Error:", e.message); 
-    }
-}
-
-// 4. CUSTOMER SEARCH (Αναζήτηση Πελάτη)
-window.searchCustomer = async function(input) {
-    const sb = window.client || client;
-    if (!sb) return;
-
-    const term = input.value.trim();
-    let existingList = document.getElementById('customer-dropdown');
-    if (existingList) existingList.remove();
-    if (term.length < 2) return;
-
-    try {
-        const { data, error } = await sb.from('customers')
-            .select('*')
-            .or(`name.ilike.%${term}%,afm.ilike.%${term}%`)
-            .limit(5);
-            
-        if (data && data.length > 0) {
-            const list = document.createElement('div');
-            list.id = 'customer-dropdown';
-            list.style = "position:absolute; top:100%; left:0; width:100%; background:white; border:1px solid #0ea5e9; border-radius:8px; z-index:20001; box-shadow:0 10px 15px rgba(0,0,0,0.1);";
-            
-            data.forEach(cust => {
-                const item = document.createElement('div');
-                item.style = "padding:12px; cursor:pointer; border-bottom:1px solid #f1f5f9; color: #1e293b;";
-                item.innerHTML = `<b>${cust.name}</b> <br> <small>ΑΦΜ: ${cust.afm}</small>`;
-                item.onclick = () => { 
-                    window.fillCustomerUI(cust); 
-                    list.remove(); 
-                };
-                list.appendChild(item);
-            });
-            input.parentElement.style.position = 'relative';
-            input.parentElement.appendChild(list);
-        }
-    } catch (err) { console.error("❌ Search Error:", err); }
-};
-
-// 5. FILL UI (Συμπλήρωση Πεδίων)
-window.fillCustomerUI = function(cust) {
-    if (!cust) return;
-    const mapping = {
-        'customerName': cust.name, 'customerAFM': cust.afm,
-        'newCustName': cust.name, 'newCustAfm': cust.afm,
-        'newCustDoy': cust.doy, 'newCustAddress': cust.address,
-        'newCustCity': cust.city, 'newCustJob': cust.job
-    };
-    for (let id in mapping) {
-        const el = document.getElementById(id);
-        if (el) el.value = mapping[id] || '';
-    }
-};
-</script>
-  
-  <div id="newCustomerModal" class="triton-modal" style="display:none; position:fixed; z-index:20000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5);">
-    
-    <div class="modal-content" style="background:#fff; margin:5% auto; padding:25px; border-radius:12px; width:90%; max-width:600px; box-shadow:0 20px 25px rgba(0,0,0,0.2); font-family: sans-serif;">
-        
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0ea5e9; padding-bottom:15px; margin-bottom:20px;">
-            <h2 style="margin:0; color:#0369a1; font-size:1.5rem;">🔱 Νέος Πελάτης / Αναζήτηση ΑΑΔΕ</h2>
-            <span onclick="closeNewCustomerModal()" style="cursor:pointer; font-size:24px; color:#64748b;">&times;</span>
-        </div>
-
-       <div style="background:#f0f9ff; padding:15px; border-radius:8px; margin-bottom:20px; display:flex; gap:10px; align-items:flex-end;">
-    <div style="flex-grow:1;">
-        <label style="display:block; font-size:12px; color:#0369a1; font-weight:bold; margin-bottom:5px;">ΑΦΜ για Αναζήτηση myDATA</label>
-       <input type="text" 
-       id="searchAfmInput" 
-       placeholder="Πληκτρολογήστε ΑΦΜ..." 
-       onkeydown="if(event.key==='Enter') { 
-           event.preventDefault(); 
-           searchMyData(this.value); 
-       }"
-       style="width:100%; padding:10px; border:1px solid #0ea5e9; border-radius:6px; outline-color:#0369a1;">
-    </div>
-
-    <button type="button"
-            onclick="searchMyData(document.getElementById('searchAfmInput').value)" 
-            id="myDataBtn" 
-            style="background:#0ea5e9; color:white; border:none; padding:11px 20px; height:38px; border-radius:6px; cursor:pointer; font-weight:bold; transition:0.3s; display:flex; align-items:center; gap:5px;">
-        🔍 ΑΝΑΖΗΤΗΣΗ
-    </button> 
-</div>
-       
-
-      <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap: 20px; padding: 10px;">
-    
-    <div>
-        <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Επωνυμία / Ονοματεπώνυμο</label>
-        <input type="text" id="newCustName" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
-    </div>
-    
-    <div>
-        <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Επάγγελμα</label>
-        <input type="text" id="newCustJob" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
-    </div>
-
-    <div>
-        <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Α.Φ.Μ.</label>
-        <input type="text" id="newCustAfm" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
-    </div>
-    
-    <div>
-        <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Δ.Ο.Υ.</label>
-        <input type="text" id="newCustDoy" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
-    </div>
-          <div>
-        <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Πόλη</label>
-        <input type="text" id="newCustCity" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
-    </div>
-
-    <div>
-        <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Τ.Κ.</label>
-        <input type="text" id="newCustZip" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
-    </div>
-
-    <div>
-        <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Διεύθυνση</label>
-        <input type="text" id="newCustAddress" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
-    </div>
-
-   
-
-    <div>
-        <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Τηλέφωνο</label>
-        <input type="text" id="newCustPhone" placeholder="Προαιρετικό" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
-    </div>
-
-    <div style="grid-column: span 2;">
-        <label style="font-size:12px; color:#64748b; font-weight:bold; display:block; margin-bottom:5px;">Email</label>
-        <input type="email" id="newCustEmail" placeholder="Προαιρετικό" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing: border-box;">
-    </div>
-</div>
-
-<div style="margin-top:25px; display:flex; justify-content:flex-end; gap:15px; padding: 0 10px;">
-    <button onclick="closeNewCustomerModal()" style="background:#f1f5f9; color:#475569; border:none; padding:12px 25px; border-radius:8px; cursor:pointer; font-weight:bold;">Άκυρο</button>
-    <button id="saveCustBtn" onclick="saveNewCustomer()" style="background:linear-gradient(135deg, #059669 0%, #047857 100%); color:white; border:none; padding:12px 25px; border-radius:8px; cursor:pointer; font-weight:bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">💾 Αποθήκευση</button>
-</div>
-      
-   
-  <div id="newProductModal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 10020; align-items: center; justify-content: center;">
+<div id="newProductModal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 10020; align-items: center; justify-content: center;">
     <div style="background: white; padding: 25px; border-radius: 12px; width: 380px; box-shadow: 0 15px 30px rgba(0,0,0,0.3); border-top: 6px solid #0ea5e9; font-family: sans-serif;">
         <h3 style="margin-top: 0; color: #1e293b; display: flex; align-items: center; gap: 10px;">📦 Νέο Προϊόν</h3>
         
@@ -1125,7 +2037,8 @@ window.fillCustomerUI = function(cust) {
         </div>
     </div>
 </div>
-  <div id="tritonSettingsModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center; font-family: sans-serif;">
+
+<div id="tritonSettingsModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center; font-family: sans-serif;">
     <div style="background:white; padding:25px; border-radius:12px; width:400px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1); border-top: 6px solid #0369a1;">
         <h3 style="margin-top:0; color:#1e293b; display:flex; align-items:center; gap:10px;">
             ⚙️ Ρυθμίσεις myDATA
@@ -1138,9 +2051,10 @@ window.fillCustomerUI = function(cust) {
         </div>
 
         <div style="margin-bottom:15px;">
-            <label style="display:block; font-size:0.75rem; font-weight: bold; color:#64748b; margin-bottom:5px; text-transform: uppercase;">e7d84568bef625129cb0de9b2570567a</label>
-            <input type="password" id="setting_key" placeholder="Επικολλήστε το κλειδί εδώ" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box;">
-        </div>
+    <label style="display:block; font-size:0.75rem; font-weight: bold; color:#64748b; margin-bottom:5px; text-transform: uppercase;">Κλειδί myDATA / API Key</label>
+    <input type="password" id="setting_key" value="e7d84568bef625129cb0de9b2570567a" placeholder="Επικολλήστε το κλειδί εδώ" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box;">
+</div>
+      
 
         <div style="margin-bottom:20px;">
             <label style="display:block; font-size:0.75rem; font-weight: bold; color:#64748b; margin-bottom:5px; text-transform: uppercase;">Περιβάλλον Διαβίβασης</label>
@@ -1155,37 +2069,28 @@ window.fillCustomerUI = function(cust) {
             <button onclick="toggleTritonSettings()" style="flex:1; background:#f1f5f9; color:#475569; border:none; padding:12px; border-radius:6px; cursor:pointer;">Άκυρο</button>
         </div>
     </div>
-</div> 
+</div>
       <div id="connection-status" style="position: fixed; bottom: 10px; left: 10px; z-index: 9999; display: flex; align-items: center; background: rgba(0,0,0,0.7); color: white; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-family: sans-serif;">
     <div id="supabase-status-dot" style="width: 10px; height: 10px; background-color: #f59e0b; border-radius: 50%; margin-right: 8px; box-shadow: 0 0 5px rgba(0,0,0,0.5);"></div>
     <span id="supabase-status-text">Αρχικοποίηση...</span>
 </div>
       
-      
- <script>
-/* =============================================================
+      <script> 
+ /* =============================================================
    🔱 TRITON CUSTOMER MODAL & NAVIGATION
    ============================================================= */
-
 function openNewCustomerModal() {
     const modal = document.getElementById('newCustomerModal');
     if (modal) {
         modal.style.display = 'flex'; 
-        
-        // Καθαρισμός πεδίων για νέα εισαγωγή
-        const fields = ['searchAfmInput', 'newCustName', 'newCustDoy', 'newCustAddress', 'newCustCity', 'newCustJob', 'newCustEmail', 'newCustPhone'];
+        const fields = ['searchAfmInput', 'newCustName', 'newCustDoy', 'newCustAddress', 'newCustCity', 'newCustJob', 'newCustEmail', 'newCustPhone', 'deliveryPoint'];
         fields.forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = '';
         });
-
-        // Focus στο ΑΦΜ με μικρή καθυστέρηση για το animation
         setTimeout(() => {
             const afmInput = document.getElementById('searchAfmInput');
-            if (afmInput) {
-                afmInput.focus();
-                afmInput.select();
-            }
+            if (afmInput) { afmInput.focus(); afmInput.select(); }
         }, 200);
     }
 }
@@ -1195,9 +2100,170 @@ function closeNewCustomerModal() {
     if (modal) modal.style.display = 'none';
 }
 
- 
- 
-</script>
+/* =============================================================
+   🔱 SAVE NEW CUSTOMER (FIXED STRUCTURE)
+   ============================================================= */
+window.saveNewCustomer = async function() {
+    const afmInput = document.getElementById('newCustAfm') || document.getElementById('searchAfmInput');
+    const nameInput = document.getElementById('newCustName');
+    const btn = document.getElementById('saveCustBtn');
+
+    if (!afmInput?.value || !nameInput?.value) {
+        alert("⚠️ Συμπληρώστε τουλάχιστον Επωνυμία και ΑΦΜ.");
+        return;
+    }
+
+    const afm = afmInput.value.trim();
+    const name = nameInput.value.trim();
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = "⏳ ΕΛΕΓΧΟΣ...";
+
+    try {
+        // 1. Έλεγχος Διπλότυπου
+        const { data: existing, error: checkError } = await window.client
+            .from('customers')
+            .select('id, name')
+            .eq('afm', afm)
+            .maybeSingle();
+
+        if (checkError) throw checkError;
+        if (existing && !confirm(`ℹ️ Το ΑΦΜ ${afm} υπάρχει ήδη (${existing.name}). Συνέχεια;`)) {
+            btn.disabled = false; btn.innerHTML = originalText; return;
+        }
+
+        // 2. Διαχωρισμός Έδρας και Τόπου Παράδοσης (🚚)
+        const mainAddrVal = document.getElementById('newCustAddress')?.value?.trim() || "";
+        const deliveryVal = document.getElementById('deliveryPoint')?.value?.trim() || "";
+        
+        // Αν ο τόπος παράδοσης διαφέρει από την έδρα, τον βάζουμε στα branches
+        const finalBranches = (deliveryVal && deliveryVal !== mainAddrVal) ? [{ address: deliveryVal }] : [];
+
+        // 3. Εισαγωγή στη Supabase
+        const { error: insertError } = await window.client.from('customers').insert([{
+            name: name,
+            afm: afm,
+            job: document.getElementById('newCustJob')?.value?.trim() || "",
+            address: mainAddrVal,
+            city: document.getElementById('newCustCity')?.value?.trim() || "",
+            zip: document.getElementById('newCustZip')?.value?.trim() || "",
+            email: document.getElementById('newCustEmail')?.value?.trim() || "",
+            phone: document.getElementById('newCustPhone')?.value?.trim() || "",
+            branches: finalBranches 
+        }]);
+
+        if (insertError) throw insertError;
+
+        alert("✅ Ο πελάτης και ο Τόπος Παράδοσης αποθηκεύτηκαν!");
+        closeNewCustomerModal();
+        
+    } catch (err) {
+        console.error("🔱 Triton Error:", err);
+        alert("❌ Σφάλμα: " + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
+};
       
-</body>
-</html>
+ 
+  
+/* =============================================================
+   🔱 CALCULATE TOTALS
+   ============================================================= */
+window.calculateTotal = function() {
+    let totalNet = 0; 
+    let totalDiscount = 0; 
+    let totalVat = 0;
+
+    const rows = document.querySelectorAll('.item-row, .invoice-row');
+    rows.forEach(row => {
+        const qty = parseFloat(row.querySelector('.row-qty')?.value || 0);
+        const price = parseFloat(row.querySelector('.row-price')?.value || 0);
+        const discPercent = parseFloat(row.querySelector('.row-disc')?.value || 0);
+        const vatRate = parseFloat(row.getAttribute('data-vat')) || 24;
+
+        const lineGross = qty * price;
+        const lineDiscount = lineGross * (discPercent / 100);
+        const lineNet = lineGross - lineDiscount;
+        const lineVat = lineNet * (vatRate / 100);
+
+        const rowTotalEl = row.querySelector('.row-total');
+        if (rowTotalEl) {
+            rowTotalEl.innerText = (lineNet + lineVat).toLocaleString('el-GR', { minimumFractionDigits: 2 }) + " €";
+        }
+
+        totalNet += lineGross;
+        totalDiscount += lineDiscount;
+        totalVat += lineVat;
+    });
+
+    const finalNet = totalNet - totalDiscount;
+    const grandTotal = finalNet + totalVat;
+    const format = (val) => val.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + " €";
+
+    if (document.getElementById('netAmount')) document.getElementById('netAmount').innerText = format(totalNet);
+    if (document.getElementById('discountAmount')) document.getElementById('discountAmount').innerText = format(totalDiscount);
+    if (document.getElementById('vatAmount')) document.getElementById('vatAmount').innerText = format(totalVat);
+    if (document.getElementById('finalValue')) document.getElementById('finalValue').innerText = format(grandTotal);
+    if (document.getElementById('totalAmount')) document.getElementById('totalAmount').innerText = format(grandTotal);
+};
+  function addNewRowWithData(desc = "", qty = 1, price = 0, vat = 0.24) {
+    const container = document.getElementById('itemsList');
+    const count = container.children.length + 1;
+    const row = document.createElement('div');
+    row.className = "inv-row";
+    row.style = "display: grid; grid-template-columns: 40px 2fr 80px 100px 100px 110px 40px; gap: 10px; margin-bottom: 8px; align-items: center; background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid #e2e8f0;";
+    
+    row.innerHTML = `
+        <div style="text-align:center; color:#94a3b8; font-weight:bold; font-size: 0.7rem;">${count}</div>
+        <input type="text" value="${desc}" placeholder="Περιγραφή..." style="padding:10px; border:1px solid #cbd5e1; border-radius:8px; outline:none; font-size:0.9rem;">
+        <input type="number" class="row-qty" value="${qty}" oninput="calcInv()" style="padding:10px; border:1px solid #cbd5e1; border-radius:8px; text-align:center;">
+        <input type="number" class="row-price" value="${price.toFixed(2)}" step="0.01" oninput="calcInv()" style="padding:10px; border:1px solid #cbd5e1; border-radius:8px; text-align:right;">
+        <select class="row-vat" onchange="calcInv()" style="padding:10px; border:1px solid #cbd5e1; border-radius:8px; background:white;">
+            <option value="0.24" ${vat == 0.24 ? 'selected' : ''}>24%</option>
+            <option value="0.13" ${vat == 0.13 ? 'selected' : ''}>13%</option>
+            <option value="0.06" ${vat == 0.06 ? 'selected' : ''}>6%</option>
+            <option value="0" ${vat == 0 ? 'selected' : ''}>0%</option>
+        </select>
+        <div class="row-total" style="font-weight:800; text-align:right; color:#1e293b; font-size:0.9rem;">0,00 €</div>
+        <button onclick="this.parentElement.remove(); calcInv();" style="color:#ef4444; border:none; background:none; cursor:pointer; font-size:1.2rem;">&times;</button>
+    `;
+    container.appendChild(row);
+}
+       document.addEventListener('DOMContentLoaded', async function() {
+    const params = new URLSearchParams(window.location.search);
+    const reprintId = params.get('reprint');
+    const db = window.client || (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
+
+    if (!reprintId || !db) return;
+
+    console.log("🔱 Φόρτωση αντιγράφου ID:", reprintId);
+
+    const { data: inv } = await db
+        .from('transactions')
+        .select('*')
+        .eq('id', reprintId)
+        .single();
+
+    if (!inv) return;
+
+    const custEl = document.getElementById('invCustomer');
+    if (custEl) custEl.value = inv.customer_name || "";
+
+    const branchEl = document.getElementById('deliveryPoint');
+    if (branchEl) branchEl.value = inv.branch_name || "ΕΔΡΑ";
+
+    const btn = document.querySelector('button[onclick="finalizeInvoice()"]');
+    if (btn) {
+        btn.innerHTML = "🖨️ ΕΚΤΥΠΩΣΗ ΑΝΤΙΓΡΑΦΟΥ";
+        btn.style.background = "#0f172a";
+        btn.onclick = () => window.print();
+    }
+});
+  </script> 
+      
+  </body>
+
+</html>      
+      

@@ -1396,5 +1396,155 @@ document.addEventListener('keydown', (e) => {
     }
 });
 </script>
+  <script>
+(function () {
+    const STORAGE_KEYS = ['triton_lang', 'lang', 'selectedLang'];
+
+    function normalizeLang(val) {
+        if (!val) return null;
+        const s = String(val).toLowerCase().trim();
+        if (s.startsWith('en')) return 'en';
+        if (s.startsWith('el') || s.startsWith('gr')) return 'el';
+        return null;
+    }
+
+    function detectLang() {
+        // 1. URL query param (?lang=en / ?lang=el)
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const fromUrl = normalizeLang(params.get('lang'));
+            if (fromUrl) return fromUrl;
+        } catch (e) {}
+
+        // 2. Parent / Opener window (Hub)
+        try {
+            if (window.parent && window.parent !== window) {
+                const pLang = normalizeLang(window.parent.document?.documentElement?.lang);
+                if (pLang) return pLang;
+            }
+        } catch (e) {}
+
+        try {
+            if (window.opener && !window.opener.closed) {
+                const oLang = normalizeLang(window.opener.document?.documentElement?.lang);
+                if (oLang) return oLang;
+            }
+        } catch (e) {}
+
+        // 3. localStorage
+        for (const k of STORAGE_KEYS) {
+            try {
+                const v = normalizeLang(localStorage.getItem(k));
+                if (v) return v;
+            } catch (e) {}
+        }
+
+        // 4. Fallback σε <html lang="...">
+        return normalizeLang(document.documentElement.lang) || 'el';
+    }
+
+    function applyToElement(el, lang) {
+        const text = lang === 'en'
+            ? (el.getAttribute('data-en') || el.getAttribute('data-el'))
+            : (el.getAttribute('data-el') || el.getAttribute('data-en'));
+
+        if (text === null || text === undefined) return;
+
+        // Αν έχει placeholder translation
+        const phEl = el.getAttribute('data-placeholder-el');
+        const phEn = el.getAttribute('data-placeholder-en');
+        if (phEl !== null || phEn !== null) {
+            el.setAttribute('placeholder', lang === 'en' ? (phEn ?? phEl ?? '') : (phEl ?? phEn ?? ''));
+        }
+
+        // Αν έχει title translation
+        const titleEl = el.getAttribute('data-title-el');
+        const titleEn = el.getAttribute('data-title-en');
+        if (titleEl !== null || titleEn !== null) {
+            el.setAttribute('title', lang === 'en' ? (titleEn ?? titleEl ?? '') : (titleEl ?? titleEn ?? ''));
+        }
+
+        // Αν είναι input/button με value αντί για innerText
+        if ((el.tagName === 'INPUT' && (el.type === 'button' || el.type === 'submit' || el.type === 'reset'))) {
+            if (el.value !== text) el.value = text;
+            return;
+        }
+
+        // Αν περιέχει μόνο κείμενο ή απλά spans/εικονίδια εκτός του translate node
+        if (el.children.length === 0) {
+            if (el.textContent !== text) el.textContent = text;
+        } else {
+            // Αν έχει παιδιά, ενημερώνουμε μόνο τον πρώτο text node αν υπάρχει
+            const firstTextNode = Array.from(el.childNodes).find(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim() !== '');
+            if (firstTextNode && firstTextNode.textContent !== text) {
+                firstTextNode.textContent = text;
+            }
+        }
+    }
+
+    window.tritonApplyTranslations = function (forcedLang) {
+        const lang = normalizeLang(forcedLang) || detectLang();
+        document.documentElement.lang = lang;
+
+        for (const k of STORAGE_KEYS) {
+            try { localStorage.setItem(k, lang); } catch (e) {}
+        }
+
+        document.querySelectorAll('.translate').forEach(el => applyToElement(el, lang));
+
+        // Μετάφραση και για όσα στοιχεία έχουν μόνο data-placeholder-el / data-placeholder-en
+        document.querySelectorAll('[data-placeholder-el], [data-placeholder-en]').forEach(el => {
+            if (!el.classList.contains('translate')) {
+                el.setAttribute('placeholder', lang === 'en'
+                    ? (el.getAttribute('data-placeholder-en') || el.getAttribute('data-placeholder-el') || '')
+                    : (el.getAttribute('data-placeholder-el') || el.getAttribute('data-placeholder-en') || '')
+                );
+            }
+        });
+    };
+
+    window.tritonSetLang = function (lang) {
+        const norm = normalizeLang(lang) || 'el';
+        window.tritonApplyTranslations(norm);
+        try {
+            window.postMessage({ type: 'TRITON_LANG_CHANGE', lang: norm }, '*');
+        } catch (e) {}
+    };
+
+    // Άμεση εφαρμογή
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => window.tritonApplyTranslations());
+    } else {
+        window.tritonApplyTranslations();
+    }
+
+    // Παρακολούθηση δυναμικών αλλαγών στο DOM (πίνακες, modals, JS renders)
+    let timer = null;
+    const observer = new MutationObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(() => window.tritonApplyTranslations(), 40);
+    });
+
+    observer.observe(document.documentElement, {
+        childList: true,
+        subtree: true
+    });
+
+    // Αλλαγή γλώσσας από άλλη καρτέλα / localStorage
+    window.addEventListener('storage', (e) => {
+        if (STORAGE_KEYS.includes(e.key)) {
+            window.tritonApplyTranslations(e.newValue);
+        }
+    });
+
+    // Αλλαγή γλώσσας μέσω postMessage από το Hub
+    window.addEventListener('message', (e) => {
+        if (e && e.data && (e.data.type === 'TRITON_LANG_CHANGE' || e.data.lang)) {
+            const norm = normalizeLang(e.data.lang);
+            if (norm) window.tritonApplyTranslations(norm);
+        }
+    });
+})();
+</script>
 </body>
 </html>

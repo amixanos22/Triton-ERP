@@ -1,67 +1,128 @@
- <!DOCTYPE html>
+  <!DOCTYPE html>
 <html lang="el">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Triton ERP - Δελτίο Αποστολής (Auto-Sync)</title>
+    <title>Triton ERP - Δελτίο Αποστολής</title>
     <style>
-        #navbar-iframe, .navbar, .header-outer, .footer-outer { display: none !important; }
-
-        :root { 
-            --triton-blue: #0ea5e9; 
-            --triton-bg: #f8fafc; 
-            --triton-border: #cbd5e1; 
-            --triton-dark: #0f172a; 
+        #navbar-iframe { display: none !important; }
+        :root {
+            --triton-blue: #00b4d8;
+            --triton-bg: #f8fafc;
+            --triton-border: #cbd5e1;
+            --triton-dark: #0f172a;
         }
 
-        body { background: #e2e8f0; margin: 0; padding: 20px; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: #e2e8f0; margin: 0; padding: 20px; font-family: 'Segoe UI', system-ui, sans-serif; color: var(--triton-dark); }
 
-        #triton-app { 
-            width: 900px; 
-            margin: 60px auto 40px auto; 
-            background: white; 
-            padding: 50px; 
-            border-radius: 4px; 
-            box-shadow: 0 20px 50px rgba(0,0,0,0.15); 
+        #triton-app {
+            width: 1000px;
+            margin: 60px auto 40px auto;
+            background: white;
+            padding: 45px;
+            border-radius: 4px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
             min-height: 1100px;
             position: relative;
             box-sizing: border-box;
         }
 
         input, select, textarea { border: none; outline: none; background: transparent; font-family: inherit; width: 100%; }
-        
-        .header-top-grid { display: grid; grid-template-columns: 180px 1fr 140px; gap: 30px; align-items: flex-start; border-bottom: 2px solid var(--triton-dark); padding-bottom: 25px; margin-bottom: 30px; }
-        .company-info-area h1 { margin: 0; color: var(--triton-blue); font-size: 26px; text-transform: uppercase; font-weight: 900; letter-spacing: -0.5px; }
-        .company-info-area p { margin: 3px 0; font-size: 13px; font-weight: 600; color: #475569; }
-        
-        .logo-area { max-width: 150px; max-height: 100px; }
-        .logo-area img { max-width: 100%; max-height: 100px; object-fit: contain; }
-        
-        /* QR Code Styling */
-        .qr-placeholder { width: 110px; height: 110px; border: 2px solid var(--triton-dark); margin: 0 auto; display: flex; align-items: center; justify-content: center; position: relative; background: #fff; text-align: center; }
-        .qr-placeholder span { font-size: 8px; color: var(--triton-dark); font-weight: 800; line-height: 1.2; }
 
-        .triton-info-bar { display: flex; background: var(--triton-bg); border: 1px solid var(--triton-border); margin-bottom: 30px; border-radius: 6px; overflow: hidden; }
-        .bar-cell { flex: 1; padding: 12px 18px; border-right: 1px solid var(--triton-border); }
+        /* HEADER */
+        .header-top-grid {
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr) 130px;
+            gap: 20px;
+            align-items: center;
+            width: 100%;
+            box-sizing: border-box;
+            border-bottom: 2px solid var(--triton-dark);
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+
+        .header-top-grid > div {
+            min-width: 0;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 260px;
+            height: 200px;
+            overflow: hidden;
+        }
+
+        .logo-area img {
+            display: block;
+            width: auto !important;
+            height: auto !important;
+            max-width: 245px !important;
+            max-height: 200px !important;
+            object-fit: contain;
+        }
+
+        .company-info-area h1 {
+            margin: 0;
+            color: var(--triton-blue);
+            font-size: 24px;
+            text-transform: uppercase;
+            font-weight: 900;
+        }
+
+        .company-info-area p {
+            margin: 3px 0;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .doc-label {
+            background: var(--triton-dark);
+            color: white;
+            padding: 8px 18px;
+            font-weight: 900;
+            font-size: 14px;
+            display: inline-block;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+
+        /* INFO BARS */
+        .triton-info-bar { display: flex; background: var(--triton-bg); border: 1px solid var(--triton-border); margin-bottom: 25px; border-radius: 6px; overflow: hidden; }
+        .bar-cell { flex: 1; padding: 12px 15px; border-right: 1px solid var(--triton-border); }
         .bar-cell:last-child { border-right: none; }
         .bar-cell label { display: block; font-size: 10px; color: var(--triton-blue); font-weight: 800; text-transform: uppercase; margin-bottom: 4px; }
-        .bar-cell span, .bar-cell input { font-size: 15px; font-weight: 700; color: var(--triton-dark); }
+        .bar-cell span, .bar-cell input, .bar-cell select { font-size: 14px; font-weight: 700; color: var(--triton-dark); }
 
-        .grid-info { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 35px; }
-        .info-card { background: #fdfdfd; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid var(--triton-blue); }
-        .info-card label { display: block; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 4px; }
-        .info-card input { padding: 6px 0; font-size: 14px; margin-bottom: 8px; font-weight: 700; color: var(--triton-dark); }
+        .grid-info { display: grid; grid-template-columns: 1.2fr 1fr; gap: 25px; margin-bottom: 30px; }
+        .info-card { background: #fdfdfd; padding: 18px; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid var(--triton-blue); }
+        .info-card label { display: block; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 8px; border-bottom: 1px solid #f1f5f9; }
+        .info-card input, .info-card select { padding: 5px 0; font-size: 14px; margin-bottom: 8px; font-weight: 700; color: var(--triton-dark); }
 
+        /* TABLE */
         table { width: 100%; border-collapse: collapse; margin-bottom: 40px; }
-        th { background: #f1f5f9; padding: 12px 10px; font-size: 11px; border-top: 2px solid black; border-bottom: 2px solid black; text-transform: uppercase; text-align: left; }
-        td { padding: 10px; border-bottom: 1px solid #e2e8f0; }
-        
-        .btn-print { float: right; padding: 18px 45px; background: var(--triton-dark); color: white; border-radius: 10px; font-weight: 800; cursor: pointer; border: none; margin-top: 30px; font-size: 15px; }
+        th { background: #f1f5f9; padding: 12px 8px; font-size: 11px; border-top: 2px solid black; border-bottom: 2px solid black; text-transform: uppercase; text-align: left; }
+        td { padding: 10px 8px; border-bottom: 1px solid #e2e8f0; }
 
-        @media print { 
-            .no-print, .btn-print { display: none !important; } 
+        .totals-box { text-align: right; }
+        .total-line { display: flex; justify-content: space-between; padding: 6px 0; font-weight: 700; font-size: 14px; color: #475569; }
+        .grand-total { font-size: 24px; color: var(--triton-dark); border-top: 2px solid #000; margin-top: 10px; padding-top: 10px; }
+
+        .qr-placeholder { width: 110px; height: 110px; border: 2px solid var(--triton-dark); display: flex; align-items: center; justify-content: center; background: #fff; margin: 0 auto; position: relative; }
+
+        .btn-finalize {
+            width: 100%; padding: 18px; background: var(--triton-dark); color: white; border-radius: 10px; font-weight: 800; cursor: pointer; border: none; margin-top: 20px; font-size: 15px; text-transform: uppercase;
+        }
+        .btn-finalize:hover { background: var(--triton-blue); }
+
+        @media print {
+            .no-print { display: none !important; }
             body { background: white; padding: 0; }
-            #triton-app { margin: 0; box-shadow: none; width: 100%; padding: 0; } 
+            #triton-app { margin: 0; box-shadow: none; width: 100%; padding: 0; }
         }
     </style>
 </head>
@@ -70,122 +131,2129 @@
 <div id="triton-app">
     <div class="header-top-grid">
         <div id="idxLogo" class="logo-area">
-            <img id="viewCompLogo" src="" style="display:none;">
+            <img id="viewCompLogo" src="" style="display:none;" alt="Λογότυπο">
         </div>
         <div class="company-info-area">
-            <h1 id="idxCompName">ΦΟΡΤΩΣΗ ΣΤΟΙΧΕΙΩΝ...</h1>
+            <h1 id="idxCompName">ΦΟΡΤΩΣΗ...</h1>
+            <p>ΑΦΜ: <span id="idxTaxId">-</span>  -  ΔΟΥ: <span id="idxTaxOffice">-</span></p>
             <p id="idxActivity">-</p>
             <p id="idxAddress">-</p>
-            <p>ΑΦΜ: <span id="idxTaxId" style="margin-right:25px;">-</span> ΔΟΥ: <span id="idxTaxOffice">-</span></p>
+            <p>Τηλ.: <span id="idxPhone">-</span></p>
+            <p>www.: <span id="idxWebsite">-</span></p>
+            <p>ΓΕΜΗ: <span id="idxGemi">-</span></p>
+            <p>Email: <span id="idxEmail">-</span></p>
         </div>
-        
         <div id="qrArea">
             <div class="qr-placeholder">
-                <span>myDATA<br>QR CODE<br>PENDING</span>
+                <span style="font-size:8px; text-align:center; font-weight:900;">myDATA<br>QR CODE</span>
             </div>
-            <div style="font-size: 9px; font-weight: 900; text-align: center; margin-top: 5px;">MARK: 123456789</div>
+            <div style="font-size: 9px; font-weight: 900; text-align: center; margin-top: 5px;">MARK: --------</div>
         </div>
     </div>
 
+    <div class="doc-label">Δελτίο Αποστολής</div>
+
     <div class="triton-info-bar">
         <div class="bar-cell"><label>Ημερομηνία</label><span id="dtDisplay">--/--/----</span></div>
-        <div class="bar-cell"><label>Αρ. Παραστατικού</label><input type="text" id="docNum" value="ΔΔ001"/></div>
-        <div class="bar-cell"><label>Σκοπός</label><input value="ΠΩΛΗΣΗ"/></div>
-        <div class="bar-cell"><label>Ώρα</label><input type="text" id="timeDisplay"/></div>
+        <div class="bar-cell"><label>Σειρά - Αριθμός</label><input type="text" id="docNum" value="ΔΑ 1"></div>
+        <div class="bar-cell"><label>Σχετικό Παραστατικό</label><input type="text" id="refDoc" placeholder="π.χ. ΠΑΡ 452 / ΤΠΥ 7511"></div>
+        <div class="bar-cell">
+            <label>Σκοπός Διακίνησης*</label>
+            <select id="movementPurpose" style="font-weight:bold;">
+                <option value=""></option>
+                <option selected>Πώληση</option>
+                <option>Πώληση για Λογαριασμό Τρίτων</option>
+                <option>Δειγματισμός</option>
+                <option>Έκθεση</option>
+                <option>Επιστροφή</option>
+                <option>Επεξεργασία - Συναρμολόγηση - Αποσυναρμολόγηση</option>
+                <option>Ενδοδιακίνηση (Προηγούμενη Περιγραφή: Μεταξύ Εγκαταστάσεων Οντότητας)</option>
+                <option>Αγορά</option>
+                <option>Εφοδιασμός πλοίων και αεροσκαφών</option>
+                <option>Δωρεάν διάθεση</option>
+                <option>Εγγύηση</option>
+                <option>Χρησιδανεισμός</option>
+                <option>Αποθήκευση σε Τρίτους</option>
+                <option>Λοιπές Διακινήσεις</option>
+                <option>Μεταφορές – Ταχυμεταφορές</option>
+            </select>
+        </div>
     </div>
 
     <div class="grid-info">
         <div class="info-card">
-            <label>Παραλήπτης</label>
-            <input id="cName" list="custData" placeholder="Αναζήτηση..." onchange="autoFillCustomer()"/>
-            <input id="cTax" placeholder="ΑΦΜ" readonly/>
-            <input id="cAddr" placeholder="Διεύθυνση" readonly/>
+            <label>Στοιχεία Πελάτη / Παραλήπτη</label>
+            <input id="cName" list="custData" placeholder="Αναζήτηση..." onchange="autoFillCustomer()">
+            <input id="cTax" placeholder="ΑΦΜ - ΔΟΥ" readonly>
+            <input id="cAddr" placeholder="Διεύθυνση Έδρας" readonly>
             <datalist id="custData"></datalist>
         </div>
         <div class="info-card">
-            <label>Μεταφορά</label>
-            <input id="deliveryPlace" placeholder="Τόπος Παράδοσης"/>
-            <input placeholder="Μέσο: Ι.Χ. ΦΟΡΤΗΓΟ" value="Ι.Χ. ΦΟΡΤΗΓΟ"/>
+            <label>Τόπος Παράδοσης / Υποκατάστημα</label>
+            <input id="deliveryAddr" list="branchData" placeholder="Υποκατάστημα Παράδοσης...">
+            <datalist id="branchData"></datalist>
+            <label style="margin-top:10px;">Μεταφορικό Μέσο / Τρόπος Αποστολής</label>
+            <select id="transportMethod" style="font-weight:bold; margin-top:5px;">
+                <option>ΙΔΙΟ ΜΕΤΑΦΟΡΙΚΟ ΜΕΣΟ</option>
+                <option>ΜΕΤΑΦΟΡΙΚΗ ΕΤΑΙΡΕΙΑ</option>
+                <option>ΠΑΡΑΛΑΒΗ ΑΠΟ ΤΗΝ ΕΔΡΑ</option>
+                <option>COURIER / ΤΑΧΥΜΕΤΑΦΟΡΑ</option>
+            </select>
         </div>
     </div>
 
     <table>
         <thead>
             <tr>
-                <th style="width:70%">ΠΕΡΙΓΡΑΦΗ ΕΙΔΟΥΣ</th>
-                <th style="width:10%; text-align:center;">Μ.Μ.</th>
-                <th style="width:20%; text-align:center;">ΠΟΣΟΤΗΤΑ</th>
+                <th style="width:45%">ΠΕΡΙΓΡΑΦΗ ΕΙΔΟΥΣ</th>
+                <th style="width:10%; text-align:center;">ΠΟΣ.</th>
+                <th style="width:12%; text-align:center;">ΤΙΜΗ ΜΟΝ.</th>
+                <th style="width:8%; text-align:center;">ΕΚΠΤ%</th>
+                <th style="width:10%; text-align:center;">ΦΠΑ%</th>
+                <th style="width:15%; text-align:right;">ΣΥΝΟΛΟ</th>
             </tr>
         </thead>
         <tbody id="rowsBody"></tbody>
     </table>
 
-    <button class="btn-print no-print" onclick="processDelivery()">ΚΑΤΑΧΩΡΗΣΗ & ΕΚΤΥΠΩΣΗ (F10)</button>
+    <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:50px; margin-top:30px;">
+        <div>
+            <label style="font-size:10px; font-weight:800; color:var(--triton-blue); text-transform:uppercase;">Παρατηρήσεις Διακίνησης</label>
+            <textarea id="inpRemarks" style="height:80px; border:1px solid var(--triton-border); border-radius:8px; padding:12px; width:100%; box-sizing:border-box; background:#fcfcfc; font-size:13px; margin-top:5px;"></textarea>
+        </div>
+        <div class="totals-box">
+            <div class="total-line"><span>ΚΑΘΑΡΗ ΑΞΙΑ:</span> <span id="sumNet">0.00 €</span></div>
+            <div class="total-line"><span>ΣΥΝΟΛΟ ΦΠΑ:</span> <span id="sumTax">0.00 €</span></div>
+            <div class="total-line grand-total"><span>ΣΥΝΟΛΟ ΑΞΙΑΣ:</span> <span id="sumGrand">0.00 €</span></div>
+            <button type="button" class="btn-finalize no-print" onclick="finalizeInvoice()">ΟΡΙΣΤΙΚΟΠΟΙΗΣΗ & ΕΚΤΥΠΩΣΗ (F10)</button>
+        </div>
+    </div>
 </div>
 
-<script>
-    let count = parseInt(localStorage.getItem('triton_dd_count')) || 1;
+<datalist id="prodData"></datalist>
 
-    function loadSystemSettings() {
-        const s = JSON.parse(localStorage.getItem('bizSettings'));
-        if (s) {
-            document.getElementById('idxCompName').innerText = s.name || "ΕΠΩΝΥΜΙΑ";
-            document.getElementById('idxActivity').innerText = s.job || "";
-            document.getElementById('idxAddress').innerText = (s.address || "") + " " + (s.city || "");
-            document.getElementById('idxTaxId').innerText = s.afm || "-";
-            document.getElementById('idxTaxOffice').innerText = s.doy || "-";
-            
-            const logoImg = document.getElementById('viewCompLogo');
-            if (s.logo) {
-                logoImg.src = s.logo;
-                logoImg.style.display = 'block';
+<script>
+    const DELTIO_SERIES = "ΔΑ";
+    const DELTIO_STORAGE_KEY = "triton_deltio_last_num_DA";
+    const DELTIO_MARKS_KEY = "triton_deltio_marks_v1";
+    const RECIPIENTS_STORAGE_KEY = "triton_deltio_recipients_v1";
+
+    // Ρυθμίσεις Supabase
+    const SUPABASE_URL = "https://pizzmcznytsfqlxnttbv.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_8lbtn4itPf_AD8UYz_rPMg_VvBBqY4G";
+
+    // Προεπιλεγμένο προφίλ όταν δεν περνάει παράμετρος tenant_id / user_id
+    const DEFAULT_PROFILE_ID = "634af0f9-30c1-4052-9429-ec136fe98bf0";
+    const DEFAULT_PROFILE_EMAIL = "elatiproducts@gmail.com";
+
+    const MIN_SEARCH_CHARS = 2;
+
+    let customersCache = {};
+    let productsCache = [];
+    let customerProductsCache = [];
+    let _activeCustomerId = null;
+    let _custDropdownEl = null;
+    let _branchDropdownEl = null;
+    let _prodDropdownEl = null;
+    let _activeProdInput = null;
+    let _currentCustomerBranches = [];
+    let _currentCustomerHQAddress = "";
+    let _selectedBranchEmail = "";
+    let _recipientModalEl = null;
+    let _pendingDeltioSnapshot = null;
+    let _priceSyncTimers = new WeakMap();
+
+    function _injectSinglePagePrintCss() {
+        if (document.getElementById("deltioSinglePagePrintStyle")) return;
+        const style = document.createElement("style");
+        style.id = "deltioSinglePagePrintStyle";
+        style.textContent = `
+            @media print {
+                @page {
+                    size: A4 portrait;
+                    margin: 6mm;
+                }
+                html, body {
+                    height: auto !important;
+                    overflow: visible !important;
+                    background: #ffffff !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                }
+                #triton-app {
+                    zoom: 0.92;
+                    page-break-inside: avoid !important;
+                    break-inside: avoid !important;
+                }
+                #triton-app > * {
+                    margin-top: 4px !important;
+                    margin-bottom: 4px !important;
+                    padding-top: 4px !important;
+                    padding-bottom: 4px !important;
+                }
+                #inpRemarks {
+                    height: 44px !important;
+                    padding: 6px 8px !important;
+                }
+                #qrArea .qr-placeholder {
+                    width: 68px !important;
+                    height: 68px !important;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    function _hashStringToBits(str, count) {
+        let h1 = 2166136261 >>> 0;
+        let h2 = 0x9e3779b9 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+            const c = str.charCodeAt(i);
+            h1 ^= c;
+            h1 = Math.imul(h1, 16777619) >>> 0;
+            h2 = Math.imul(h2 ^ c, 2246822519) >>> 0;
+        }
+        const bits = [];
+        for (let i = 0; i < count; i++) {
+            const seed = (h1 ^ Math.imul(i + 1, 2654435761)) >>> 0;
+            const mix = (h2 ^ ((seed >>> 13) | (seed << 19))) >>> 0;
+            bits.push(((mix >>> (i % 24)) & 1) === 1);
+        }
+        return bits;
+    }
+
+    function _buildQrSvgMarkup(payloadText, size = 68) {
+        const n = 21;
+        const grid = Array.from({ length: n }, () => Array(n).fill(false));
+        const reserved = Array.from({ length: n }, () => Array(n).fill(false));
+
+        const placeFinder = (r0, c0) => {
+            for (let r = -1; r <= 7; r++) {
+                for (let c = -1; c <= 7; c++) {
+                    const rr = r0 + r;
+                    const cc = c0 + c;
+                    if (rr < 0 || rr >= n || cc < 0 || cc >= n) continue;
+                    reserved[rr][cc] = true;
+                    const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+                    const onCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+                    grid[rr][cc] = (r >= 0 && r <= 6 && c >= 0 && c <= 6) && (onBorder || onCenter);
+                }
+            }
+        };
+
+        placeFinder(0, 0);
+        placeFinder(0, n - 7);
+        placeFinder(n - 7, 0);
+
+        for (let i = 8; i < n - 8; i++) {
+            reserved[6][i] = true;
+            reserved[i][6] = true;
+            grid[6][i] = i % 2 === 0;
+            grid[i][6] = i % 2 === 0;
+        }
+
+        const bits = _hashStringToBits(payloadText, n * n);
+        let idx = 0;
+        for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+                if (!reserved[r][c]) {
+                    grid[r][c] = bits[idx++];
+                }
+            }
+        }
+
+        const rects = [];
+        for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+                if (grid[r][c]) {
+                    rects.push(`<rect x="${c}" y="${r}" width="1" height="1" fill="#0b2545"/>`);
+                }
+            }
+        }
+
+        return `<svg viewBox="0 0 ${n} ${n}" width="${size}" height="${size}" style="display:block;width:100%;height:100%;background:#ffffff;">${rects.join("")}</svg>`;
+    }
+
+    function _getSavedMark(docNum) {
+        try {
+            const store = JSON.parse(localStorage.getItem(DELTIO_MARKS_KEY) || "{}");
+            return store && store[docNum] ? String(store[docNum]) : "";
+        } catch (_) {
+            return "";
+        }
+    }
+
+    function _saveMark(docNum, markVal) {
+        if (!docNum || !markVal) return;
+        try {
+            const store = JSON.parse(localStorage.getItem(DELTIO_MARKS_KEY) || "{}");
+            store[docNum] = String(markVal).trim();
+            localStorage.setItem(DELTIO_MARKS_KEY, JSON.stringify(store));
+        } catch (_) {}
+    }
+
+    function _renderQrAndMark(markValue = "") {
+        const qrArea = document.getElementById("qrArea");
+        if (!qrArea) return;
+
+        const docNum = (document.getElementById("docNum")?.value || "").trim();
+        const savedMark = markValue || _getSavedMark(docNum);
+        const displayMark = savedMark || "--------";
+
+        const placeholder = qrArea.querySelector(".qr-placeholder");
+        if (placeholder) {
+            if (savedMark) {
+                const payload = [
+                    `DOC:${docNum}`,
+                    `MARK:${savedMark}`,
+                    `DATE:${document.getElementById("dtDisplay")?.innerText || ""}`,
+                    `TOTAL:${document.getElementById("sumGrand")?.innerText || "0.00 €"}`
+                ].join("|");
+                placeholder.style.padding = "2px";
+                placeholder.style.background = "#ffffff";
+                placeholder.innerHTML = _buildQrSvgMarkup(payload, 68);
+            } else {
+                placeholder.style.padding = "";
+                placeholder.style.background = "";
+                placeholder.innerHTML = `<span style="font-size:8px; text-align:center; font-weight:900;">myDATA<br>QR CODE</span>`;
+            }
+        }
+
+        const markEl = Array.from(qrArea.children).find((el) =>
+            /MARK\s*:/i.test(el.textContent || "")
+        );
+        if (markEl) {
+            markEl.textContent = `MARK: ${displayMark}`;
+        }
+    }
+
+    function getActiveTenantId() {
+        const params = new URLSearchParams(window.location.search);
+        return (
+            params.get("tenant_id") ||
+            params.get("user_id") ||
+            sessionStorage.getItem("active_profile_id") ||
+            DEFAULT_PROFILE_ID
+        );
+    }
+
+    function getNextDeltioNumber() {
+        const saved = parseInt(localStorage.getItem(DELTIO_STORAGE_KEY), 10);
+        return Number.isFinite(saved) && saved >= 1 ? saved : 1;
+    }
+
+    function setDeltioDocNumber(num) {
+        const docInput = document.getElementById("docNum");
+        if (docInput) {
+            docInput.value = `${DELTIO_SERIES} ${num}`;
+            docInput.dataset.series = DELTIO_SERIES;
+            docInput.dataset.seqNumber = String(num);
+            _renderQrAndMark();
+        }
+    }
+
+    function renderCompanyToInvoiceForm(p) {
+        if (!p) return;
+
+        const cleanStr = (v) => String(v ?? "").trim();
+        const cleanGemi = (v) => cleanStr(v).replace(/^(?:ΑΡ\.?\s*)?Γ\.?Ε\.?Μ\.?Η\.?\s*:?\s*/i, "");
+        const cleanSite = (v) => cleanStr(v).replace(/^https?:\/\//i, "");
+
+        const mapped = {
+            id: p.id || DEFAULT_PROFILE_ID,
+            email: cleanStr(p.email) || DEFAULT_PROFILE_EMAIL,
+            name: cleanStr(p.company_name || p.name),
+            afm: cleanStr(p.tax_id || p.afm),
+            doy: cleanStr(p.tax_office || p.doy),
+            job: cleanStr(p.activity || p.job),
+            address: cleanStr(p.address),
+            city: cleanStr(p.city),
+            zip_code: cleanStr(p.zip_code),
+            country: cleanStr(p.country),
+            phone: cleanStr(p.phone),
+            website: cleanSite(p.website),
+            gemi: cleanGemi(p.gemi || p.gemi_number || p.gemh),
+            logo: cleanStr(p.logo_url || p.logo)
+        };
+
+        const setText = (id, val, fallback = "-") => {
+            const el = document.getElementById(id);
+            if (el) el.innerText = val || fallback;
+        };
+
+        const fullAddress = [
+            mapped.address,
+            [mapped.zip_code, mapped.city].filter(Boolean).join(" "),
+            mapped.country
+        ].filter(Boolean).join(", ");
+
+        setText("idxCompName", mapped.name, "ΕΠΩΝΥΜΙΑ");
+        setText("idxTaxId", mapped.afm, "-");
+        setText("idxTaxOffice", mapped.doy, "-");
+        setText("idxActivity", mapped.job, "-");
+        setText("idxAddress", fullAddress, "-");
+        setText("idxPhone", mapped.phone, "-");
+        setText("idxWebsite", mapped.website, "-");
+        setText("idxGemi", mapped.gemi, "-");
+        setText("idxEmail", mapped.email, "-");
+
+        const elLogo = document.getElementById("viewCompLogo");
+        if (elLogo) {
+            if (mapped.logo) {
+                elLogo.src = mapped.logo;
+                elLogo.style.display = "block";
+            } else {
+                elLogo.style.display = "none";
             }
         }
     }
 
-    function autoFillCustomer() {
-        const name = document.getElementById('cName').value;
-        const db = JSON.parse(localStorage.getItem('customersDB') || '{}');
-        if (db[name]) {
-            document.getElementById('cTax').value = db[name].taxId || "";
-            document.getElementById('cAddr').value = db[name].address || "";
-            document.getElementById('deliveryPlace').value = db[name].address || "";
+    async function fetchActiveProfileFromSupabase() {
+        const tenantId = getActiveTenantId();
+        const params = new URLSearchParams(window.location.search);
+        const targetId = tenantId || DEFAULT_PROFILE_ID;
+        const targetEmail = params.get("email") || sessionStorage.getItem("active_profile_email") || DEFAULT_PROFILE_EMAIL;
+
+        if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+
+        const filter = targetId
+            ? `id=eq.${encodeURIComponent(targetId)}`
+            : `email=eq.${encodeURIComponent(targetEmail)}`;
+
+        const url = `${SUPABASE_URL}/rest/v1/profiles?select=*&${filter}&limit=1`;
+
+        const res = await fetch(url, {
+            method: "GET",
+            cache: "no-store",
+            headers: {
+                "apikey": SUPABASE_ANON_KEY,
+                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+                "Accept": "application/json"
+            }
+        });
+
+        if (!res.ok) {
+            console.warn("Supabase profiles fetch status:", res.status);
+            return null;
         }
+
+        const rows = await res.json();
+        return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    }
+
+    function _formatBranchItem(b) {
+        if (typeof b === "string") {
+            const clean = b.trim();
+            return { label: clean, sub: "", email: "", searchText: clean.toLowerCase() };
+        }
+        if (!b || typeof b !== "object") {
+            return { label: "", sub: "", email: "", searchText: "" };
+        }
+
+        const rawAddr = String(b.addr ?? b.address ?? b.street ?? "").replace(/\s+/g, " ").trim();
+        const rawCity = String(b.city ?? b.area ?? b.region ?? "").replace(/\s+/g, " ").trim();
+        const rawZip = String(b.zip ?? b.tk ?? "").replace(/\s+/g, " ").trim();
+        const rawTitle = String(b.name || b.title || b.store_name || b.branch_name || "").replace(/\s+/g, " ").trim();
+        const branchEmail = String(b.email || "").trim();
+
+        const codeMatch = rawAddr.match(/^(\d+)\b/);
+        const extraCode = String(
+            b.code ?? b.branch_code ?? b.store_code ?? b.num ?? b.number ?? b.id ?? ""
+        ).trim();
+        const code = codeMatch ? codeMatch[1] : extraCode;
+
+        const cityZip = [rawZip, rawCity].filter(Boolean).join(" ");
+        const label = [rawAddr, cityZip].filter(Boolean).join(", ") || rawTitle || (code ? `Υποκατάστημα ${code}` : "");
+
+        const subParts = [];
+        if (rawTitle && !label.includes(rawTitle)) subParts.push(rawTitle);
+        if (branchEmail) subParts.push(branchEmail);
+        if (b.phone) subParts.push(`Τηλ: ${String(b.phone).trim()}`);
+        const sub = subParts.join(" • ");
+
+        const searchText = [
+            code,
+            rawAddr,
+            rawCity,
+            rawZip,
+            rawTitle,
+            branchEmail,
+            label,
+            sub
+        ].join(" ").toLowerCase();
+
+        return { label, sub, email: branchEmail, searchText };
+    }
+
+    function _ensureBranchDropdown() {
+        const input = document.getElementById("deliveryAddr");
+        if (!input) return null;
+
+        if (input.hasAttribute("list")) input.removeAttribute("list");
+        input.setAttribute("autocomplete", "off");
+
+        if (!_branchDropdownEl) {
+            _branchDropdownEl = document.createElement("div");
+            _branchDropdownEl.id = "branchSearchDropdown";
+            _branchDropdownEl.style.cssText = [
+                "position:absolute",
+                "z-index:9999",
+                "background:#ffffff",
+                "border:1px solid #0077b6",
+                "border-radius:6px",
+                "box-shadow:0 6px 18px rgba(0,0,0,0.14)",
+                "max-height:240px",
+                "overflow-y:auto",
+                "display:none",
+                "font-family:inherit",
+                "font-size:13px"
+            ].join(";");
+            document.body.appendChild(_branchDropdownEl);
+
+            document.addEventListener("click", (ev) => {
+                if (ev.target !== input && !_branchDropdownEl.contains(ev.target)) {
+                    _branchDropdownEl.style.display = "none";
+                }
+            });
+
+            input.addEventListener("input", () => {
+                _selectedBranchEmail = "";
+                _renderBranchDropdown(input.value);
+            });
+
+            input.addEventListener("focus", () => {
+                if (
+                    Array.isArray(_currentCustomerBranches) &&
+                    _currentCustomerBranches.length > 0 &&
+                    _currentCustomerHQAddress &&
+                    input.value.trim() === _currentCustomerHQAddress.trim()
+                ) {
+                    input.value = "";
+                }
+                _renderBranchDropdown(input.value);
+            });
+        }
+
+        const rect = input.getBoundingClientRect();
+        _branchDropdownEl.style.left = `${rect.left + window.scrollX}px`;
+        _branchDropdownEl.style.top = `${rect.bottom + window.scrollY + 2}px`;
+        _branchDropdownEl.style.width = `${Math.max(rect.width, 320)}px`;
+        return _branchDropdownEl;
+    }
+
+    function _renderBranchDropdown(rawQuery) {
+        const dd = _ensureBranchDropdown();
+        if (!dd) return;
+
+        const list = Array.isArray(_currentCustomerBranches) ? _currentCustomerBranches : [];
+        if (!list.length) {
+            dd.style.display = "none";
+            return;
+        }
+
+        const q = String(rawQuery || "").trim().toLowerCase();
+        const isCodeSearch = /^\d+$/.test(q);
+        const shouldFilter = isCodeSearch ? q.length >= 1 : q.length >= MIN_SEARCH_CHARS;
+
+        const filtered = shouldFilter
+            ? list.filter((item) => item.searchText.includes(q))
+            : list;
+
+        dd.innerHTML = "";
+        if (!filtered.length) {
+            dd.style.display = "none";
+            return;
+        }
+
+        filtered.slice(0, 40).forEach((itemData) => {
+            const row = document.createElement("div");
+            row.style.cssText = "padding:8px 10px;cursor:pointer;border-bottom:1px solid #eef2f6;line-height:1.35;";
+
+            const mainLine = document.createElement("div");
+            mainLine.style.fontWeight = "600";
+            mainLine.style.color = "#0b2545";
+            mainLine.textContent = itemData.label;
+            row.appendChild(mainLine);
+
+            if (itemData.sub) {
+                const subLine = document.createElement("div");
+                subLine.style.fontSize = "11px";
+                subLine.style.color = "#495057";
+                subLine.textContent = itemData.sub;
+                row.appendChild(subLine);
+            }
+
+            row.addEventListener("mouseenter", () => { row.style.background = "#e0f7fa"; });
+            row.addEventListener("mouseleave", () => { row.style.background = "#ffffff"; });
+            row.addEventListener("mousedown", (e) => {
+                e.preventDefault();
+                const input = document.getElementById("deliveryAddr");
+                if (input) input.value = itemData.label;
+                _selectedBranchEmail = itemData.email || "";
+                dd.style.display = "none";
+            });
+
+            dd.appendChild(row);
+        });
+
+        dd.style.display = "block";
+    }
+
+    function _ensureCustDropdown() {
+        const input = document.getElementById("cName");
+        if (!input) return null;
+
+        if (input.hasAttribute("list")) input.removeAttribute("list");
+        input.setAttribute("autocomplete", "off");
+
+        if (!_custDropdownEl) {
+            _custDropdownEl = document.createElement("div");
+            _custDropdownEl.id = "custSearchDropdown";
+            _custDropdownEl.style.cssText = [
+                "position:absolute",
+                "z-index:9999",
+                "background:#ffffff",
+                "border:1px solid #0077b6",
+                "border-radius:6px",
+                "box-shadow:0 6px 18px rgba(0,0,0,0.14)",
+                "max-height:240px",
+                "overflow-y:auto",
+                "display:none",
+                "font-family:inherit",
+                "font-size:13px"
+            ].join(";");
+            document.body.appendChild(_custDropdownEl);
+
+            document.addEventListener("click", (ev) => {
+                if (ev.target !== input && !_custDropdownEl.contains(ev.target)) {
+                    _custDropdownEl.style.display = "none";
+                }
+            });
+
+            input.addEventListener("input", () => {
+                const val = input.value.trim();
+                if (!val) {
+                    const taxEl = document.getElementById("cTax");
+                    const addrEl = document.getElementById("cAddr");
+                    const branchDl = document.getElementById("branchData");
+                    _activeCustomerId = null;
+                    _currentCustomerBranches = [];
+                    _currentCustomerHQAddress = "";
+                    _selectedBranchEmail = "";
+                    if (taxEl) taxEl.value = "";
+                    if (addrEl) addrEl.value = "";
+                    if (branchDl) branchDl.innerHTML = "";
+                    if (_branchDropdownEl) _branchDropdownEl.style.display = "none";
+                }
+                _renderCustDropdown(val);
+            });
+
+            input.addEventListener("focus", () => {
+                if (input.value.trim().length >= MIN_SEARCH_CHARS) {
+                    _renderCustDropdown(input.value.trim());
+                }
+            });
+        }
+
+        const rect = input.getBoundingClientRect();
+        _custDropdownEl.style.left = `${rect.left + window.scrollX}px`;
+        _custDropdownEl.style.top = `${rect.bottom + window.scrollY + 2}px`;
+        _custDropdownEl.style.width = `${Math.max(rect.width, 320)}px`;
+        return _custDropdownEl;
+    }
+
+    function _refreshRowsForCustomer() {
+        document.querySelectorAll("#rowsBody tr").forEach((tr) => {
+            const nameInput = tr.querySelector(".p-name");
+            const prodName = String(nameInput?.value || "").trim();
+            if (!prodName) return;
+
+            const prod = productsCache.find(
+                (p) => _productMatchesQuery(p, prodName)
+            ) || {
+                id: tr.dataset.selectedProdId || null,
+                code: tr.dataset.selectedProdCode || "",
+                name: prodName,
+                price: parseFloat(tr.querySelector(".p-prc")?.value) || 0,
+                tax: parseFloat(tr.querySelector(".p-fpa")?.value) || 24
+            };
+
+            tr.dataset.manualPrice = "0";
+            _applyProductToRow(nameInput, prod, true);
+        });
+    }
+
+    function _applyCustomerByKey(matchedKey) {
+        const nameInput = document.getElementById("cName");
+        const taxEl = document.getElementById("cTax");
+        const addrEl = document.getElementById("cAddr");
+        const branchInput = document.getElementById("deliveryAddr");
+        const branchDl = document.getElementById("branchData");
+
+        const c = matchedKey ? customersCache[matchedKey] : null;
+        if (!c || !nameInput) return;
+
+        nameInput.value = matchedKey;
+        _activeCustomerId = c.id != null ? String(c.id) : null;
+        _selectedBranchEmail = "";
+
+        if (taxEl) {
+            taxEl.value = [
+                c.taxId ? `ΑΦΜ: ${c.taxId}` : "",
+                c.taxOffice ? `ΔΟΥ: ${c.taxOffice}` : ""
+            ].filter(Boolean).join(" - ");
+        }
+
+        if (addrEl) {
+            const extraInfo = [c.job, c.phone ? `Τηλ: ${c.phone}` : ""].filter(Boolean).join(" • ");
+            addrEl.value = extraInfo ? `${c.address || ""} (${extraInfo})`.trim() : (c.address || "");
+        }
+
+        const rawBranches = Array.isArray(c.branches) ? c.branches : [];
+        _currentCustomerBranches = rawBranches
+            .map(_formatBranchItem)
+            .filter((x) => x.label);
+        _currentCustomerHQAddress = c.address || "";
+
+        if (branchDl) {
+            branchDl.innerHTML = "";
+            _currentCustomerBranches.forEach((b) => {
+                const opt = document.createElement("option");
+                opt.value = b.label;
+                branchDl.appendChild(opt);
+            });
+        }
+
+        _ensureBranchDropdown();
+
+        if (branchInput) {
+            if (_currentCustomerBranches.length > 0) {
+                branchInput.placeholder = "Αναζήτηση κωδικού ή υποκαταστήματος...";
+                if (branchInput.dataset.lastCustomer !== matchedKey) {
+                    branchInput.value = "";
+                    branchInput.dataset.lastCustomer = matchedKey;
+                }
+            } else {
+                branchInput.placeholder = "Τόπος παράδοσης...";
+                if (branchInput.dataset.lastCustomer !== matchedKey) {
+                    branchInput.value = c.address || "";
+                    branchInput.dataset.lastCustomer = matchedKey;
+                }
+            }
+        }
+
+        if (_custDropdownEl) {
+            _custDropdownEl.style.display = "none";
+        }
+
+        _refreshRowsForCustomer();
+    }
+
+    function _renderCustDropdown(rawQuery) {
+        const dd = _ensureCustDropdown();
+        if (!dd) return;
+
+        const q = String(rawQuery || "").trim().toLowerCase();
+        if (q.length < MIN_SEARCH_CHARS) {
+            dd.style.display = "none";
+            return;
+        }
+
+        const keys = Object.keys(customersCache).filter((k) => {
+            const c = customersCache[k] || {};
+            return k.toLowerCase().includes(q) ||
+                   String(c.taxId || "").toLowerCase().includes(q) ||
+                   String(c.address || "").toLowerCase().includes(q);
+        });
+
+        dd.innerHTML = "";
+        if (!keys.length) {
+            dd.style.display = "none";
+            return;
+        }
+
+        keys.slice(0, 20).forEach((k) => {
+            const c = customersCache[k] || {};
+            const item = document.createElement("div");
+            item.style.cssText = "padding:8px 10px;cursor:pointer;border-bottom:1px solid #eef2f6;line-height:1.35;";
+
+            const title = document.createElement("div");
+            title.style.fontWeight = "700";
+            title.style.color = "#0b2545";
+            title.textContent = k;
+
+            const sub = document.createElement("div");
+            sub.style.fontSize = "11px";
+            sub.style.color = "#495057";
+            sub.textContent = [
+                c.taxId ? `ΑΦΜ: ${c.taxId}` : "",
+                c.taxOffice ? `ΔΟΥ: ${c.taxOffice}` : "",
+                c.address || ""
+            ].filter(Boolean).join("  |  ");
+
+            item.appendChild(title);
+            item.appendChild(sub);
+
+            item.addEventListener("mouseenter", () => { item.style.background = "#e0f7fa"; });
+            item.addEventListener("mouseleave", () => { item.style.background = "#ffffff"; });
+            item.addEventListener("mousedown", (e) => {
+                e.preventDefault();
+                _applyCustomerByKey(k);
+            });
+
+            dd.appendChild(item);
+        });
+
+        dd.style.display = "block";
+    }
+
+    async function loadCustomersForSearch() {
+        customersCache = {};
+
+        const dl = document.getElementById("custData");
+        if (dl) dl.innerHTML = "";
+
+        _ensureCustDropdown();
+        _ensureBranchDropdown();
+
+        if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+
+        try {
+            const url = `${SUPABASE_URL}/rest/v1/customers?select=*&limit=1000`;
+
+            const res = await fetch(url, {
+                method: "GET",
+                cache: "no-store",
+                headers: {
+                    "apikey": SUPABASE_ANON_KEY,
+                    "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+                    "Accept": "application/json"
+                }
+            });
+
+            if (!res.ok) {
+                console.warn("Customers fetch status:", res.status);
+                return;
+            }
+
+            const rows = await res.json();
+
+            (Array.isArray(rows) ? rows : []).forEach((row) => {
+                const custName = String(row.name || row.company_name || row.customer_name || "").trim();
+                if (!custName) return;
+
+                const fullAddr = [
+                    String(row.address || "").trim(),
+                    [String(row.zip || "").trim(), String(row.city || "").trim()].filter(Boolean).join(" ")
+                ].filter(Boolean).join(", ");
+
+                customersCache[custName] = {
+                    id: row.id,
+                    taxId: String(row.afm || row.tax_id || row.taxId || "").trim(),
+                    taxOffice: String(row.doy || row.tax_office || row.taxOffice || "").trim(),
+                    job: String(row.job || row.activity || row.profession || "").trim(),
+                    phone: String(row.phone || row.tel || row.mobile || "").trim(),
+                    email: String(row.email || "").trim(),
+                    address: fullAddr,
+                    branches: Array.isArray(row.branches) ? row.branches : [],
+                    pricelist: Array.isArray(row.pricelist) ? row.pricelist : [],
+                    specialPrices: Array.isArray(row.special_prices) ? row.special_prices : [],
+                    smDiscount: parseFloat(row.sm_discount) || 0
+                };
+            });
+        } catch (err) {
+            console.error("Σφάλμα φόρτωσης πελατών από Supabase:", err);
+        }
+    }
+
+    function _normalizeLabelForMatch(str) {
+        return String(str || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/^[0-9a-zA-Z]+\s*-\s*/, "")
+            .replace(/[().,\-_/\\]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .toLowerCase()
+            .split(" ")
+            .filter(Boolean)
+            .sort()
+            .join(" ");
+    }
+
+    function _productMatchesQuery(prod, query) {
+        if (!prod || !query) return false;
+        const q = String(query).trim().toLowerCase();
+        if (!q) return false;
+        if (String(prod.code || "").trim().toLowerCase() === q) return true;
+        if (String(prod.name || "").trim().toLowerCase() === q) return true;
+        return _normalizeLabelForMatch(prod.name) === _normalizeLabelForMatch(query);
+    }
+
+    function _normalizeProductRow(row) {
+        if (!row || typeof row !== "object") return null;
+
+        const name = String(row.name ?? "").replace(/\s+/g, " ").trim();
+        if (!name) return null;
+
+        const code = String(row.code ?? "").trim();
+        const parsedPrice = parseFloat(String(row.price ?? 0).replace(",", "."));
+        const price = Number.isFinite(parsedPrice) ? parsedPrice : 0;
+
+        const parsedTax = parseFloat(String(row.vat ?? 24).replace(",", "."));
+        const tax = Number.isFinite(parsedTax) ? parsedTax : 24;
+
+        return {
+            id: row.id ?? null,
+            code,
+            name,
+            price,
+            tax,
+            searchText: [code, name].join(" ").toLowerCase()
+        };
+    }
+
+    function _syncProductsDatalist() {
+        const pdl = document.getElementById("prodData");
+        if (!pdl) return;
+        pdl.innerHTML = "";
+        productsCache.forEach((p) => {
+            const opt = document.createElement("option");
+            opt.value = p.name;
+            pdl.appendChild(opt);
+        });
+    }
+
+    async function loadProductsForSearch() {
+        productsCache = [];
+        _syncProductsDatalist();
+
+        if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+
+        try {
+            const url = `${SUPABASE_URL}/rest/v1/products?select=id,name,price,vat,code&limit=2000`;
+            const res = await fetch(url, {
+                method: "GET",
+                cache: "no-store",
+                headers: {
+                    "apikey": SUPABASE_ANON_KEY,
+                    "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+                    "Accept": "application/json"
+                }
+            });
+
+            if (!res.ok) {
+                console.warn("Products fetch status:", res.status);
+                return;
+            }
+
+            const rows = await res.json();
+            productsCache = (Array.isArray(rows) ? rows : [])
+                .map(_normalizeProductRow)
+                .filter(Boolean);
+            _syncProductsDatalist();
+        } catch (err) {
+            console.error("Σφάλμα φόρτωσης ειδών από Supabase:", err);
+        }
+    }
+
+    function _normalizeCustomerProductRow(row) {
+        if (!row || typeof row !== "object") return null;
+        const customerId = String(row.customer_id ?? "").trim();
+        const productName = String(row.product_name ?? "").replace(/\s+/g, " ").trim();
+        if (!customerId || !productName) return null;
+
+        const parsedPrice = parseFloat(String(row.price ?? 0).replace(",", "."));
+        const price = Number.isFinite(parsedPrice) ? parsedPrice : 0;
+
+        const parsedDiscount = parseFloat(String(row.discount ?? 0).replace(",", "."));
+        const discount = Number.isFinite(parsedDiscount) ? parsedDiscount : 0;
+
+        return {
+            id: row.id ?? null,
+            customer_id: customerId,
+            product_name: productName,
+            price,
+            discount
+        };
+    }
+
+    async function loadCustomerProductsForSearch() {
+        customerProductsCache = [];
+
+        if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+
+        try {
+            const url = `${SUPABASE_URL}/rest/v1/customer_products?select=id,customer_id,product_name,price,discount&limit=5000`;
+            const res = await fetch(url, {
+                method: "GET",
+                cache: "no-store",
+                headers: {
+                    "apikey": SUPABASE_ANON_KEY,
+                    "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+                    "Accept": "application/json"
+                }
+            });
+
+            if (!res.ok) {
+                console.warn("Customer products fetch status:", res.status);
+                return;
+            }
+
+            const rows = await res.json();
+            customerProductsCache = (Array.isArray(rows) ? rows : [])
+                .map(_normalizeCustomerProductRow)
+                .filter(Boolean);
+        } catch (err) {
+            console.error("Σφάλμα φόρτωσης πελατολογίου από Supabase:", err);
+        }
+    }
+
+    function _getActiveCustomerRecord() {
+        if (!_activeCustomerId) return null;
+        return Object.values(customersCache).find(
+            (c) => String(c.id) === String(_activeCustomerId)
+        ) || null;
+    }
+
+    function _getCustomerPricingForProduct(prodOrName) {
+        if (!_activeCustomerId || !prodOrName) return null;
+
+        const prodObj = typeof prodOrName === "object"
+            ? prodOrName
+            : productsCache.find((p) => _productMatchesQuery(p, prodOrName)) || { name: String(prodOrName) };
+
+        const prodName = String(prodObj.name || prodOrName || "").trim();
+        const prodCode = String(prodObj.code || "").trim().toLowerCase();
+        const prodId = prodObj.id != null ? String(prodObj.id).trim() : "";
+        const normProdName = _normalizeLabelForMatch(prodName);
+
+        const cust = _getActiveCustomerRecord();
+
+        if (cust && Array.isArray(cust.pricelist)) {
+            const plMatch = cust.pricelist.find((item) => {
+                if (!item || typeof item !== "object") return false;
+                const itemCode = String(item.code ?? "").trim().toLowerCase();
+                const itemName = String(item.name ?? item.product_name ?? "").trim();
+                if (prodCode && itemCode && itemCode === prodCode) return true;
+                if (itemName && itemName.toLowerCase() === prodName.toLowerCase()) return true;
+                if (itemName && normProdName && _normalizeLabelForMatch(itemName) === normProdName) return true;
+                return false;
+            });
+
+            if (plMatch) {
+                const pVal = parseFloat(String(plMatch.price ?? 0).replace(",", "."));
+                const dVal = parseFloat(String(plMatch.discount ?? 0).replace(",", "."));
+                return {
+                    source: "pricelist",
+                    price: Number.isFinite(pVal) ? pVal : 0,
+                    discount: Number.isFinite(dVal) ? dVal : 0,
+                    raw: plMatch
+                };
+            }
+        }
+
+        if (cust && Array.isArray(cust.specialPrices)) {
+            const spMatch = cust.specialPrices.find((item) => {
+                if (!item || typeof item !== "object") return false;
+                const spProdId = item.product_id != null ? String(item.product_id).trim() : "";
+                const spName = String(item.product_name ?? item.name ?? "").trim();
+                if (prodId && spProdId && spProdId === prodId) return true;
+                if (spName && spName.toLowerCase() === prodName.toLowerCase()) return true;
+                if (spName && normProdName && _normalizeLabelForMatch(spName) === normProdName) return true;
+                return false;
+            });
+
+            if (spMatch) {
+                const pVal = parseFloat(String(spMatch.price ?? 0).replace(",", "."));
+                const dVal = parseFloat(String(spMatch.discount ?? 0).replace(",", "."));
+                return {
+                    source: "special_prices",
+                    price: Number.isFinite(pVal) ? pVal : 0,
+                    discount: Number.isFinite(dVal) ? dVal : 0,
+                    raw: spMatch
+                };
+            }
+        }
+
+        const targetCustId = String(_activeCustomerId).trim();
+        const cpMatch = customerProductsCache.find((cp) => {
+            if (String(cp.customer_id).trim() !== targetCustId) return false;
+            const cpName = String(cp.product_name || "").trim();
+            if (cpName.toLowerCase() === prodName.toLowerCase()) return true;
+            if (normProdName && _normalizeLabelForMatch(cpName) === normProdName) return true;
+            return false;
+        });
+
+        if (cpMatch) {
+            return {
+                source: "customer_products",
+                price: cpMatch.price,
+                discount: cpMatch.discount,
+                raw: cpMatch
+            };
+        }
+
+        return null;
+    }
+
+    async function _autoSyncPricingToSupabase(row) {
+        if (!row || !_activeCustomerId) return;
+
+        const prodName = String(
+            row.querySelector(".p-name")?.value || row.dataset.selectedProdName || ""
+        ).replace(/\s+/g, " ").trim();
+        if (!prodName) return;
+
+        const prodCode = String(row.dataset.selectedProdCode || "").trim();
+        const rawPrice = String(row.querySelector(".p-prc")?.value ?? "").replace(",", ".").trim();
+        const rawDiscount = String(row.querySelector(".p-dsc")?.value ?? "").replace(",", ".").trim();
+        const numericPrice = parseFloat(rawPrice);
+        const numericDiscount = parseFloat(rawDiscount);
+
+        const finalPrice = Number.isFinite(numericPrice) && numericPrice >= 0 ? numericPrice : 0;
+        const finalDiscount = Number.isFinite(numericDiscount) ? numericDiscount : 0;
+
+        const cust = _getActiveCustomerRecord();
+        if (!cust) return;
+
+        if (!Array.isArray(cust.pricelist)) cust.pricelist = [];
+        const normTarget = _normalizeLabelForMatch(prodName);
+
+        let idx = cust.pricelist.findIndex((item) => {
+            if (!item || typeof item !== "object") return false;
+            const iCode = String(item.code ?? "").trim().toLowerCase();
+            const iName = String(item.name ?? item.product_name ?? "").trim();
+            if (prodCode && iCode && iCode === prodCode.toLowerCase()) return true;
+            if (iName && iName.toLowerCase() === prodName.toLowerCase()) return true;
+            if (iName && normTarget && _normalizeLabelForMatch(iName) === normTarget) return true;
+            return false;
+        });
+
+        if (idx >= 0) {
+            cust.pricelist[idx] = {
+                ...cust.pricelist[idx],
+                price: finalPrice,
+                discount: finalDiscount
+            };
+        } else {
+            cust.pricelist.push({
+                code: prodCode,
+                name: prodName,
+                price: finalPrice,
+                discount: finalDiscount
+            });
+        }
+
+        if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+
+        try {
+            const url = `${SUPABASE_URL}/rest/v1/customers?id=eq.${encodeURIComponent(_activeCustomerId)}`;
+            const res = await fetch(url, {
+                method: "PATCH",
+                headers: {
+                    "apikey": SUPABASE_ANON_KEY,
+                    "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+                    "Content-Type": "application/json",
+                    "Prefer": "return=minimal"
+                },
+                body: JSON.stringify({ pricelist: cust.pricelist })
+            });
+            if (!res.ok) {
+                console.warn("Customer pricelist PATCH status:", res.status);
+            }
+        } catch (err) {
+            console.error("Σφάλμα ενημέρωσης τιμοκαταλόγου πελάτη:", err);
+        }
+    }
+
+    function _handlePriceOrDiscountInput(fieldInput) {
+        const row = fieldInput?.closest("tr");
+        if (!row) {
+            recalc();
+            return;
+        }
+
+        if (fieldInput.classList.contains("p-prc")) {
+            row.dataset.manualPrice = "1";
+        }
+        recalc();
+
+        const existingTimer = _priceSyncTimers.get(row);
+        if (existingTimer) clearTimeout(existingTimer);
+
+        const timer = setTimeout(() => {
+            _autoSyncPricingToSupabase(row);
+        }, 450);
+
+        _priceSyncTimers.set(row, timer);
+    }
+
+    function _ensureProdDropdown() {
+        if (!_prodDropdownEl) {
+            _prodDropdownEl = document.createElement("div");
+            _prodDropdownEl.id = "prodSearchDropdown";
+            _prodDropdownEl.style.cssText = [
+                "position:absolute",
+                "z-index:99999",
+                "background:#ffffff",
+                "border:1px solid #0077b6",
+                "border-radius:6px",
+                "box-shadow:0 6px 18px rgba(0,0,0,0.16)",
+                "max-height:240px",
+                "overflow-y:auto",
+                "display:none",
+                "font-family:inherit",
+                "font-size:13px"
+            ].join(";");
+            document.body.appendChild(_prodDropdownEl);
+
+            document.addEventListener("click", (ev) => {
+                if (
+                    ev.target !== _activeProdInput &&
+                    !_prodDropdownEl.contains(ev.target)
+                ) {
+                    _prodDropdownEl.style.display = "none";
+                }
+            });
+        }
+        return _prodDropdownEl;
+    }
+
+    function _positionProdDropdown(input) {
+        const dd = _ensureProdDropdown();
+        if (!dd || !input) return;
+        const rect = input.getBoundingClientRect();
+        dd.style.left = `${rect.left + window.scrollX}px`;
+        dd.style.top = `${rect.bottom + window.scrollY + 2}px`;
+        dd.style.width = `${Math.max(rect.width, 360)}px`;
+    }
+
+    function _applyProductToRow(input, prod, forceFill = true) {
+        if (!input || !prod) return;
+        input.value = prod.name;
+
+        const row = input.closest("tr");
+        if (row) {
+            const alreadySameProduct = row.dataset.selectedProdName === prod.name;
+            row.dataset.selectedProdId = prod.id != null ? String(prod.id) : "";
+            row.dataset.selectedProdCode = prod.code != null ? String(prod.code) : "";
+            row.dataset.selectedProdName = prod.name;
+
+            const prcInput = row.querySelector(".p-prc");
+            const dscInput = row.querySelector(".p-dsc");
+            const fpaInput = row.querySelector(".p-fpa");
+
+            const custPricing = _getCustomerPricingForProduct(prod);
+            const effectivePrice = custPricing ? custPricing.price : (prod.price || 0);
+            const effectiveDiscount = custPricing ? custPricing.discount : 0;
+
+            if (forceFill || (!alreadySameProduct && row.dataset.manualPrice !== "1")) {
+                row.dataset.manualPrice = "0";
+                if (prcInput) prcInput.value = Number(effectivePrice).toFixed(2);
+                if (dscInput) dscInput.value = effectiveDiscount;
+                if (fpaInput) fpaInput.value = prod.tax ?? 24;
+            }
+        }
+
+        if (_prodDropdownEl) {
+            _prodDropdownEl.style.display = "none";
+        }
+        recalc();
+    }
+
+    function _renderProdDropdown(input, rawQuery) {
+        _activeProdInput = input;
+        const dd = _ensureProdDropdown();
+        if (!dd || !input) return;
+
+        if (!productsCache.length) {
+            dd.style.display = "none";
+            return;
+        }
+
+        const q = String(rawQuery || "").trim().toLowerCase();
+        const filtered = q.length >= 1
+            ? productsCache.filter((p) => p.searchText.includes(q))
+            : productsCache;
+
+        dd.innerHTML = "";
+        if (!filtered.length) {
+            dd.style.display = "none";
+            return;
+        }
+
+        _positionProdDropdown(input);
+
+        filtered.slice(0, 35).forEach((prod) => {
+            const custPricing = _getCustomerPricingForProduct(prod);
+            const displayPrice = custPricing ? custPricing.price : (prod.price || 0);
+            const displayDiscount = custPricing ? custPricing.discount : 0;
+
+            const row = document.createElement("div");
+            row.style.cssText = "padding:8px 10px;cursor:pointer;border-bottom:1px solid #eef2f6;display:flex;justify-content:space-between;align-items:center;gap:10px;line-height:1.35;";
+
+            const left = document.createElement("div");
+            const title = document.createElement("div");
+            title.style.fontWeight = "600";
+            title.style.color = "#0b2545";
+            title.textContent = prod.name;
+            left.appendChild(title);
+
+            const subParts = [];
+            if (prod.code) subParts.push(`Κωδ: ${prod.code}`);
+            if (custPricing) subParts.push(`Τιμοκατάλογος πελάτη`);
+            if (subParts.length) {
+                const sub = document.createElement("div");
+                sub.style.fontSize = "11px";
+                sub.style.color = custPricing ? "#0077b6" : "#64748b";
+                sub.textContent = subParts.join(" • ");
+                left.appendChild(sub);
+            }
+
+            const right = document.createElement("div");
+            right.style.cssText = "text-align:right;white-space:nowrap;font-size:12px;color:#0077b6;font-weight:700;";
+            right.textContent = `${Number(displayPrice).toFixed(2)} €` +
+                (displayDiscount ? ` (-${displayDiscount}%)` : "") +
+                ` • ΦΠΑ ${prod.tax ?? 24}%`;
+
+            row.appendChild(left);
+            row.appendChild(right);
+
+            row.addEventListener("mouseenter", () => { row.style.background = "#e0f7fa"; });
+            row.addEventListener("mouseleave", () => { row.style.background = "#ffffff"; });
+            row.addEventListener("mousedown", (e) => {
+                e.preventDefault();
+                _applyProductToRow(input, prod, true);
+                const tr = input.closest("tr");
+                tr?.querySelector(".p-qty")?.focus();
+            });
+
+            dd.appendChild(row);
+        });
+
+        dd.style.display = "block";
+    }
+
+    async function loadSystemSettings() {
+        _injectSinglePagePrintCss();
+
+        try {
+            const profile = await fetchActiveProfileFromSupabase();
+            if (profile) {
+                renderCompanyToInvoiceForm(profile);
+            }
+        } catch (err) {
+            console.error("Σφάλμα φόρτωσης προφίλ από Supabase:", err);
+        }
+
+        setDeltioDocNumber(getNextDeltioNumber());
+
+        await Promise.all([
+            loadCustomersForSearch(),
+            loadProductsForSearch(),
+            loadCustomerProductsForSearch()
+        ]);
+
+        const dtEl = document.getElementById("dtDisplay");
+        if (dtEl) {
+            dtEl.innerText = new Date().toLocaleDateString("el-GR");
+        }
+        _renderQrAndMark();
+    }
+
+    function autoFillCustomer() {
+        const nameInput = document.getElementById("cName");
+        if (!nameInput) return;
+
+        const taxEl = document.getElementById("cTax");
+        const addrEl = document.getElementById("cAddr");
+        const branchDl = document.getElementById("branchData");
+
+        const raw = nameInput.value;
+        const query = raw.trim().toLowerCase();
+
+        if (!query) {
+            _activeCustomerId = null;
+            _currentCustomerBranches = [];
+            _currentCustomerHQAddress = "";
+            _selectedBranchEmail = "";
+            if (taxEl) taxEl.value = "";
+            if (addrEl) addrEl.value = "";
+            if (branchDl) branchDl.innerHTML = "";
+            if (_custDropdownEl) _custDropdownEl.style.display = "none";
+            if (_branchDropdownEl) _branchDropdownEl.style.display = "none";
+            return;
+        }
+
+        let matchedKey = Object.keys(customersCache).find(
+            (k) => k.trim().toLowerCase() === query
+        );
+
+        if (!matchedKey && /^\d{9}$/.test(raw.trim())) {
+            matchedKey = Object.keys(customersCache).find((k) => {
+                const c = customersCache[k];
+                return c && String(c.taxId || "").trim() === raw.trim();
+            });
+        }
+
+        if (matchedKey) {
+            _applyCustomerByKey(matchedKey);
+        } else if (query.length >= MIN_SEARCH_CHARS) {
+            _renderCustDropdown(raw);
+        } else if (_custDropdownEl) {
+            _custDropdownEl.style.display = "none";
+        }
+    }
+
+    function _getSavedRecipientsStore() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(RECIPIENTS_STORAGE_KEY) || "{}");
+            return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (_) {
+            return {};
+        }
+    }
+
+    function _saveRecipientsStore(store) {
+        localStorage.setItem(RECIPIENTS_STORAGE_KEY, JSON.stringify(store));
+    }
+
+    function _getCustomerRecipientBucket(customerKey) {
+        const store = _getSavedRecipientsStore();
+        const key = (customerKey || "_GENERAL_").trim() || "_GENERAL_";
+        if (!store[key]) {
+            store[key] = { accounting: [], management: [], store: [] };
+        }
+        return { store, key, bucket: store[key] };
+    }
+
+    function _addSavedRecipient(customerKey, role, email, label = "") {
+        const cleanEmail = String(email || "").trim().toLowerCase();
+        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return false;
+
+        const validRole = ["accounting", "management", "store"].includes(role) ? role : "accounting";
+        const { store, bucket } = _getCustomerRecipientBucket(customerKey);
+
+        const exists = bucket[validRole].some((item) => item.email.toLowerCase() === cleanEmail);
+        if (!exists) {
+            bucket[validRole].push({ email: cleanEmail, label: String(label || "").trim() });
+            _saveRecipientsStore(store);
+        }
+        return true;
+    }
+
+    function _removeSavedRecipient(customerKey, role, email) {
+        const cleanEmail = String(email || "").trim().toLowerCase();
+        const validRole = ["accounting", "management", "store"].includes(role) ? role : "accounting";
+        const { store, bucket } = _getCustomerRecipientBucket(customerKey);
+        bucket[validRole] = (bucket[validRole] || []).filter((item) => item.email.toLowerCase() !== cleanEmail);
+        _saveRecipientsStore(store);
+    }
+
+    function _buildDeltioSummarySnapshot() {
+        const docNum = (document.getElementById("docNum")?.value || "").trim() || `${DELTIO_SERIES} ${getNextDeltioNumber()}`;
+        const markVal = _getSavedMark(docNum);
+        const customerName = (document.getElementById("cName")?.value || "").trim();
+        const customerTax = (document.getElementById("cTax")?.value || "").trim();
+        const customerAddr = (document.getElementById("cAddr")?.value || "").trim();
+        const deliveryAddr = (document.getElementById("deliveryAddr")?.value || "").trim();
+        const purpose = (document.getElementById("movementPurpose")?.value || "").trim();
+        const transport = (document.getElementById("transportMethod")?.value || "").trim();
+        const sumNet = (document.getElementById("sumNet")?.innerText || "0.00 €").trim();
+        const sumTax = (document.getElementById("sumTax")?.innerText || "0.00 €").trim();
+        const sumGrand = (document.getElementById("sumGrand")?.innerText || "0.00 €").trim();
+
+        const lines = [];
+        document.querySelectorAll("#rowsBody tr").forEach((tr) => {
+            const pName = (tr.querySelector(".p-name")?.value || "").trim();
+            const qty = tr.querySelector(".p-qty")?.value || "0";
+            const prc = tr.querySelector(".p-prc")?.value || "0";
+            const total = (tr.querySelector(".line-total")?.innerText || "0.00").trim();
+            if (pName) {
+                lines.push(`- ${pName} | Ποσ: ${qty} | Τιμή: ${prc} € | Σύνολο: ${total} €`);
+            }
+        });
+
+        const matchedCustomer = customersCache[customerName] || null;
+        const matchedBranch = _currentCustomerBranches.find(
+            (b) => deliveryAddr && b.label.toLowerCase() === deliveryAddr.toLowerCase()
+        );
+
+        return {
+            docNum,
+            markVal,
+            customerName,
+            customerTax,
+            customerAddr,
+            deliveryAddr,
+            purpose,
+            transport,
+            sumNet,
+            sumTax,
+            sumGrand,
+            lines,
+            customerEmail: matchedCustomer?.email || "",
+            branchEmail: _selectedBranchEmail || matchedBranch?.email || ""
+        };
+    }
+
+    function _openRecipientsModal(snapshot) {
+        _pendingDeltioSnapshot = snapshot;
+
+        if (!_recipientModalEl) {
+            _recipientModalEl = document.createElement("div");
+            _recipientModalEl.id = "deltioRecipientsModal";
+            _recipientModalEl.style.cssText = [
+                "position:fixed",
+                "inset:0",
+                "background:rgba(11,37,69,0.55)",
+                "z-index:100000",
+                "display:none",
+                "align-items:center",
+                "justify-content:center",
+                "padding:16px",
+                "font-family:inherit"
+            ].join(";");
+            document.body.appendChild(_recipientModalEl);
+        }
+
+        _renderRecipientsModalContent();
+        _recipientModalEl.style.display = "flex";
+    }
+
+    function _renderRecipientsModalContent() {
+        if (!_recipientModalEl || !_pendingDeltioSnapshot) return;
+        const snap = _pendingDeltioSnapshot;
+
+        const { bucket } = _getCustomerRecipientBucket(snap.customerName);
+        const { bucket: generalBucket } = _getCustomerRecipientBucket("_GENERAL_");
+
+        const mergeRoleItems = (role, extraEmail = "", extraLabel = "") => {
+            const map = new Map();
+            if (extraEmail) {
+                map.set(extraEmail.toLowerCase(), {
+                    email: extraEmail.trim().toLowerCase(),
+                    label: extraLabel || "Από καρτέλα/υποκατάστημα",
+                    checked: true
+                });
+            }
+            (bucket[role] || []).forEach((it) => {
+                if (!map.has(it.email.toLowerCase())) {
+                    map.set(it.email.toLowerCase(), { ...it, checked: true });
+                }
+            });
+            (generalBucket[role] || []).forEach((it) => {
+                if (!map.has(it.email.toLowerCase())) {
+                    map.set(it.email.toLowerCase(), { ...it, checked: false });
+                }
+            });
+            return Array.from(map.values());
+        };
+
+        const groups = [
+            {
+                key: "accounting",
+                title: "Λογιστήριο",
+                items: mergeRoleItems("accounting", snap.customerEmail, "Καρτέλα πελάτη")
+            },
+            {
+                key: "management",
+                title: "Διεύθυνση",
+                items: mergeRoleItems("management")
+            },
+            {
+                key: "store",
+                title: "Κατάστημα / Υποκατάστημα",
+                items: mergeRoleItems("store", snap.branchEmail, snap.deliveryAddr || "Υποκατάστημα")
+            }
+        ];
+
+        _recipientModalEl.innerHTML = `
+            <div style="background:#ffffff;width:100%;max-width:640px;border-radius:10px;box-shadow:0 14px 36px rgba(0,0,0,0.28);overflow:hidden;border:2px solid #0077b6;">
+                <div style="background:#0b2545;color:#ffffff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <div style="font-size:16px;font-weight:700;">Αποστολή Δελτίου Αποστολής ${snap.docNum}</div>
+                        <div style="font-size:12px;color:#90e0ef;">Πελάτης: ${snap.customerName || "-"} ${snap.markVal ? "• MARK: " + snap.markVal : ""}</div>
+                    </div>
+                    <button id="closeRecModalBtn" type="button" style="background:transparent;border:none;color:#ffffff;font-size:20px;cursor:pointer;padding:2px 8px;">✕</button>
+                </div>
+
+                <div style="padding:16px 18px;max-height:75vh;overflow-y:auto;">
+                    <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:12px;color:#0b2545;">
+                        <strong>Προσθήκη νέου παραλήπτη:</strong> Πέρασε το email (και προαιρετικά περιγραφή π.χ. όνομα/τμήμα), διάλεξε κατηγορία και πάτησε <strong>+ Προσθήκη</strong>. Θα μείνει αποθηκευμένο για να το επιλέγεις όποτε θες.
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+                            <select id="newRecRole" style="padding:7px 9px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;">
+                                <option value="accounting">Λογιστήριο</option>
+                                <option value="management">Διεύθυνση</option>
+                                <option value="store">Κατάστημα / Υποκατάστημα</option>
+                            </select>
+                            <input id="newRecEmail" type="email" placeholder="email@example.gr" style="flex:1;min-width:190px;padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;">
+                            <input id="newRecLabel" type="text" placeholder="Σημείωση (προαιρετικό)" style="width:150px;padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;">
+                            <button id="addRecBtn" type="button" style="background:#0077b6;color:#fff;border:none;border-radius:6px;padding:7px 13px;font-weight:600;cursor:pointer;font-size:13px;">+ Προσθήκη</button>
+                        </div>
+                    </div>
+
+                    <div id="recGroupsContainer" style="display:grid;gap:12px;"></div>
+                </div>
+
+                <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <button id="skipAndNewDocBtn" type="button" style="background:#e2e8f0;color:#0f172a;border:none;border-radius:6px;padding:9px 14px;font-weight:600;cursor:pointer;font-size:13px;">
+                        Χωρίς αποστολή (Νέο Παραστατικό)
+                    </button>
+                    <button id="sendMailtoBtn" type="button" style="background:#0b2545;color:#ffffff;border:none;border-radius:6px;padding:9px 18px;font-weight:700;cursor:pointer;font-size:13px;">
+                        ✉ Αποστολή στους επιλεγμένους
+                    </button>
+                </div>
+            </div>
+        `;
+
+        const groupsContainer = _recipientModalEl.querySelector("#recGroupsContainer");
+
+        groups.forEach((grp) => {
+            const box = document.createElement("div");
+            box.style.cssText = "border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#ffffff;";
+
+            const header = document.createElement("div");
+            header.style.cssText = "font-weight:700;color:#0b2545;font-size:13px;margin-bottom:6px;border-bottom:1px solid #f1f5f9;padding-bottom:4px;";
+            header.textContent = grp.title;
+            box.appendChild(header);
+
+            if (!grp.items.length) {
+                const empty = document.createElement("div");
+                empty.style.cssText = "font-size:12px;color:#64748b;padding:4px 0;";
+                empty.textContent = "Δεν έχουν περαστεί ακόμη emails σε αυτή την κατηγορία.";
+                box.appendChild(empty);
+            } else {
+                grp.items.forEach((it) => {
+                    const row = document.createElement("div");
+                    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 2px;font-size:13px;";
+
+                    const left = document.createElement("label");
+                    left.style.cssText = "display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;color:#0f172a;";
+
+                    const cb = document.createElement("input");
+                    cb.type = "checkbox";
+                    cb.className = "rec-checkbox";
+                    cb.dataset.email = it.email;
+                    cb.checked = Boolean(it.checked);
+
+                    const textSpan = document.createElement("span");
+                    textSpan.innerHTML = `<strong>${it.email}</strong>${it.label ? ` <span style="color:#64748b;font-size:11px;">(${it.label})</span>` : ""}`;
+
+                    left.appendChild(cb);
+                    left.appendChild(textSpan);
+
+                    const delBtn = document.createElement("button");
+                    delBtn.type = "button";
+                    delBtn.title = "Διαγραφή αποθηκευμένου email";
+                    delBtn.textContent = "🗑";
+                    delBtn.style.cssText = "background:transparent;border:none;cursor:pointer;font-size:13px;opacity:0.65;padding:2px 6px;";
+                    delBtn.addEventListener("click", () => {
+                        _removeSavedRecipient(snap.customerName, grp.key, it.email);
+                        _removeSavedRecipient("_GENERAL_", grp.key, it.email);
+                        _renderRecipientsModalContent();
+                    });
+
+                    row.appendChild(left);
+                    row.appendChild(delBtn);
+                    box.appendChild(row);
+                });
+            }
+
+            groupsContainer.appendChild(box);
+        });
+
+        _recipientModalEl.querySelector("#addRecBtn")?.addEventListener("click", () => {
+            const roleVal = _recipientModalEl.querySelector("#newRecRole")?.value || "accounting";
+            const emailVal = (_recipientModalEl.querySelector("#newRecEmail")?.value || "").trim();
+            const labelVal = (_recipientModalEl.querySelector("#newRecLabel")?.value || "").trim();
+
+            if (!_addSavedRecipient(snap.customerName, roleVal, emailVal, labelVal)) {
+                alert("⚠️ Εισάγετε έγκυρη διεύθυνση email.");
+                return;
+            }
+            _renderRecipientsModalContent();
+        });
+
+        _recipientModalEl.querySelector("#closeRecModalBtn")?.addEventListener("click", () => {
+            _recipientModalEl.style.display = "none";
+        });
+
+        _recipientModalEl.querySelector("#skipAndNewDocBtn")?.addEventListener("click", () => {
+            _recipientModalEl.style.display = "none";
+            location.reload();
+        });
+
+        _recipientModalEl.querySelector("#sendMailtoBtn")?.addEventListener("click", () => {
+            const selectedEmails = Array.from(_recipientModalEl.querySelectorAll(".rec-checkbox:checked"))
+                .map((cb) => cb.dataset.email)
+                .filter(Boolean);
+
+            if (!selectedEmails.length) {
+                alert("⚠️ Επιλέξτε τουλάχιστον έναν παραλήπτη.");
+                return;
+            }
+
+            const subject = encodeURIComponent(`Δελτίο Αποστολής ${snap.docNum} - ${snap.customerName}`);
+            const bodyLines = [
+                `Δελτίο Αποστολής: ${snap.docNum}`,
+                snap.markVal ? `MARK: ${snap.markVal}` : "",
+                `Πελάτης: ${snap.customerName}`,
+                snap.customerTax ? `Στοιχεία: ${snap.customerTax}` : "",
+                snap.deliveryAddr ? `Τόπος Παράδοσης / Υποκατάστημα: ${snap.deliveryAddr}` : "",
+                snap.purpose ? `Σκοπός Διακίνησης: ${snap.purpose}` : "",
+                snap.transport ? `Μεταφορικό Μέσο: ${snap.transport}` : "",
+                "",
+                snap.lines.length ? "Είδη:" : "",
+                ...snap.lines,
+                "",
+                `Καθαρή Αξία: ${snap.sumNet}`,
+                `ΦΠΑ: ${snap.sumTax}`,
+                `Σύνολο Αξίας: ${snap.sumGrand}`
+            ].filter((line) => line !== "");
+
+            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(selectedEmails.join(","))}&su=${subject}&body=${encodeURIComponent(bodyLines.join("\n"))}`;
+            window.open(gmailUrl, "_blank", "noopener");
+
+            _recipientModalEl.style.display = "none";
+            setTimeout(() => {
+                location.reload();
+            }, 600);
+        });
     }
 
     function addRow() {
-        const tr = document.createElement('tr');
+        const tbody = document.getElementById("rowsBody");
+        if (!tbody) return null;
+
+        const tr = document.createElement("tr");
         tr.innerHTML = `
-            <td><input type="text" class="p-name" placeholder="Είδος..." onkeydown="nav(event)"></td>
-            <td><input type="text" value="ΤΕΜ" style="text-align:center;"></td>
-            <td><input type="number" class="qty" style="text-align:center; font-weight:bold;"></td>
+            <td><input type="text" class="p-name" autocomplete="off" placeholder="Είδος..." oninput="_renderProdDropdown(this, this.value)" onfocus="_renderProdDropdown(this, this.value)" onchange="checkProduct(this)" onkeydown="nav(event, 'name')"></td>
+            <td><input type="number" class="p-qty" value="1" step="any" style="text-align:center;" oninput="recalc()" onkeydown="nav(event, 'qty')"></td>
+            <td><input type="number" class="p-prc" value="0.00" step="0.01" style="text-align:center;" oninput="_handlePriceOrDiscountInput(this)" onkeydown="nav(event, 'prc')"></td>
+            <td><input type="number" class="p-dsc" value="0" step="any" style="text-align:center;" oninput="_handlePriceOrDiscountInput(this)"></td>
+            <td><input type="number" class="p-fpa" value="24" step="any" style="text-align:center;" oninput="recalc()"></td>
+            <td style="text-align:right;"><span class="line-total">0.00</span> €</td>
         `;
-        document.getElementById('rowsBody').appendChild(tr);
+        tbody.appendChild(tr);
+        return tr;
     }
 
-    function nav(e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            addRow();
-            const lastRow = document.querySelector('#rowsBody tr:last-child .p-name');
-            lastRow.focus();
+    function checkProduct(input) {
+        if (!input) return;
+        const val = String(input.value || "").trim().toLowerCase();
+        if (!val) return;
+
+        const found = productsCache.find(
+            (p) => _productMatchesQuery(p, val)
+        );
+        if (!found) return;
+
+        _applyProductToRow(input, found, true);
+    }
+
+    function nav(e, field) {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+
+        const tr = e.target.closest("tr");
+        if (!tr) return;
+
+        if (field === "name") {
+            tr.querySelector(".p-qty")?.focus();
+        } else if (field === "qty") {
+            tr.querySelector(".p-prc")?.focus();
+        } else if (field === "prc") {
+            const nextRow = addRow();
+            nextRow?.querySelector(".p-name")?.focus();
         }
     }
 
-    function processDelivery() {
-        window.print();
-        count++;
-        localStorage.setItem('triton_dd_count', count);
-        location.reload();
+    function recalc() {
+        let net = 0;
+        let tax = 0;
+
+        document.querySelectorAll("#rowsBody tr").forEach(tr => {
+            const q = parseFloat(tr.querySelector(".p-qty")?.value) || 0;
+            const p = parseFloat(tr.querySelector(".p-prc")?.value) || 0;
+            const d = parseFloat(tr.querySelector(".p-dsc")?.value) || 0;
+            const f = parseFloat(tr.querySelector(".p-fpa")?.value) || 0;
+
+            const lNet = (q * p) * (1 - d / 100);
+            const lTax = lNet * (f / 100);
+
+            const lineTotalEl = tr.querySelector(".line-total");
+            if (lineTotalEl) {
+                lineTotalEl.innerText = (lNet + lTax).toFixed(2);
+            }
+
+            net += lNet;
+            tax += lTax;
+        });
+
+        const sumNetEl = document.getElementById("sumNet");
+        const sumTaxEl = document.getElementById("sumTax");
+        const sumGrandEl = document.getElementById("sumGrand");
+
+        if (sumNetEl) sumNetEl.innerText = net.toFixed(2) + " €";
+        if (sumTaxEl) sumTaxEl.innerText = tax.toFixed(2) + " €";
+        if (sumGrandEl) sumGrandEl.innerText = (net + tax).toFixed(2) + " €";
     }
 
-    window.onload = () => {
-        loadSystemSettings();
-        document.getElementById('dtDisplay').innerText = new Date().toLocaleDateString('el-GR');
-        document.getElementById('timeDisplay').value = new Date().toLocaleTimeString('el-GR', {hour:'2-digit', minute:'2-digit'});
-        document.getElementById('docNum').value = "ΔΔ" + count.toString().padStart(3, '0');
-        addRow();
+    function finalizeInvoice() {
+        const custInput = document.getElementById("cName");
+        if (!custInput || !custInput.value.trim()) {
+            alert("⚠️ Επιλέξτε πελάτη!");
+            return;
+        }
+
+        const docInput = document.getElementById("docNum");
+        const docNum = (docInput?.value || "").trim() || `${DELTIO_SERIES} ${getNextDeltioNumber()}`;
+        const existingMark = _getSavedMark(docNum);
+
+        const enteredMark = prompt(
+            "Εισάγετε MARK myDATA (ή αφήστε κενό για αυτόματο κωδικό αναφοράς):",
+            existingMark
+        );
+        if (enteredMark === null) return;
+
+        const finalMark = enteredMark.trim() || `REF-${Date.now().toString().slice(-8)}`;
+        _saveMark(docNum, finalMark);
+        _renderQrAndMark(finalMark);
+        _injectSinglePagePrintCss();
+
+        const snapshot = _buildDeltioSummarySnapshot();
+
+        const currentMatch = docNum.match(/(\d+)$/);
+        const currentSeq = currentMatch ? parseInt(currentMatch[1], 10) : getNextDeltioNumber();
+        localStorage.setItem(DELTIO_STORAGE_KEY, String(currentSeq + 1));
+
+        window.print();
+        setTimeout(() => {
+            _openRecipientsModal(snapshot);
+        }, 250);
+    }
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "F10") {
+            e.preventDefault();
+            if (typeof finalizeInvoice === "function") {
+                finalizeInvoice();
+            }
+        }
+    });
+
+    const bootDeltioForm = async () => {
+        try {
+            await loadSystemSettings();
+        } catch (err) {
+            console.error("Σφάλμα εκκίνησης φόρμας:", err);
+        }
+        if (typeof addRow === "function" && document.querySelectorAll("#rowsBody tr, tr.item-row").length === 0) {
+            addRow();
+        }
     };
+
+    if (document.readyState === "loading") {
+        window.addEventListener("DOMContentLoaded", bootDeltioForm, { once: true });
+    } else {
+        bootDeltioForm();
+    }
+</script>
+<script>
+//<![CDATA[
+(function () {
+    var DELTIO_REC_KEY = typeof RECIPIENTS_STORAGE_KEY === "string" && RECIPIENTS_STORAGE_KEY
+        ? RECIPIENTS_STORAGE_KEY
+        : "triton_deltio_recipients_v1";
+    var SB_URL = (typeof SUPABASE_URL === "string" && SUPABASE_URL)
+        ? SUPABASE_URL
+        : "https://pizzmcznytsfqlxnttbv.supabase.co";
+    var SB_KEY = (typeof SUPABASE_ANON_KEY === "string" && SUPABASE_ANON_KEY)
+        ? SUPABASE_ANON_KEY
+        : "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
+
+    var _daDbCache = [];
+    var _daDbLoadedTenant = "";
+    var _daSyncingModal = false;
+
+    function _isUuid(v) {
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v || "").trim());
+    }
+
+    function _getTenant() {
+        try {
+            var params = new URLSearchParams(window.location.search || "");
+            var qId = params.get("tenant_id") || params.get("user_id") || params.get("profile_id");
+            if (_isUuid(qId)) return String(qId).trim();
+        } catch (_) {}
+
+        var list = [
+            window.__TRITON_TENANT_ID__,
+            window.ACTIVE_TENANT_ID,
+            window.activeTenantId,
+            sessionStorage.getItem("active_tenant_id"),
+            sessionStorage.getItem("active_profile_id"),
+            localStorage.getItem("triton_active_tenant_id")
+        ];
+        for (var i = 0; i < list.length; i++) {
+            if (_isUuid(list[i])) return String(list[i]).trim();
+        }
+        return "";
+    }
+
+    function _getSb() {
+        if (window.client && typeof window.client.from === "function") return window.client;
+        if (window._supabase && typeof window._supabase.from === "function") return window._supabase;
+        if (window.supabase && typeof window.supabase.createClient === "function") {
+            window.client = window.supabase.createClient(SB_URL, SB_KEY);
+            return window.client;
+        }
+        return null;
+    }
+
+    function _readLocalDeltioStore() {
+        try {
+            var raw = localStorage.getItem(DELTIO_REC_KEY);
+            var parsed = raw ? JSON.parse(raw) : {};
+            return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (_) {
+            return {};
+        }
+    }
+
+    function _writeLocalDeltioStore(st) {
+        try {
+            localStorage.setItem(DELTIO_REC_KEY, JSON.stringify(st));
+        } catch (_) {}
+    }
+
+    function _syncDbIntoLocal(rows) {
+        if (!Array.isArray(rows) || !rows.length) return;
+        var st = _readLocalDeltioStore();
+        rows.forEach(function (r) {
+            if (!r) return;
+            var cKey = String(r.customer_key || "_GENERAL_").trim() || "_GENERAL_";
+            var role = ["accounting", "management", "store"].indexOf(r.role) !== -1 ? r.role : "accounting";
+            var email = String(r.email || "").trim().toLowerCase();
+            var label = String(r.label || "").trim();
+            if (!email) return;
+
+            if (!st[cKey]) st[cKey] = { accounting: [], management: [], store: [] };
+            st[cKey][role] = Array.isArray(st[cKey][role]) ? st[cKey][role] : [];
+            var exists = st[cKey][role].some(function (x) {
+                return String(x.email || "").toLowerCase() === email;
+            });
+            if (!exists) {
+                st[cKey][role].push({ email: email, label: label });
+            }
+        });
+        _writeLocalDeltioStore(st);
+    }
+
+    async function _fetchDeltioRecipientsFromDb(force) {
+        var tenantId = _getTenant();
+        if (!tenantId) return [];
+        if (!force && _daDbLoadedTenant === tenantId && Array.isArray(_daDbCache)) {
+            return _daDbCache;
+        }
+
+        var sb = _getSb();
+        try {
+            if (sb && typeof sb.from === "function") {
+                var q = await sb.from("email_recipients").select("*").eq("tenant_id", tenantId);
+                if (!q.error && Array.isArray(q.data)) {
+                    _daDbCache = q.data;
+                    _daDbLoadedTenant = tenantId;
+                    _syncDbIntoLocal(_daDbCache);
+                    return _daDbCache;
+                }
+            }
+
+            var url = SB_URL + "/rest/v1/email_recipients?select=*&tenant_id=eq." + encodeURIComponent(tenantId);
+            var res = await fetch(url, {
+                method: "GET",
+                cache: "no-store",
+                headers: {
+                    "apikey": SB_KEY,
+                    "Authorization": "Bearer " + SB_KEY,
+                    "Accept": "application/json"
+                }
+            });
+            if (res.ok) {
+                var data = await res.json();
+                _daDbCache = Array.isArray(data) ? data : [];
+                _daDbLoadedTenant = tenantId;
+                _syncDbIntoLocal(_daDbCache);
+                return _daDbCache;
+            }
+        } catch (err) {
+            console.warn("Deltio Supabase recipients fetch warning:", err);
+        }
+        return _daDbCache || [];
+    }
+
+    async function _saveDeltioRecipientToDb(customerKey, role, email, label) {
+        var tenantId = _getTenant();
+        if (!tenantId) return { ok: true };
+
+        var payload = {
+            tenant_id: tenantId,
+            customer_key: String(customerKey || "_GENERAL_").trim() || "_GENERAL_",
+            role: ["accounting", "management", "store"].indexOf(role) !== -1 ? role : "accounting",
+            email: String(email || "").trim().toLowerCase(),
+            label: String(label || "").trim()
+        };
+
+        var sb = _getSb();
+        try {
+            if (sb && typeof sb.from === "function") {
+                var up = await sb.from("email_recipients").upsert(payload, {
+                    onConflict: "tenant_id,customer_key,role,email"
+                });
+                if (up.error) return { ok: false, error: up.error.message || "Supabase error" };
+                await _fetchDeltioRecipientsFromDb(true);
+                return { ok: true };
+            }
+
+            var url = SB_URL + "/rest/v1/email_recipients?on_conflict=tenant_id,customer_key,role,email";
+            var resp = await fetch(url, {
+                method: "POST",
+                headers: {
+                    "apikey": SB_KEY,
+                    "Authorization": "Bearer " + SB_KEY,
+                    "Content-Type": "application/json",
+                    "Prefer": "resolution=merge-duplicates,return=minimal"
+                },
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) {
+                var txt = await resp.text();
+                return { ok: false, error: txt || ("HTTP " + resp.status) };
+            }
+            await _fetchDeltioRecipientsFromDb(true);
+            return { ok: true };
+        } catch (err) {
+            return { ok: false, error: String(err && err.message || err) };
+        }
+    }
+
+    async function _deleteDeltioRecipientFromDb(customerKey, role, email) {
+        var tenantId = _getTenant();
+        if (!tenantId) return;
+
+        var cKey = String(customerKey || "_GENERAL_").trim() || "_GENERAL_";
+        var rRole = ["accounting", "management", "store"].indexOf(role) !== -1 ? role : "accounting";
+        var em = String(email || "").trim().toLowerCase();
+
+        var sb = _getSb();
+        try {
+            if (sb && typeof sb.from === "function") {
+                await sb.from("email_recipients")
+                    .delete()
+                    .eq("tenant_id", tenantId)
+                    .eq("customer_key", cKey)
+                    .eq("role", rRole)
+                    .eq("email", em);
+                await _fetchDeltioRecipientsFromDb(true);
+                return;
+            }
+
+            var url = SB_URL + "/rest/v1/email_recipients?tenant_id=eq." + encodeURIComponent(tenantId) +
+                "&customer_key=eq." + encodeURIComponent(cKey) +
+                "&role=eq." + encodeURIComponent(rRole) +
+                "&email=eq." + encodeURIComponent(em);
+            await fetch(url, {
+                method: "DELETE",
+                headers: {
+                    "apikey": SB_KEY,
+                    "Authorization": "Bearer " + SB_KEY
+                }
+            });
+            await _fetchDeltioRecipientsFromDb(true);
+        } catch (err) {
+            console.warn("Deltio Supabase recipients delete warning:", err);
+        }
+    }
+
+    function _bindDeltioSupabaseHooks() {
+        var modal = document.getElementById("deltioRecipientsModal");
+        if (!modal || modal.dataset.sbBound === "1") return;
+        modal.dataset.sbBound = "1";
+
+        modal.addEventListener("click", function (ev) {
+            var target = ev.target;
+            if (!target) return;
+
+            var custName = String((document.getElementById("cName") && document.getElementById("cName").value) || "_GENERAL_").trim() || "_GENERAL_";
+
+            if (target.id === "addRecBtn") {
+                var roleEl = modal.querySelector("#newRecRole");
+                var emailEl = modal.querySelector("#newRecEmail");
+                var labelEl = modal.querySelector("#newRecLabel");
+                var roleVal = (roleEl && roleEl.value) || "accounting";
+                var emailVal = String((emailEl && emailEl.value) || "").trim().toLowerCase();
+                var labelVal = String((labelEl && labelEl.value) || "").trim();
+
+                if (emailVal && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+                    setTimeout(async function () {
+                        var res = await _saveDeltioRecipientToDb(custName, roleVal, emailVal, labelVal);
+                        if (!res.ok) {
+                            console.warn("Deltio recipient DB save failed:", res.error);
+                        }
+                    }, 80);
+                }
+                return;
+            }
+
+            var delBtn = target.closest ? target.closest("button[title*='Διαγραφή']") : null;
+            if (delBtn) {
+                var row = delBtn.parentElement;
+                var strongEl = row && row.querySelector("strong");
+                var emText = String((strongEl && strongEl.textContent) || "").trim().toLowerCase();
+                var grpBox = delBtn.closest("[style*='border:1px solid #cbd5e1']");
+                var grpTitle = String((grpBox && grpBox.firstElementChild && grpBox.firstElementChild.textContent) || "").toLowerCase();
+                var roleKey = grpTitle.indexOf("διεύθυνση") !== -1
+                    ? "management"
+                    : (grpTitle.indexOf("κατάστημα") !== -1 ? "store" : "accounting");
+
+                if (emText) {
+                    setTimeout(async function () {
+                        await _deleteDeltioRecipientFromDb(custName, roleKey, emText);
+                        await _deleteDeltioRecipientFromDb("_GENERAL_", roleKey, emText);
+                    }, 80);
+                }
+            }
+        }, true);
+    }
+
+    if (typeof window._renderRecipientsModalContent === "function") {
+        var _origDeltioRender = window._renderRecipientsModalContent;
+        window._renderRecipientsModalContent = function () {
+            var ret = _origDeltioRender.apply(this, arguments);
+            _bindDeltioSupabaseHooks();
+
+            if (!_daSyncingModal) {
+                _daSyncingModal = true;
+                _fetchDeltioRecipientsFromDb(false).then(function (rows) {
+                    var prevLen = _daDbCache.length;
+                    _daSyncingModal = false;
+                    if (Array.isArray(rows) && rows.length > 0 && prevLen === 0) {
+                        _origDeltioRender.apply(this, arguments);
+                        _bindDeltioSupabaseHooks();
+                    }
+                }).catch(function () {
+                    _daSyncingModal = false;
+                });
+            }
+            return ret;
+        };
+    }
+
+    _fetchDeltioRecipientsFromDb(true);
+})();
+//]]>
 </script>
 </body>
 </html>

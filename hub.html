@@ -1,4 +1,4 @@
-     <!DOCTYPE html>
+      <!DOCTYPE html>
 <html lang="el">
 <head>
   
@@ -1477,51 +1477,80 @@ document.addEventListener('click', function() {
     if (dropdown) dropdown.style.display = 'none';
 });
   if (typeof initMainChart === "function") initMainChart();
-    (function () {
-    function resizeAllHubWindows() {
-        var nodes = document.querySelectorAll("div, section, dialog, aside");
-        nodes.forEach(function (el) {
-            var style = window.getComputedStyle(el);
-            var isFloating = (style.position === "fixed" || style.position === "absolute");
-            if (!isFloating) return;
+  (function () {
+    var draggedElements = new WeakSet();
 
-            // Αγνοεί το αριστερό μενού / sidebar και το πάνω bar
-            var rect = el.getBoundingClientRect();
-            if (rect.width < 320 || rect.height < 220) return;
-            if (rect.width >= window.innerWidth * 0.97 && rect.height >= window.innerHeight * 0.97) return;
+    // Αν ο χρήστης πατήσει ποντίκι πάνω σε παράθυρο για να το σύρει, σταματάμε να του επιβάλλουμε θέση
+    document.addEventListener("mousedown", function (e) {
+        var win = e.target.closest("div, section, dialog, aside");
+        if (win) {
+            draggedElements.add(win);
+        }
+    }, true);
 
-            // Ελέγχει αν περιέχει κουμπί κλεισίματος (×) ή iframe / παράθυρο εφαρμογής
-            var hasWindowControls = !!el.querySelector("iframe, button");
-            if (!hasWindowControls) return;
+    function sizeHubWindowsOnce(el) {
+        if (!el || draggedElements.has(el)) return;
+        if (el.dataset.tritonSized === "1") return;
 
-            el.style.setProperty("width", "92vw", "important");
-            el.style.setProperty("max-width", "1650px", "important");
-            el.style.setProperty("height", "86vh", "important");
-            el.style.setProperty("max-height", "90vh", "important");
-            el.style.setProperty("left", "50%", "important");
-            el.style.setProperty("top", "50%", "important");
-            el.style.setProperty("transform", "translate(-50%, -50%)", "important");
-        });
+        var style = window.getComputedStyle(el);
+        var isFloating = (style.position === "fixed" || style.position === "absolute");
+        if (!isFloating) return;
+
+        var rect = el.getBoundingClientRect();
+        if (rect.width < 320 || rect.height < 220) return;
+        if (rect.width >= window.innerWidth * 0.97 && rect.height >= window.innerHeight * 0.97) return;
+        if (!el.querySelector("iframe, button")) return;
+
+        // Υπολογίζουμε το πλάτος του αριστερού μενού ώστε να μην κρύβεται κάτω του
+        var sidebar = document.querySelector("aside, .sidebar, [class*='sidebar'], nav");
+        var sidebarWidth = 0;
+        if (sidebar) {
+            var sRect = sidebar.getBoundingClientRect();
+            if (sRect.left <= 20 && sRect.width > 80 && sRect.width < 500) {
+                sidebarWidth = sRect.right + 10;
+            }
+        }
+
+        var availableWidth = Math.max(600, window.innerWidth - sidebarWidth - 20);
+        var targetWidth = Math.min(availableWidth, 1600);
+        var targetHeight = Math.min(Math.round(window.innerHeight * 0.86), 920);
+        var targetLeft = sidebarWidth + Math.max(10, Math.round((availableWidth - targetWidth) / 2));
+        var targetTop = Math.max(55, Math.round((window.innerHeight - targetHeight) / 2));
+
+        el.dataset.tritonSized = "1";
+        el.style.width = targetWidth + "px";
+        el.style.maxWidth = "95vw";
+        el.style.height = targetHeight + "px";
+        el.style.maxHeight = "90vh";
+        el.style.left = targetLeft + "px";
+        el.style.top = targetTop + "px";
+        el.style.transform = "none";
     }
 
-    var observer = new MutationObserver(function () {
-        setTimeout(resizeAllHubWindows, 50);
+    function scanWindows() {
+        document.querySelectorAll("div, section, dialog, aside").forEach(sizeHubWindowsOnce);
+    }
+
+    var observer = new MutationObserver(function (mutations) {
+        mutations.forEach(function (m) {
+            if (m.type === "childList") {
+                m.addedNodes.forEach(function (node) {
+                    if (node.nodeType === 1) {
+                        sizeHubWindowsOnce(node);
+                        if (node.querySelectorAll) {
+                            node.querySelectorAll("div, section, dialog, aside").forEach(sizeHubWindowsOnce);
+                        }
+                    }
+                });
+            }
+        });
     });
 
-    observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["style", "class"]
-    });
-
-    window.addEventListener("resize", resizeAllHubWindows);
+    observer.observe(document.body, { childList: true, subtree: true });
     document.addEventListener("click", function () {
-        setTimeout(resizeAllHubWindows, 80);
+        setTimeout(scanWindows, 100);
     }, true);
 })();
 </script>
-     
 </body>
 </html>
- 

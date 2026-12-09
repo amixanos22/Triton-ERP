@@ -322,7 +322,7 @@ body {
     /* ... τα υπόλοιπα που ήδη έχεις ... */
 }
       
-        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        
 
         /* --- STATUS BADGES --- */
         .status { padding: 6px 14px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
@@ -494,28 +494,25 @@ body {
     justify-content: center;
     font-size: 12px;
 }
-      .nav-link.highlight-gold {
-    border-left: 4px solid #f59e0b; /* Χρυσό/Πορτοκαλί της Triton για τα οικονομικά */
-    background: rgba(245, 158, 11, 0.05);
+    .nav-link.highlight-gold {
+    border-left: 4px solid #0ea5e9;
+    background: rgba(14, 165, 233, 0.05);
     margin-top: 10px;
     font-weight: bold;
 }
 
 .nav-link.highlight-gold:hover {
-    background: rgba(245, 158, 11, 0.1);
+    background: rgba(14, 165, 233, 0.1);
 }
-      /* Triton Financial Link Style */
+
 .financial-link {
-    /* Αλλάζουμε το background σε πολύ σκούρο γκρι/ανθρακί */
-    background: #1e293b !important; 
-    /* Επιβάλλουμε λευκό χρώμα στα γράμματα */
+    background: #1e293b !important;
     color: #ffffff !important;
     border-radius: 8px;
     margin: 8px 10px;
     padding: 12px 15px !important;
     transition: all 0.3s ease;
-    /* Το border-left να είναι το χρυσό/πορτοκαλί για να ξεχωρίζει το οικονομικό */
-    border-left: 4px solid #f59e0b !important; 
+    border-left: 4px solid #0ea5e9 !important;
     text-decoration: none !important;
     display: flex;
 }
@@ -557,11 +554,7 @@ body {
 .floating-window[style*="width: calc(100% - 260px)"]::after {
     display: none;
 }
-      @keyframes pulse-blue {
-    0% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.7); }
-    70% { box-shadow: 0 0 0 10px rgba(14, 165, 233, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); }
-}
+     
 
 @keyframes shake {
     0%, 100% { transform: translateX(0); }
@@ -577,18 +570,7 @@ body {
 .pulse-new {
     animation: tritonPulse 1.5s ease-out;
 }
-      /* Το εφέ που αναβοσβήνει το προφίλ */
-.blink-profile {
-    animation: pulse-blue 2s infinite;
-    border: 2px solid #0ea5e9 !important;
-    box-shadow: 0 0 15px rgba(14, 165, 233, 0.4);
-}
-
-@keyframes pulse-blue {
-    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.7); }
-    70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(14, 165, 233, 0); }
-    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); }
-}
+     
      /* Το εφέ που κάνει το προφίλ να αναβοσβήνει */
 .blink-profile {
     animation: triton-pulse 1.5s infinite;
@@ -732,7 +714,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <div class="nav-item-container">
     <a href="#" class="nav-item">
-        💎 <span class="translate" data-el="Πληρωμές" data-en="pliromi">Πληρωμές</span>
+        💎 <span class="translate" data-el="Πληρωμές" data-en="Payments">Πληρωμές</span>
     </a>
     <div class="submenu">
         <a href="javascript:void(0)" onclick="createNewWindow('eispraxi.html', '💰 Απόδειξη Είσπραξης', 600, 500)" class="submenu-item translate" data-el="Είσπραξη" data-en="Receipt">Είσπραξη</a>
@@ -767,10 +749,10 @@ document.addEventListener('DOMContentLoaded', () => {
             <span class="translate" data-el="Συνταγές & Κοστολόγηση" data-en="Recipes & Costing">Συνταγές & Κοστολόγηση</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="createNewWindow('dashboard.html', '📊 Οικονομικό Dashboard', 1280, 800)" class="nav-item" style="border-left: 4px solid #6366f1; margin-top: 5px; text-decoration: none; display: flex; align-items: center;">
-            📊 ΟΙΚΟΝΟΜΙΚΟ DASHBOARD
-        </a>
-
+       <a href="javascript:void(0)" onclick="createNewWindow('dashboard.html', '📊 Οικονομικό Dashboard', 1280, 800)" class="nav-item" style="border-left: 4px solid #6366f1; margin-top: 5px; text-decoration: none; display: flex; align-items: center;">
+    <span>📊</span>
+    <span class="translate" data-el="ΟΙΚΟΝΟΜΙΚΟ DASHBOARD" data-en="FINANCIAL DASHBOARD">ΟΙΚΟΝΟΜΙΚΟ DASHBOARD</span>
+</a>
         <a href="javascript:void(0)" onclick="createNewWindow('finance.html', '📊 Οικονομικό Πλάνο', 1100, 800)" class="nav-item" style="border-left: 4px solid #f59e0b; margin-top: 5px;">
             <span>📊</span> 
             <span class="translate" data-el="Οικονομικό Πλάνο (Κέρδη/Έξοδα)" data-en="Financial Plan (Profit/Expenses)">Οικονομικό Πλάνο (Κέρδη/Έξοδα)</span>
@@ -790,30 +772,31 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="current-page translate" data-el="Επισκόπηση" data-en="Dashboard">Επισκόπηση</div>
         
         <div class="top-navbar-right" style="display: flex; align-items: center; gap: 15px;">
-            <span style="font-size: 14px; color: #64748b; font-weight: bold; white-space: nowrap;">ΝΕΑ ΕΓΓΡΑΦΗ</span>  
+           <span class="translate" data-el="ΝΕΑ ΕΓΓΡΑΦΗ" data-en="NEW ENTRY">ΝΕΑ ΕΓΓΡΑΦΗ</span>
 
             <div class="quick-actions-wrapper" style="position: relative; display: flex; align-items: center;">
                 <button class="add-btn" id="quickAddBtn" onclick="toggleTritonDropdown(event)">＋</button>
                 
-              <div class="actions-dropdown" id="quickAddDropdown" style="position: absolute; right: 0; top: 50px; background: white; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); display: none; min-width: 250px; z-index: 9999; flex-direction: column; overflow: hidden;">
+            <div class="actions-dropdown" id="quickAddDropdown" style="position: absolute; right: 0; top: 50px; background: white; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); display: none; min-width: 250px; z-index: 9999; flex-direction: column; overflow: hidden;">
                     <a href="javascript:void(0)" onclick="createNewWindow('invoice.html?type=TIM', '📄 Τιμολόγιο & Δελτίο', 1200, 850)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;">
-                        <span>📄</span> Τιμολόγιο & Δελτίο Αποστολής
+                        <span>📄</span> <span class="translate" data-el="Τιμολόγιο & Δελτίο Αποστολής" data-en="Invoice & Delivery Note">Τιμολόγιο & Δελτίο Αποστολής</span>
                     </a>
                   <a href="javascript:void(0)" onclick="createNewWindow('returns.html', '📄 Πιστωτικό Τιμολόγιο ', 1400, 850)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
-    <span>📄</span> Πιστωτικό Τιμολόγιο
-</a>
-                  <a href="javascript:void(0)" onclick="createNewWindow('deltio.html', '🚚 Δελτίο Αποστολής', 1400, 850)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
-    <span>🚚</span> Δελτίο Αποστολής
-</a>
+                        <span>📄</span> <span class="translate" data-el="Πιστωτικό Τιμολόγιο" data-en="Credit Note">Πιστωτικό Τιμολόγιο</span>
+                    </a>
+                    
+                    <a href="javascript:void(0)" onclick="createNewWindow('deltio.html', '🚚 Δελτίο Αποστολής', 950, 700)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
+                        <span>🚚</span> <span class="translate" data-el="Δελτίο Αποστολής" data-en="Delivery Note">Δελτίο Αποστολής</span>
+                    </a>
                     <a href="javascript:void(0)" onclick="createNewWindow('eispraxi.html?type=ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ', '💰 Απόδειξη Είσπραξης', 550, 600)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
-                        <span>💰</span> Απόδειξη Είσπραξης
+                        <span>💰</span> <span class="translate" data-el="Απόδειξη Είσπραξης" data-en="Receipt">Απόδειξη Είσπραξης</span>
                     </a>
-                    <a href="javascript:void(0)" onclick="createNewWindow('pliromi.html?type=ΑΠΟΔΕΙΞΗ ΠΛΗΡΩΜΗΣ', '💸 Απόδειξη Πληρωμής', 550, 600)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; display: flex; align-items: center; gap: 10px; font-size: 14px;">
-                        <span>💸</span> Απόδειξη Πληρωμής
+                    <a href="javascript:void(0)" onclick="createNewWindow('pliromi.html?type=ΑΠΟΔΕΙΞΗ ΠΛΗΡΩΜΗΣ', '💸 Απόδειξη Πληρωμής', 550, 600)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
+                        <span>💸</span> <span class="translate" data-el="Απόδειξη Πληρωμής" data-en="Payment Voucher">Απόδειξη Πληρωμής</span>
                     </a>
-              <a href="javascript:void(0)" onclick="createNewWindow('drafts.html', '📝 Προσχέδιο Παραγγελίας', 1200, 850)" style="padding: 12px 15px; text-decoration: none; color: #002d5c; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; background: #f8fafc;">
-    <span>📝</span> Προσχέδιο Παραγγελίας
-</a>
+               <a href="javascript:void(0)" onclick="createNewWindow('prosxedio.html', '📝 Προσχέδιο Παραγγελίας', 1200, 850)" style="padding: 12px 15px; text-decoration: none; color: #002d5c; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; background: #f8fafc;">
+                        <span>📝</span> <span class="translate" data-el="Προσχέδιο Παραγγελίας" data-en="Order Draft">Προσχέδιο Παραγγελίας</span>
+                    </a>
                 </div>
             </div>
 
@@ -830,30 +813,30 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
     </header>
 
-    <main class="content-body">
+   <main class="content-body">
         <div class="stats-grid">
             <div class="invoice-card" style="border-top: 4px solid #7dd3fc;">
-                <p class="translate" data-el="ΦΠΑ ΠΡΟΣ ΑΠΟΔΟΣΗ" style="color: #64748b; font-size: 0.85rem; font-weight: 600;">ΦΠΑ ΠΡΟΣ ΑΠΟΔΟΣΗ</p>
+                <p class="translate" data-el="ΦΠΑ ΠΡΟΣ ΑΠΟΔΟΣΗ" data-en="VAT PAYABLE" style="color: #64748b; font-size: 0.85rem; font-weight: 600;">ΦΠΑ ΠΡΟΣ ΑΠΟΔΟΣΗ</p>
                 <h2 id="vatDue" style="margin-top: 10px; font-size: 1.8rem;">0,00 €</h2>
             </div>
             <div class="invoice-card" style="border-top: 4px solid #ef4444;">
-                <p class="translate" data-el="ΑΝΕΞΟΦΛΗΤΑ" style="color: #64748b; font-size: 0.85rem; font-weight: 600;">ΑΝΕΞΟΦΛΗΤΑ</p>
+                <p class="translate" data-el="ΑΝΕΞΟΦΛΗΤΑ" data-en="UNPAID" style="color: #64748b; font-size: 0.85rem; font-weight: 600;">ΑΝΕΞΟΦΛΗΤΑ</p>
                 <h2 id="unpaidAmount" style="margin-top: 10px; font-size: 1.8rem; color: #ef4444;">0,00 €</h2>
             </div>
             <div class="invoice-card" style="border-top: 4px solid #10b981;">
-                <p class="translate" data-el="ΕΣΟΔΑ ΜΗΝΑ" style="color: #64748b; font-size: 0.85rem; font-weight: 600;">ΕΣΟΔΑ ΜΗΝΑ</p>
+                <p class="translate" data-el="ΕΣΟΔΑ ΜΗΝΑ" data-en="MONTHLY REVENUE" style="color: #64748b; font-size: 0.85rem; font-weight: 600;">ΕΣΟΔΑ ΜΗΝΑ</p>
                 <h2 id="monthlyIncome" style="margin-top: 10px; font-size: 1.8rem; color: #10b981;">0,00 €</h2>
             </div>
             <div class="invoice-card" style="border-top: 4px solid #f59e0b;">
-                <p class="translate" data-el="ΕΛΛΕΙΨΕΙΣ STOCK" style="color: #64748b; font-size: 0.85rem; font-weight: 600;">ΕΛΛΕΙΨΕΙΣ STOCK</p>
+                <p class="translate" data-el="ΕΛΛΕΙΨΕΙΣ STOCK" data-en="STOCK SHORTAGES" style="color: #64748b; font-size: 0.85rem; font-weight: 600;">ΕΛΛΕΙΨΕΙΣ STOCK</p>
                 <ul id="lowStockList" style="margin-top: 10px; list-style: none; font-size: 0.85rem; color: #1e293b; padding:0;">
-                    <li style="color: #94a3b8;">Ενημέρωση...</li>
+                    <li class="translate" data-el="Ενημέρωση..." data-en="Updating..." style="color: #94a3b8;">Ενημέρωση...</li>
                 </ul>
             </div>
         </div>
 
         <div class="invoice-card" style="margin-bottom: 30px;">
-            <h3 class="translate" data-el="Ανάλυση Εσόδων" style="margin-bottom: 20px;">Ανάλυση Εσόδων</h3>
+            <h3 class="translate" data-el="Ανάλυση Εσόδων" data-en="Revenue Analysis" style="margin-bottom: 20px;">Ανάλυση Εσόδων</h3>
             <div style="height: 350px;"><canvas id="mainChart"></canvas></div>
         </div>
 
@@ -861,10 +844,10 @@ document.addEventListener('DOMContentLoaded', () => {
             <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
                 <thead>
                     <tr style="text-align: left; color: #64748b; border-bottom: 1px solid #f1f5f9;">
-                        <th style="padding: 12px 0;">Πελάτης</th>
-                        <th>Ημερομηνία</th>
-                        <th>Ποσό</th>
-                        <th>Κατάσταση</th>
+                        <th class="translate" data-el="Πελάτης" data-en="Customer" style="padding: 12px 0;">Πελάτης</th>
+                        <th class="translate" data-el="Ημερομηνία" data-en="Date">Ημερομηνία</th>
+                        <th class="translate" data-el="Ποσό" data-en="Amount">Ποσό</th>
+                        <th class="translate" data-el="Κατάσταση" data-en="Status">Κατάσταση</th>
                     </tr>
                 </thead>
                 <tbody id="recentInvoicesTable">
@@ -872,15 +855,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td style="padding: 15px 0; font-weight: 600;">Acme Corp</td>
                         <td>10/02/2026</td>
                         <td style="font-weight: 600;">450,00 €</td>
-                        <td><span style="background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;">Πληρώθηκε</span></td>
+                        <td><span class="translate" data-el="Πληρώθηκε" data-en="Paid" style="background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;">Πληρώθηκε</span></td>
                     </tr>
                 </tbody>
             </table>
         </div>
     </main>
 </div>
-
- 
   
    
  <script>
@@ -1550,6 +1531,63 @@ document.addEventListener('click', function() {
     document.addEventListener("click", function () {
         setTimeout(scanWindows, 100);
     }, true);
+})();
+</script>
+  <script>
+(function() {
+    const TRITON_LANG_KEY = 'triton_lang';
+
+    function setTritonLanguage(lang) {
+        const targetLang = (String(lang || '').toLowerCase() === 'en') ? 'en' : 'el';
+        try {
+            localStorage.setItem(TRITON_LANG_KEY, targetLang);
+        } catch (err) {}
+
+        document.documentElement.setAttribute('lang', targetLang);
+
+        // Μετάφραση όλων των στοιχείων με .translate
+        document.querySelectorAll('.translate').forEach((el) => {
+            const val = targetLang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-el');
+            if (val !== null && val !== '') {
+                el.textContent = val;
+            }
+        });
+
+        // Ενημέρωση ενεργού κουμπιού ΕΛ / EN
+        document.querySelectorAll('.lang-btn').forEach((btn) => {
+            const txt = (btn.textContent || '').trim().toUpperCase();
+            const active = (targetLang === 'el' && txt === 'ΕΛ') || (targetLang === 'en' && txt === 'EN');
+            btn.classList.toggle('active', active);
+        });
+    }
+
+    // Ενιαίος listener σε όλο το document (capture phase για να μην μπλοκάρεται)
+    document.addEventListener('click', function(event) {
+        const btn = event.target.closest('.lang-btn');
+        if (!btn) return;
+
+        event.preventDefault();
+        const txt = (btn.textContent || '').trim().toUpperCase();
+        const nextLang = txt === 'EN' ? 'en' : 'el';
+        setTritonLanguage(nextLang);
+    }, true);
+
+    // Εφαρμογή αποθηκευμένης γλώσσας μόλις φορτώσει το DOM
+    function initLang() {
+        let saved = 'el';
+        try {
+            saved = localStorage.getItem(TRITON_LANG_KEY) || 'el';
+        } catch (err) {}
+        setTritonLanguage(saved);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initLang);
+    } else {
+        initLang();
+    }
+
+    window.setTritonLanguage = setTritonLanguage;
 })();
 </script>
 </body>

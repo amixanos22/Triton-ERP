@@ -1477,7 +1477,51 @@ document.addEventListener('click', function() {
     if (dropdown) dropdown.style.display = 'none';
 });
   if (typeof initMainChart === "function") initMainChart();
+    (function () {
+    function resizeAllHubWindows() {
+        var nodes = document.querySelectorAll("div, section, dialog, aside");
+        nodes.forEach(function (el) {
+            var style = window.getComputedStyle(el);
+            var isFloating = (style.position === "fixed" || style.position === "absolute");
+            if (!isFloating) return;
+
+            // Αγνοεί το αριστερό μενού / sidebar και το πάνω bar
+            var rect = el.getBoundingClientRect();
+            if (rect.width < 320 || rect.height < 220) return;
+            if (rect.width >= window.innerWidth * 0.97 && rect.height >= window.innerHeight * 0.97) return;
+
+            // Ελέγχει αν περιέχει κουμπί κλεισίματος (×) ή iframe / παράθυρο εφαρμογής
+            var hasWindowControls = !!el.querySelector("iframe, button");
+            if (!hasWindowControls) return;
+
+            el.style.setProperty("width", "92vw", "important");
+            el.style.setProperty("max-width", "1650px", "important");
+            el.style.setProperty("height", "86vh", "important");
+            el.style.setProperty("max-height", "90vh", "important");
+            el.style.setProperty("left", "50%", "important");
+            el.style.setProperty("top", "50%", "important");
+            el.style.setProperty("transform", "translate(-50%, -50%)", "important");
+        });
+    }
+
+    var observer = new MutationObserver(function () {
+        setTimeout(resizeAllHubWindows, 50);
+    });
+
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["style", "class"]
+    });
+
+    window.addEventListener("resize", resizeAllHubWindows);
+    document.addEventListener("click", function () {
+        setTimeout(resizeAllHubWindows, 80);
+    }, true);
+})();
 </script>
+     
 </body>
 </html>
  

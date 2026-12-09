@@ -2,320 +2,1321 @@
 <html lang="el">
 <head>
     <meta charset="UTF-8">
-    <title>Triton ERP - Πελατολόγιο</title>
-    <style>
-        #navbar-iframe { display: none !important; }
-        body { top: 0 !important; background: #e2e8f0; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; color: #1e293b; }
-        :root { --triton-blue: #0ea5e9; --triton-dark: #0f172a; --triton-bg: #f8fafc; --triton-border: #cbd5e1; }
-        .container { max-width: 1100px; margin: 50px auto; background: white; padding: 40px; border-radius: 12px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); }
-        .header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; }
-        .search-box { padding: 12px 18px; width: 320px; border: 1px solid var(--triton-border); border-radius: 10px; outline: none; background: #f1f5f9; }
-        .btn-add { background: var(--triton-dark); color: white; border: none; padding: 12px 25px; border-radius: 10px; cursor: pointer; font-weight: 800; text-transform: uppercase; }
-        .btn-settings { background: #64748b; color: white; border: none; padding: 12px 15px; border-radius: 10px; cursor: pointer; font-size: 18px; transition: 0.2s; }
-        .customers-table { width: 100%; border-collapse: collapse; }
-        .customers-table th { background: #f1f5f9; color: #64748b; padding: 15px; text-align: left; font-size: 11px; text-transform: uppercase; border-bottom: 2px solid var(--triton-border); }
-        .customers-table td { padding: 18px 15px; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
-        .modal { display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); }
-        .modal-content { background: white; width: 950px; margin: 30px auto; padding: 35px; border-radius: 15px; max-height: 90vh; overflow-y: auto; position: relative; }
-        .section-title { font-size: 11px; color: var(--triton-blue); border-bottom: 1px solid #e0f2fe; padding-bottom: 6px; margin: 25px 0 15px 0; font-weight: 900; text-transform: uppercase; }
-        label { display: block; font-size: 11px; font-weight: 800; color: #64748b; margin-bottom: 4px; text-transform: uppercase; }
-        input, select { width: 100%; padding: 10px; border: 1px solid var(--triton-border); border-radius: 8px; font-weight: 600; box-sizing: border-box; font-size: 13px; }
-        .branch-card { background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 15px; }
-    </style>
+    <title>Triton ERP - Original Layout Restored</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+        --triton-blue: #0056b3;
+        --triton-dark: #002d57;
+        --triton-bg: #f1f5f9;
+        --success: #10b981;
+        --danger: #ef4444;
+        --kom-purple: #6d28d9;
+    }
+
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        margin: 0;
+        background: var(--triton-bg);
+        color: #334155;
+    }
+
+    /* Header */
+    .header {
+        background: var(--triton-dark);
+        color: white;
+        padding: 15px 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+        border-bottom: 4px solid var(--triton-blue);
+    }
+
+    .container {
+        padding: 20px;
+        max-width: 1800px;
+        margin: auto;
+    }
+
+    .card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        padding: 25px;
+    }
+
+    /* Modals */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 2000;
+        left: 0;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.7);
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(5px);
+    }
+
+    #custModal {
+        z-index: 2100;
+    }
+
+    .modal-content {
+        background: white;
+        border-radius: 15px;
+        width: 92vw;
+        max-width: 1320px;
+        max-height: 92vh;
+        margin: 0 auto !important;
+        left: auto !important;
+        right: auto !important;
+        transform: none !important;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .modal-header {
+        padding: 15px 30px;
+        border-bottom: 2px solid #eee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-body {
+        padding: 20px 30px;
+        overflow-y: auto;
+        flex-grow: 1;
+    }
+
+    /* ΠΕΡΙΟΧΗ SCROLL ΓΙΑ ΤΗΝ ΚΑΡΤΕΛΑ (Οθόνη) */
+    .ledger-table-container {
+        max-height: 65vh;
+        overflow-y: auto;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        display: block;
+    }
+
+    /* Σταθερή Επικεφαλίδα (Sticky Header) */
+    #ledgerTable thead th {
+        position: sticky;
+        top: 0;
+        background: #f8fafc;
+        z-index: 10;
+        box-shadow: 0 1px 0 #eee;
+    }
+
+    /* Customer Info Strip */
+    .cust-strip {
+        background: #f8fafc;
+        padding: 20px;
+        border-radius: 10px;
+        border-left: 5px solid var(--triton-blue);
+        display: flex;
+        gap: 60px;
+        margin-bottom: 20px;
+    }
+
+    .strip-item label {
+        display: block;
+        color: #94a3b8;
+        font-size: 11px;
+        font-weight: bold;
+        text-transform: uppercase;
+        margin-bottom: 5px;
+    }
+
+    .strip-item span {
+        color: var(--triton-dark);
+        font-weight: 600;
+        font-size: 16px;
+    }
+
+    /* Excel Dropzone */
+    .excel-drop-zone {
+        border: 2px dashed var(--success);
+        background: #f0fdf4;
+        padding: 15px;
+        border-radius: 10px;
+        text-align: center;
+        margin-bottom: 20px;
+        cursor: pointer;
+        color: var(--success);
+        font-weight: bold;
+    }
+
+    /* Sections inside Edit Modal */
+    .section-box {
+        background: #f8fafc;
+        padding: 20px;
+        border-radius: 8px;
+        border-left: 6px solid var(--triton-blue);
+        margin-bottom: 20px;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+    }
+
+    label {
+        font-weight: bold;
+        color: #64748b;
+        font-size: 11px;
+    }
+
+    input, select, textarea {
+        padding: 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Buttons */
+    .btn {
+        padding: 10px 18px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+    }
+
+    .btn-excel { background: #166534; color: white; }
+    .btn-pdf { background: #991b1b; color: white; }
+    .btn-triton { background: var(--triton-blue); color: white; }
+    .btn-kom { background: var(--kom-purple); color: white; padding: 10px 20px; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-success { background: var(--success); color: white; }
+
+    /* Table */
+    table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 5px;
+    }
+
+    th {
+        text-align: left;
+        padding: 12px;
+        color: #64748b;
+        font-size: 12px;
+    }
+
+    td {
+        padding: 12px;
+        background: white;
+        border-bottom: 1px solid #eee;
+    }
+
+    .row-invoice { border-left: 6px solid var(--triton-blue) !important; }
+    .row-payment { border-left: 6px solid var(--success) !important; }
+
+    .old-row { display: none; }
+
+    @media print {
+        body {
+            height: auto !important;
+            overflow: visible !important;
+        }
+        body * { visibility: hidden; }
+        #ledgerModal, #ledgerModal * { visibility: visible; }
+
+        #ledgerModal {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            display: block !important;
+            height: auto !important;
+            overflow: visible !important;
+            background: white !important;
+        }
+
+        .modal-content {
+            border: none !important;
+            box-shadow: none !important;
+            max-height: none !important;
+            height: auto !important;
+            overflow: visible !important;
+            display: block !important;
+            width: 100% !important;
+            max-width: none !important;
+        }
+
+        .ledger-table-container {
+            max-height: none !important;
+            overflow: visible !important;
+            height: auto !important;
+            display: block !important;
+        }
+
+        table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            page-break-after: auto;
+        }
+
+        thead { display: table-header-group !important; }
+
+        tr {
+            page-break-inside: avoid !important;
+            page-break-after: auto;
+        }
+
+        td, th {
+            border: 1px solid #eee !important;
+            font-size: 11px !important;
+            padding: 8px !important;
+        }
+
+        .btn, .excel-drop-zone, .header, input, select, label, .no-print, datalist {
+            display: none !important;
+        }
+
+        .modal-body {
+            padding: 0 !important;
+            margin: 0 !important;
+            overflow: visible !important;
+        }
+    }
+</style>
 </head>
 <body>
 
-<div class="container">
-    <div class="header-actions">
-        <div>
-            <h1 style="margin:0; font-size: 32px; color: var(--triton-dark); letter-spacing: -1px;">Triton ERP</h1>
-            <p style="margin:5px 0 0; color: #64748b; font-weight: 500;">Διαχείριση Πελατών & Πιστωτικών Ορίων</p>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:10px; align-items: flex-end;">
-            <div style="display:flex; gap:10px;">
-                <input type="text" id="custSearch" class="search-box" placeholder="Αναζήτηση..." onkeyup="filter()">
-                <button class="btn-add" onclick="openModal()">+ Νέος Πελάτης</button>
-            </div>
-            <div style="display:flex; align-items:center; gap:10px;">
-                <input type="checkbox" id="limitFilter" onchange="filter()" style="width:18px; height:18px; cursor:pointer;">
-                <label for="limitFilter" style="margin:0; cursor:pointer; font-size:12px; color:var(--triton-dark);">🛡️ Μόνο με Πιστωτικό Όριο</label>
-            </div>
+<div class="header">
+    <div style="display:flex; align-items:center; gap:25px;">
+        <h1 style="margin:0;">TRITON <span style="font-weight:100; color:#ccc;">ERP</span></h1>
+        <div style="background: rgba(255,255,255,0.1); padding: 8px 20px; border-radius: 30px;">
+            <small>ΣΥΝΟΛΟ:</small> <span id="grandTotal" style="font-weight:900;">0,00 €</span>
         </div>
     </div>
-
-    <table class="customers-table">
-        <thead>
-            <tr>
-                <th style="width:35%">Επωνυμία</th>
-                <th>ΑΦΜ</th>
-                <th>Επάγγελμα</th>
-                <th style="text-align:right">Ενέργειες</th>
-            </tr>
-        </thead>
-        <tbody id="custBody"></tbody>
-    </table>
+    <div style="display:flex; gap:10px;">
+        <input type="text" id="custSearch" onkeyup="window.filter()" placeholder="🔍 Αναζήτηση..." style="width:300px; border:none; padding:10px; border-radius:8px;">
+        <button type="button" class="btn btn-success" onclick="window.openAddCustomerModal()">+ ΝΕΟΣ ΠΕΛΑΤΗΣ</button>
+    </div>
 </div>
 
-<div id="custModal" class="modal">
-    <div class="modal-content">
-        <h2 id="modalTitle">Στοιχεία Συνεργάτη</h2>
-        
-        <div class="section-title">Βασικά Στοιχεία (ΑΑΔΕ)</div>
-        <div style="display: grid; grid-template-columns: 1.2fr 1.2fr 2.5fr 1fr; gap: 15px;">
+<div class="container">
+    <div class="card">
+        <table id="mainTable">
+            <thead>
+                <tr>
+                    <th>ΕΠΩΝΥΜΙΑ</th>
+                    <th>ΑΦΜ</th>
+                    <th>ΠΟΛΗ</th>
+                    <th>ΥΠΟΛΟΙΠΟ</th>
+                    <th style="text-align:right;">ΕΝΕΡΓΕΙΕΣ</th>
+                </tr>
+            </thead>
+            <tbody id="custBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="custModal" class="modal" style="z-index: 2100;">
+    <div class="modal-content" style="max-width: 1200px;">
+        <div class="modal-header">
+            <h2 id="modalTitle" style="margin:0; color:var(--triton-dark);">👤 Στοιχεία & Τιμοκατάλογος</h2>
+            <button type="button" class="btn btn-danger" onclick="window.closeModal()">[ X ] ΚΛΕΙΣΙΜΟ</button>
+        </div>
+       <div class="modal-body">
+    <div class="section-box">
+        <div class="form-grid">
+            <div><label>Όνομα</label><input type="text" id="mName"></div>
             <div>
                 <label>ΑΦΜ</label>
-                <div style="display:flex; gap:5px;">
-                    <input type="text" id="mAfm" maxlength="9">
-                    <button onclick="searchAade(this)" style="background:var(--triton-blue); color:white; border:none; border-radius:8px; padding:0 12px; cursor:pointer;">🔍</button>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <input type="text" id="mAfm" maxlength="9" placeholder="9 ψηφία">
+                    <button type="button" id="btnLookupAfm" class="btn btn-triton" style="padding:10px 12px; white-space:nowrap;" onclick="window.lookupAfmTaxis()">🔍 TAXIS</button>
                 </div>
             </div>
-            <div><label>Πιστωτικό Όριο (€)</label><input type="number" id="mCreditLimit" placeholder="0.00"></div>
-            <div><label>Επωνυμία</label><input type="text" id="mName"></div>
             <div><label>ΔΟΥ</label><input type="text" id="mDoy"></div>
+            <div><label>Περιοχή</label><input type="text" id="mCity"></div>
+            <div><label>Τηλέφωνο</label><input type="text" id="mPhone"></div>
+            <div><label>Επάγγελμα</label><input type="text" id="mProfession"></div>
+            <div><label>Email</label><input type="email" id="mEmail"></div>
         </div>
+    </div>
 
-        <div style="display: grid; grid-template-columns: 2fr 2fr 1fr 1fr; gap: 15px; margin-top: 15px;">
-            <div><label>Επάγγελμα</label><input type="text" id="mJob"></div>
-            <div><label>Διεύθυνση</label><input type="text" id="mAddr"></div>
-            <div><label>Πόλη</label><input type="text" id="mCity"></div>
-            <div><label>Τ.Κ.</label><input type="text" id="mTk"></div>
-        </div>
+            <div class="section-box" style="border-left-color: var(--kom-purple);">
+                <strong style="display:block; margin-bottom:10px; color:var(--kom-purple);">🏷️ ΤΙΜΟΚΑΤΑΛΟΓΟΣ ΠΕΛΑΤΗ (ΜΕ ΕΚΠΤΩΣΗ)</strong>
+                <div style="display:grid; grid-template-columns: 110px 2fr 1fr 1fr auto; gap:10px; margin-bottom:15px; align-items:end;">
+                    <div>
+                        <label>Κωδικός</label>
+                        <input type="text" id="newProdCode" placeholder="Αυτόματος">
+                    </div>
+                    <div>
+                        <label>Προϊόν</label>
+                        <input type="text" id="newProdName" list="savedProductsCatalog" oninput="window.onSelectExistingProduct(this.value)">
+                        <datalist id="savedProductsCatalog"></datalist>
+                    </div>
+                    <div>
+                        <label>Τιμή (€)</label>
+                        <input type="number" step="0.01" id="newProdPrice">
+                    </div>
+                    <div>
+                        <label>Έκπτωση (%)</label>
+                        <input type="number" step="0.01" id="newProdDisc" value="0">
+                    </div>
+                    <button type="button" class="btn btn-triton" style="background:#002d5c; color:#ffffff; border:1px solid #00b4d8;" onclick="window.addPriceItem()">ΠΡΟΣΘΗΚΗ</button>
+                </div>
 
-        <div class="section-title">📦 Εμπορική Συμφωνία</div>
-        <div style="background: #f8fafc; padding: 15px; border-radius: 10px; border: 1px solid #e2e8f0;">
-            <label>Προεπιλεγμένος Τρόπος Πληρωμής</label>
-            <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
-                <select id="payMethodSelect" onchange="checkOtherCredit()" style="flex: 1; font-weight: bold; border: 1px solid #cbd5e1; background: #fff; padding: 10px; border-radius: 8px;">
-                    <option value="1">ΜΕΤΡΗΤΑ</option>
-                    <optgroup label="ΕΠΙ ΠΙΣΤΩΣΗ">
-                        <option value="2_3">ΠΙΣΤΩΣΗ 3 ΗΜΕΡΩΝ</option>
-                        <option value="2_15">ΠΙΣΤΩΣΗ 15 ΗΜΕΡΩΝ</option>
-                        <option value="2_30">ΠΙΣΤΩΣΗ 30 ΗΜΕΡΩΝ</option>
-                        <option value="2_other">ΠΙΣΤΩΣΗ (ΛΟΙΠΟΙ)</option>
-                    </optgroup>
-                    <option value="3">WEB BANKING</option>
-                    <option value="4">ΚΑΡΤΑ (POS / E-POS)</option>
-                    <option value="5">ΕΜΒΑΣΜΑ ΛΟΓ/ΣΜΟ ΗΜΕΔΑΠΗΣ</option>
-                </select>
-                <input type="text" id="otherDays" placeholder="Περιγραφή πίστωσης..." style="display: none; flex: 1; border: 2px solid var(--triton-blue); padding: 9px; border-radius: 8px; font-weight: bold; background: white;">
+                <table style="width:100%; font-size:13px;">
+                    <thead style="background:#002d5c; color:#ffffff;">
+                        <tr>
+                            <th>ΚΩΔΙΚΟΣ</th>
+                            <th>ΠΡΟΪΟΝ</th>
+                            <th>ΑΡΧΙΚΗ</th>
+                            <th>ΕΚΠΤΩΣΗ</th>
+                            <th>ΤΕΛΙΚΗ</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="priceBody"></tbody>
+                </table>
             </div>
-        </div>
 
-        <div class="section-title" style="display: flex; justify-content: space-between; align-items: center;">
-            <span>💳 Τραπεζικοί Λογαριασμοί</span>
-            <button onclick="addBankRow()" style="background: var(--triton-dark); color:white; border:none; border-radius:4px; padding:4px 12px; cursor:pointer; font-size:11px;">+ ΠΡΟΣΘΗΚΗ ΤΡΑΠΕΖΑΣ</button>
-        </div>
-        <div id="bankAccountsContainer"></div>
-        
-        <div class="section-title" style="display: flex; justify-content: space-between; align-items: center;">
-            <span>🏢 Υποκαταστήματα</span>
-            <button onclick="addBranch()" style="background: var(--triton-dark); color:white; border:none; border-radius:4px; padding:4px 12px; cursor:pointer; font-size:11px;">+ ΠΡΟΣΘΗΚΗ ΥΠΟΚΑΤΑΣΤΗΜΑΤΟΣ</button>
-        </div>
-        <div id="branchesWrapper"></div>
-
-        <div style="margin-top:30px; display:flex; justify-content:flex-end; gap:12px;">
-            <button onclick="closeModal()" style="padding:12px 20px; border:none; background:#f1f5f9; cursor:pointer; border-radius:10px; font-weight:bold;">ΑΚΥΡΩΣΗ</button>
-            <button onclick="saveCustomer()" style="padding:12px 40px; background:var(--triton-blue); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:bold;">ΑΠΟΘΗΚΕΥΣΗ</button>
+            <button type="button" class="btn btn-success" onclick="window.saveCustomer()" style="width:100%; padding:15px;">💾 ΑΠΟΘΗΚΕΥΣΗ</button>
         </div>
     </div>
 </div>
+<div id="ledgerModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div style="display:flex; align-items:center; gap:20px;">
+                <h2 id="ledgerTitle" style="margin:0; color:var(--triton-dark);">METRO AEBE</h2>
+                <div style="background:#e0f2fe; padding:8px 20px; border-radius:8px;">
+                    <span id="ledgerTotalDisplay" style="font-size:24px; font-weight:900; color:var(--triton-blue);">0,00 €</span>
+                </div>
+            </div>
+          
+          
+        <div style="display:flex; gap:10px;">
+  <button class="btn" style="background:#002d5c; color:#ffffff; border:1px solid #00b4d8;" onclick="window.editCurrentLedgerCustomer()">✏️ ΣΤΟΙΧΕΙΑ ΠΕΛΑΤΗ</button>
+  <button class="btn btn-excel" onclick="window.importFromExcel()">
+    <img src="https://cdn-icons-png.flaticon.com/512/732/732220.png" width="15"> EXCEL
+  </button>
+  <button class="btn" style="background:#cbd5e1;" onclick="window.clearLedger()">🗑️ ΔΙΑΓΡΑΦΗ ΟΛΩΝ</button>
+  <button class="btn btn-danger" onclick="window.closeModal()">[ X ] ΚΛΕΙΣΙΜΟ</button>
+</div>
+          
+        </div>
+      
+      
+         
+     <div class="modal-body">
+    <div class="cust-strip" id="ledgerStrip"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+   <div style="display: flex; gap: 10px; margin-bottom: 20px; align-items: stretch; width: 100%;" class="no-print">
+    
+    <div class="excel-drop-zone" 
+     style="flex: 0 0 250px; margin-bottom:0; padding: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer;" 
+     onclick="window.importFromExcel()">
+     🚢 EXCEL (UPLOAD)
+</div>
+
+    <div style="flex: 1; display: flex; gap: 8px; background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid #cbd5e1; align-items: flex-end;">
+        <div style="flex: 1;">
+            <label style="display: block; font-size: 10px; color: #64748b; font-weight: bold;">ΑΠΟ:</label>
+            <input type="date" id="filterFrom" style="width: 100%; padding: 5px; border: 1px solid #ccc; border-radius: 4px; height: 32px;">
+        </div>
+        <div style="flex: 1;">
+            <label style="display: block; font-size: 10px; color: #64748b; font-weight: bold;">ΕΩΣ:</label>
+            <input type="date" id="filterTo" style="width: 100%; padding: 5px; border: 1px solid #ccc; border-radius: 4px; height: 32px;">
+        </div>
+        
+        <button class="btn btn-triton" onclick="window.applyDateFilter()" style="padding: 0 15px; height: 32px; white-space: nowrap; flex-shrink: 0;">🔍 ΦΙΛΤΡΟ</button>
+        <button class="btn" onclick="window.printLedger()" style="background: #b91c1c; color: white; padding: 0 15px; height: 32px; font-weight: bold; border-radius: 5px; flex-shrink: 0; display: flex; align-items: center; gap: 5px;">
+           🖨️ PDF
+        </button>
+        <button class="btn" onclick="window.clearDateFilter()" style="background: #cbd5e1; padding: 0 12px; height: 32px; flex-shrink: 0;">✖</button>
+    </div>
+</div>
+
+            <div style="display:grid; grid-template-columns: 1.5fr 1.2fr 1.2fr 2.5fr 1.5fr auto auto; gap:10px; background:#f1f5f9; padding:15px; border-radius:10px; margin-bottom:20px; align-items:end;">
+                <div><label>Ημ/νία</label><input type="date" id="tDate"></div>
+                <div><label>Υποκατάστημα</label><select id="tBranch"><option>ΚΕΝΤΡΙΚΟ</option><option>ΑΘΗΝΑ</option></select></div>
+                <div><label>Τύπος</label><select id="tType"><option value="ΤΙΜΟΛΟΓΙΟ">ΤΙΜΟΛΟΓΙΟ</option><option value="ΠΛΗΡΩΜΗ">ΠΛΗΡΩΜΗ</option></select></div>
+               <div>
+    <label>Περιγραφή</label>
+    <input type="text" id="tDesc" list="productsList" placeholder="Περιγραφή" oninput="window.autoFillPrice(this.value)">
+    <datalist id="productsList"></datalist>
+</div>
+                <div><label>Ποσό (€)</label><input type="number" id="tAmount" placeholder="0.00"></div>
+                <button class="btn btn-kom" onclick="window.calcKOM()">⚖️ KOM</button>
+                <button class="btn btn-triton" onclick="window.addT()">+ ADD</button>
+            </div>
+
+           <div class="ledger-table-container">
+    
+   <table id="ledgerTable" style="width:100%; border-collapse: collapse;">
+    <thead>
+        <tr style="background-color: var(--triton-blue); color: white; font-size: 13px;">
+            <th class="no-print"><input type="checkbox" id="selectAllLedger"></th>
+            <th style="padding:10px; text-align:left;">ΗΜ/ΝΙΑ</th>
+            <th style="text-align:left;">ΣΕΙΡΑ</th>
+            <th style="text-align:left;">ΑΡΙΘΜΟΣ</th>
+            <th style="text-align:left;">ΥΠΟΚ/ΜΑ</th>
+            <th style="text-align:left; width:200px;">ΠΕΡΙΓΡΑΦΗ / ΑΙΤΙΟΛΟΓΙΑ</th>
+            <th style="text-align:right;">ΧΡΕΩΣΗ</th>
+            <th style="text-align:right;">ΠΙΣΤΩΣΗ</th>
+            <th style="text-align:right; font-size:10px;">ΣΥΝ. ΧΡΕΩΣΗ</th>
+            <th style="text-align:right; font-size:10px;">ΣΥΝ. ΠΙΣΤΩΣΗ</th>
+            <th style="text-align:right; padding-right:10px;">ΥΠΟΛΟΙΠΟ</th>
+            <th class="no-print"></th>
+        </tr>
+    </thead>
+    <tbody id="ledgerBody">
+        </tbody>
+</table>
+
+</div> ```
+
+ 
+        </div>
+    </div>
+</div>
+  
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 <script>
-const SUPABASE_URL = 'https://pizzmcznytsfqlxnttbv.supabase.co'; 
+const SUPABASE_URL = 'https://pizzmcznytsfqlxnttbv.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI';
-const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const TABLE_CUSTOMERS = 'customers'; 
+const _supabase = (window.supabase && typeof window.supabase.createClient === 'function')
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
 
-let currentEditId = null; 
+if (!_supabase) {
+    console.error("❌ Το Supabase client δεν αρχικοποιήθηκε.");
+}
 
-function checkOtherCredit() {
-    const sel = document.getElementById('payMethodSelect').value;
-    const input = document.getElementById('otherDays');
-    if (sel === '2_other') {
-        input.style.display = 'block';
-        input.focus();
-    } else {
-        input.style.display = 'none';
-        input.value = '';
+// --- ΚΕΝΤΡΙΚΕΣ ΜΕΤΑΒΛΗΤΕΣ ---
+window.currentLedgerId = null;
+window.ledgerData = [];
+window.ledgerCurrentPage = 1;
+const ledgerRowsPerPage = 20;
+ 
+// 1. ΕΜΦΑΝΙΣΗ ΛΙΣΤΑΣ ΠΕΛΑΤΩΝ + ΓΕΜΙΣΜΑ CACHE ΓΙΑ ΟΛΟΥΣ ΤΟΥΣ ΠΕΛΑΤΕΣ
+async function render() {
+    try {
+        const { data: customers, error: cErr } = await _supabase.from('customers').select('*').order('name');
+        const { data: transactions, error: tErr } = await _supabase.from('transactions').select('customer_id, amount');
+        
+        if (cErr || tErr) throw (cErr || tErr);
+
+        window.allCustomersCache = Array.isArray(customers) ? customers : [];
+
+        const body = document.getElementById('custBody');
+        if (!body) return;
+        body.innerHTML = '';
+        let gSum = 0;
+
+        const totalsMap = (transactions || []).reduce((acc, tr) => {
+            acc[tr.customer_id] = (acc[tr.customer_id] || 0) + (parseFloat(tr.amount) || 0);
+            return acc;
+        }, {});
+
+        window.allCustomersCache.forEach(c => {
+            const sum = totalsMap[c.id] || 0;
+            gSum += sum;
+            
+            body.innerHTML += `
+                <tr>
+                    <td><b>${c.name}</b></td>
+                    <td>${c.afm || '-'}</td>
+                    <td>${c.city || '-'}</td>
+                    <td style="font-weight:900; color:var(--triton-blue)">${sum.toLocaleString('el-GR', {minimumFractionDigits:2})} €</td>
+                    <td align="right">
+                        <button class="btn btn-triton" onclick="window.openLedger('${c.id}')">📋 ΚΑΡΤΕΛΑ</button>
+                        <button class="btn btn-edit" style="background:#64748b; color:white;" onclick="window.editCustomer('${c.id}')">📝 ΜΟΛΥΒΙ</button>
+                        <button class="btn btn-danger" onclick="window.deleteCust('${c.id}')">🗑️</button>
+                    </td>
+                </tr>`;
+        });
+
+        const totalEl = document.getElementById('grandTotal');
+        if (totalEl) totalEl.innerText = gSum.toLocaleString('el-GR', {minimumFractionDigits:2}) + " €";
+    } catch (err) {
+        console.error("Render Error:", err);
     }
 }
+// 2. ΑΝΟΙΓΜΑ ΚΑΡΤΕΛΑΣ
+window.openLedger = async (id) => {
+    console.log("1. Ξεκινάω το openLedger για το ID:", id);
+    
+    // ΚΡΙΣΙΜΟ: Μηδενίζουμε τη σελίδα στην 1 (Ιανουάριος) κάθε φορά που ανοίγουμε πελάτη
+    window.currentLedgerId = id;
+    window.ledgerCurrentPage = 1; 
 
-function openModal() {
-    currentEditId = null;
-    document.querySelectorAll('#custModal input').forEach(i => i.value = '');
-    document.getElementById('payMethodSelect').value = '1';
-    checkOtherCredit();
-    document.getElementById('branchesWrapper').innerHTML = '';
-    document.getElementById('bankAccountsContainer').innerHTML = '';
-    document.getElementById('modalTitle').innerText = "Νέος Συνεργάτης";
-    document.getElementById('custModal').style.display = 'block';
-}
+    // Φέρνουμε τα στοιχεία του πελάτη
+    const { data: c, error } = await _supabase.from('customers').select('*').eq('id', id).single();
+    
+    if (error || !c) {
+        console.error("Σφάλμα στην εύρεση πελάτη:", error);
+        return;
+    }
 
-function closeModal() { document.getElementById('custModal').style.display = 'none'; }
+    console.log("3. Ο πελάτης βρέθηκε:", c.name);
 
-function getBankColor(name) {
-    const colors = { 'ΠΕΙΡΑΙΩΣ': '#ffcc00', 'ΕΘΝΙΚΗ': '#005aab', 'ALPHA': '#003399', 'EUROBANK': '#ed1c24', 'CREDIABANK': '#006837', 'REVOLUT': '#000000' };
-    return colors[name] || '#cbd5e1';
-}
+    // Εμφάνιση Modal
+    const modal = document.getElementById('ledgerModal');
+    if (modal) {
+        modal.style.display = 'flex';
+    }
 
-function addBankRow(data = {}) {
-    const container = document.getElementById('bankAccountsContainer');
-    const div = document.createElement('div');
-    div.style = `display: grid; grid-template-columns: 1fr 2fr 40px; gap: 10px; margin-bottom: 10px; align-items: center; background: #f8fafc; padding: 12px; border-radius: 8px; border-left: 5px solid ${getBankColor(data.bank)}`;
-    div.innerHTML = `
-        <select class="bank-select" onchange="this.parentElement.style.borderLeftColor = getBankColor(this.value)">
-            <option value="">Τράπεζα...</option>
-            <option value="ΠΕΙΡΑΙΩΣ" ${data.bank === 'ΠΕΙΡΑΙΩΣ' ? 'selected' : ''}>ΠΕΙΡΑΙΩΣ</option>
-            <option value="ΕΘΝΙΚΗ" ${data.bank === 'ΕΘΝΙΚΗ' ? 'selected' : ''}>ΕΘΝΙΚΗ</option>
-            <option value="ALPHA" ${data.bank === 'ALPHA' ? 'selected' : ''}>ALPHA</option>
-            <option value="EUROBANK" ${data.bank === 'EUROBANK' ? 'selected' : ''}>EUROBANK</option>
-            <option value="CREDIABANK" ${data.bank === 'CREDIABANK' ? 'selected' : ''}>CREDIABANK</option>
-            <option value="REVOLUT" ${data.bank === 'REVOLUT' ? 'selected' : ''}>REVOLUT</option>
-        </select>
-        <input type="text" class="bank-iban" placeholder="IBAN" value="${data.iban || ''}" style="font-family:monospace">
-        <button onclick="this.parentElement.remove()" style="border:none; background:none; cursor:pointer;">🗑️</button>
-    `;
-    container.appendChild(div);
-}
+    document.getElementById('ledgerTitle').innerText = c.name;
+    
+    const strip = document.getElementById('ledgerStrip');
+    if (strip) {
+        strip.innerHTML = `
+            <div class="strip-item"><label>ΑΦΜ</label><span>${c.afm || '---'}</span></div>
+            <div class="strip-item"><label>ΔΟΥ</label><span>${c.doy || '---'}</span></div>
+            <div class="strip-item"><label>ΠΕΡΙΟΧΗ</label><span>${c.city || '---'}</span></div>
+            <div class="strip-item"><label>ΤΗΛΕΦΩΝΟ</label><span>${c.phone || '---'}</span></div>
+        `;
+    }
 
-function addBranch(data = {}) {
-    const wrapper = document.getElementById('branchesWrapper');
-    const div = document.createElement('div');
-    div.className = 'branch-card';
-    div.innerHTML = `
-        <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:10px;">
-            <input type="text" class="b-addr" placeholder="Διεύθυνση" value="${data.addr || ''}">
-            <input type="text" class="b-city" placeholder="Πόλη" value="${data.city || ''}">
-            <button onclick="this.closest('.branch-card').remove()" style="background:#ef4444; color:white; border:none; border-radius:8px; cursor:pointer;">Διαγραφή</button>
-        </div>
-    `;
-    wrapper.appendChild(div);
-}
+    // Φόρτωση Τιμοκαταλόγου (αν υπάρχει)
+    window.currentCustomerPrices = Array.isArray(c.pricelist) ? c.pricelist : [];
+    const dl = document.getElementById('productsList');
+    if (dl) {
+        dl.innerHTML = window.currentCustomerPrices.map(p => `<option value="${p.name}">`).join('');
+    }
 
-async function render() {
-    const { data: customers } = await _supabase.from(TABLE_CUSTOMERS).select('*').order('name');
-    const body = document.getElementById('custBody');
-    body.innerHTML = '';
-    customers.forEach(c => {
-        // Οπτική ένδειξη τρόπου πληρωμής στη λίστα
-        const payLabel = c.payment_method === '1' ? '💵 Μετρητά' : (c.payment_note || '💳 Πίστωση');
-        const badge = c.credit_limit > 0 ? `<span style="font-size:10px; background:#dcfce7; color:#166534; padding:2px 6px; border-radius:4px; margin-left:8px;">🛡️ ${c.credit_limit}€</span>` : `<span style="font-size:10px; background:#f1f5f9; color:#64748b; padding:2px 6px; border-radius:4px; margin-left:8px;">🚫 ${payLabel}</span>`;
+    console.log("4. Καλώ το loadLedger...");
+    await window.loadLedger(id);
+};
+
+// --- 1. Η ΣΥΝΑΡΤΗΣΗ ΠΟΥ ΦΕΡΝΕΙ ΤΑ ΔΕΔΟΜΕΝΑ ---
+window.loadLedger = async (id) => {
+    console.log("--- ΕΝΑΡΞΗ LOAD LEDGER ---");
+    if (!id) return;
+    
+    const body = document.getElementById('ledgerBody');
+    if (body) body.innerHTML = '<tr><td colspan="10" style="text-align:center;">Φόρτωση δεδομένων...</td></tr>';
+
+    try {
+        const { data, error } = await _supabase
+            .from('transactions')
+            .select('*')
+            .eq('customer_id', id)
+            .order('created_at', { ascending: true });
+
+        if (error) throw error;
+
+        window.ledgerData = data || []; 
+        window.ledgerCurrentPage = 1; // Ξεκινάμε από την 1η σελίδα
         
-        body.innerHTML += `
-            <tr>
-                <td><div style="display:flex; align-items:center;"><b>${c.name}</b>${badge}</div></td>
-                <td><code>${c.afm || '-'}</code></td>
-                <td style="color:#64748b; font-size:12px;">${c.job || '-'}</td>
-                <td style="text-align:right">
-                    <button class="btn-settings" style="background:var(--triton-blue)" onclick="edit('${c.id}')">✏️</button>
-                    <button class="btn-settings" style="background:#ef4444" onclick="remove('${c.id}')">🗑️</button>
-                </td>
-            </tr>`;
-    });
-}
+        console.log("Δεδομένα από Supabase:", window.ledgerData.length);
+        window.renderLedgerWithPagination();
+        
+    } catch (err) {
+        console.error("Σφάλμα στο loadLedger:", err.message);
+        if (body) body.innerHTML = '<tr><td colspan="10" style="color:red; text-align:center;">Αποτυχία φόρτωσης.</td></tr>';
+    }
+};
 
-async function saveCustomer() {
-    const name = document.getElementById('mName').value.trim();
-    if(!name) return alert("Το όνομα είναι υποχρεωτικό");
+// --- 2. Η ΣΥΝΑΡΤΗΣΗ ΠΟΥ ΕΜΦΑΝΙΖΕΙ ΤΑ ΔΕΔΟΜΕΝΑ ---
+window.renderLedgerWithPagination = () => {
+    const body = document.getElementById('ledgerBody');
+    if (!body) return;
+    body.innerHTML = ''; 
 
-    const branches = Array.from(document.querySelectorAll('.branch-card')).map(card => ({
-        addr: card.querySelector('.b-addr').value,
-        city: card.querySelector('.b-city').value
-    }));
-
-    const banks = Array.from(document.querySelectorAll('#bankAccountsContainer > div')).map(row => ({
-        bank: row.querySelector('.bank-select').value,
-        iban: row.querySelector('.bank-iban').value
-    })).filter(b => b.bank && b.iban);
-
-    const payload = {
-        name, 
-        afm: document.getElementById('mAfm').value,
-        credit_limit: parseFloat(document.getElementById('mCreditLimit').value) || 0,
-        job: document.getElementById('mJob').value,
-        doy: document.getElementById('mDoy').value,
-        address: document.getElementById('mAddr').value,
-        city: document.getElementById('mCity').value,
-        zip: document.getElementById('mTk').value,
-        payment_method: document.getElementById('payMethodSelect').value,
-        payment_note: document.getElementById('otherDays').value, 
-        branches, 
-        banks
+    const displayVal = (val) => {
+        if (val === undefined || val === null || val === "" || val === 0) return "-";
+        const num = typeof val === 'string' ? parseFloat(val.replace(',', '.')) : val;
+        return num.toLocaleString('el-GR', {minimumFractionDigits:2}) + " €";
     };
 
-    if (currentEditId) payload.id = currentEditId;
-    
-    const { error } = await _supabase.from(TABLE_CUSTOMERS).upsert(payload);
-    
-    if (error) {
-        alert("❌ Σφάλμα: " + error.message);
-    } else {
-        closeModal(); 
-        render();
-    }
-}
-
-async function edit(id) {
-    const { data: c } = await _supabase.from(TABLE_CUSTOMERS).select('*').eq('id', id).single();
-    currentEditId = id;
-    document.getElementById('mName').value = c.name || '';
-    document.getElementById('mAfm').value = c.afm || '';
-    document.getElementById('mCreditLimit').value = c.credit_limit || 0;
-    document.getElementById('mJob').value = c.job || '';
-    document.getElementById('mDoy').value = c.doy || '';
-    document.getElementById('mAddr').value = c.address || '';
-    document.getElementById('mCity').value = c.city || '';
-    document.getElementById('mTk').value = c.zip || '';
-    
-    // Φόρτωση τρόπου πληρωμής
-    document.getElementById('payMethodSelect').value = c.payment_method || '1';
-    document.getElementById('otherDays').value = c.payment_note || '';
-    checkOtherCredit();
-
-    document.getElementById('branchesWrapper').innerHTML = '';
-    if(c.branches) c.branches.forEach(b => addBranch(b));
-    document.getElementById('bankAccountsContainer').innerHTML = '';
-    if(c.banks) c.banks.forEach(b => addBankRow(b));
-
-    document.getElementById('modalTitle').innerText = "Επεξεργασία";
-    document.getElementById('custModal').style.display = 'block';
-}
-
-async function remove(id) {
-    if(confirm("Διαγραφή;")) { await _supabase.from(TABLE_CUSTOMERS).delete().eq('id', id); render(); }
-}
-
-async function searchAade(btn) {
-    const afm = document.getElementById('mAfm').value.trim();
-    if (afm.length !== 9) return alert("9 ψηφία ΑΦΜ");
-    btn.innerText = "⏳";
-    try {
-        const response = await fetch('https://cors-anywhere.com/https://api.aade.gr/registry/enterprise?afm=' + afm, {
-            headers: { 'ocp-apim-subscription-key': '70868f03930b42799f92305a30691e84' }
-        });
-        const xml = new DOMParser().parseFromString(await response.text(), "text/xml");
-        document.getElementById('mName').value = xml.getElementsByTagName("onomasia")[0]?.textContent || '';
-        document.getElementById('mJob').value = xml.getElementsByTagName("main_act_descr")[0]?.textContent || '';
-        document.getElementById('mDoy').value = xml.getElementsByTagName("doy_descr")[0]?.textContent || '';
-        document.getElementById('mAddr').value = xml.getElementsByTagName("postal_address")[0]?.textContent || '';
-        document.getElementById('mCity').value = xml.getElementsByTagName("postal_area_description")[0]?.textContent || '';
-        document.getElementById('mTk').value = xml.getElementsByTagName("postal_zip_code")[0]?.textContent || '';
-    } catch (err) { alert("Σφάλμα ΑΑΔΕ"); }
-    btn.innerText = "🔍";
-}
-
-function filter() {
-    const term = document.getElementById('custSearch').value.toLowerCase();
-    const onlyLimit = document.getElementById('limitFilter').checked;
-    document.querySelectorAll('#custBody tr').forEach(tr => {
-        const matchText = tr.innerText.toLowerCase().includes(term);
-        const matchLimit = onlyLimit ? tr.innerHTML.includes('🛡️') : true;
-        tr.style.display = (matchText && matchLimit) ? '' : 'none';
+    const allRowsHtml = window.ledgerData.map(t => {
+        return {
+            html: `
+            <tr style="font-size: 12px; border-bottom: 1px solid #eee;">
+                <td class="no-print"><input type="checkbox"></td>
+                <td>${t.Ημερομηνία || '-'}</td>
+                <td>${t.Σειρά || '-'}</td>
+                <td style="font-weight:bold;">${t.Παραστατικό || '-'}</td>
+                <td>${t.Κατάστημα || '-'}</td>
+                <td style="max-width:180px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">${t.Αιτιολογία || ''}</td>
+                
+                <td align="right">${displayVal(t.Χρέωση)}</td>
+                <td align="right" style="color:#e74c3c;">${displayVal(t.Πίστωση)}</td>
+                
+                <td align="right" style="color:#7f8c8d; font-size:11px;">${displayVal(t['Χρέωση (Προοδευτικά)'])}</td>
+                <td align="right" style="color:#7f8c8d; font-size:11px;">${displayVal(t['Πίστωση (Προοδευτικά)'])}</td>
+                
+                <td align="right" style="font-weight:bold; background:#f8f9fa; color:var(--triton-blue);">
+                    ${displayVal(t['Υπόλοιπα (Προοδευτικά)'])}
+                </td>
+                <td class="no-print"><button onclick="window.delT('${t.id}')">❌</button></td>
+            </tr>`
+        };
     });
-}
 
-document.addEventListener('DOMContentLoaded', render);
+   const start = (window.ledgerCurrentPage - 1) * ledgerRowsPerPage;
+    body.innerHTML = allRowsHtml.slice(start, start + ledgerRowsPerPage).map(r => r.html).join('');
+
+   const totalDisplay = document.getElementById('ledgerTotalDisplay');
+    if (window.ledgerData.length > 0) {
+        const lastRecord = window.ledgerData[window.ledgerData.length - 1];
+        const finalBal = lastRecord['Υπόλοιπα (Προοδευτικά)'];
+        if (totalDisplay) {
+            totalDisplay.innerText = displayVal(finalBal);
+        }
+    } else if (totalDisplay) {
+        totalDisplay.innerText = "0,00 €";
+    }
+
+    window.renderLedgerControls(Math.ceil(allRowsHtml.length / ledgerRowsPerPage));
+};
+
+ 
+  
+  
+// --- 3. ΤΑ ΚΟΥΜΠΙΑ ΣΕΛΙΔΟΠΟΙΗΣΗΣ ---
+window.renderLedgerControls = (totalPages) => {
+    let controls = document.getElementById('ledgerPagination');
+    if (!controls) {
+        controls = document.createElement('div');
+        controls.id = 'ledgerPagination';
+        controls.className = 'no-print';
+        const container = document.querySelector('.ledger-table-container');
+        if (container) container.after(controls);
+    }
+
+    if (totalPages <= 1) { 
+        controls.innerHTML = ''; 
+        controls.style.display = 'none';
+        return; 
+    }
+
+    controls.style = "display: flex; justify-content: center; align-items: center; gap: 5px; padding: 20px; flex-wrap: wrap; width: 100%;";
+
+    // Εδώ χρησιμοποιούμε window.ledgerCurrentPage για να μην έχουμε σφάλματα undefined
+    let html = `<button class="btn" onclick="window.changeLedgerPage(${window.ledgerCurrentPage - 1})" ${window.ledgerCurrentPage === 1 ? 'disabled' : ''}>⬅</button>`;
+
+    for (let i = 1; i <= totalPages; i++) {
+        const style = (i === window.ledgerCurrentPage) 
+            ? "background: var(--triton-blue); color: white; border: none; font-weight: bold;" 
+            : "background: white; color: #64748b; border: 1px solid #ddd;";
+        
+        html += `<button class="btn" style="min-width: 32px; height: 32px; ${style}" onclick="window.changeLedgerPage(${i})">${i}</button>`;
+    }
+
+    html += `<button class="btn" onclick="window.changeLedgerPage(${window.ledgerCurrentPage + 1})" ${window.ledgerCurrentPage === totalPages ? 'disabled' : ''}>➡</button>`;
+    
+    controls.innerHTML = html;
+    controls.style.display = 'flex';
+};
+
+window.changeLedgerPage = (p) => {
+    const totalPages = Math.ceil(window.ledgerData.length / ledgerRowsPerPage);
+    if (p < 1 || p > totalPages) return;
+    
+    window.ledgerCurrentPage = p;
+    window.renderLedgerWithPagination();
+    
+    const container = document.querySelector('.ledger-table-container');
+    if (container) container.scrollTop = 0;
+};
+
+// 3. ΑΥΤΟΜΑΤΟ ΞΕΔΙΠΛΩΜΑ ΓΙΑ ΤΗΝ ΕΚΤΥΠΩΣΗ
+window.onbeforeprint = () => {
+    // Ελέγχουμε αν υπάρχει ενεργό φίλτρο ημερομηνιών
+    const from = document.getElementById('filterFrom').value;
+    const to = document.getElementById('filterTo').value;
+
+    // ΑΝ ΔΕΝ ΥΠΑΡΧΕΙ ΦΙΛΤΡΟ (τα πεδία είναι άδεια), τότε δείξε όλες τις γραμμές
+    if (!from || !to) {
+        const body = document.getElementById('ledgerBody');
+        let bal = 0;
+        const allRows = ledgerData.map(t => {
+            bal += t.amount;
+            const cls = t.type === 'ΤΙΜΟΛΟΓΙΟ' ? 'row-invoice' : 'row-payment';
+            return `<tr class="${cls}">
+                <td>${new Date(t.created_at).toLocaleDateString('el-GR')}</td>
+                <td>${t.branch_name || 'ΚΕΝΤΡΙΚΟ'}</td>
+                <td>${t.description}</td>
+                <td>${t.type}</td>
+                <td align="right"><b>${t.amount.toLocaleString('el-GR', {minimumFractionDigits:2})}€</b></td>
+                <td align="right" style="color:var(--triton-blue); font-weight:900;">${bal.toLocaleString('el-GR', {minimumFractionDigits:2})}€</td>
+                <td class="no-print"></td>
+            </tr>`;
+        }).reverse();
+        body.innerHTML = allRows.join('');
+    } 
+    // Αν υπάρχει φίλτρο, δεν κάνουμε τίποτα εδώ, 
+    // οπότε ο browser θα τυπώσει μόνο αυτά που έβγαλε το applyDateFilter()
+};
+
+window.onafterprint = () => {
+    // Μετά την εκτύπωση, επιστρέφουμε στην κανονική προβολή με σελίδες
+    // ΑΛΛΑ μόνο αν δεν έχουμε φίλτρο (για να μην χάνουμε την εικόνα του φίλτρου)
+    const from = document.getElementById('filterFrom').value;
+    const to = document.getElementById('filterTo').value;
+    
+    if (!from || !to) {
+        window.renderLedgerWithPagination();
+    }
+};
+
+// 5. ΔΙΑΓΡΑΦΕΣ & MODALS
+window.delT = async (id) => { if(confirm("Διαγραφή κίνησης;")) { await _supabase.from('transactions').delete().eq('id', id); window.loadLedger(window.currentLedgerId); render(); } };
+window.deleteCust = async (id) => { if(confirm("Διαγραφή πελάτη και όλων των κινήσεων;")) { await _supabase.from('transactions').delete().eq('customer_id', id); await _supabase.from('customers').delete().eq('id', id); render(); } };
+window.closeModal = () => { document.querySelectorAll('.modal').forEach(m => m.style.display='none'); };
+
+window.tempPrices = window.tempPrices || [];
+window.allCustomersCache = window.allCustomersCache || [];
+
+window.findGlobalProductByName = function (productName) {
+    const target = String(productName || '').trim().toLowerCase();
+    if (!target) return null;
+
+    const inCurrent = (window.tempPrices || []).find(
+        p => String(p?.name || '').trim().toLowerCase() === target && p?.code
+    );
+    if (inCurrent) return inCurrent;
+
+    for (const cust of (window.allCustomersCache || [])) {
+        const match = (cust?.pricelist || []).find(
+            p => String(p?.name || '').trim().toLowerCase() === target && p?.code
+        );
+        if (match) return match;
+    }
+
+    return null;
+};
+
+window.getNextAvailableCode = function () {
+    const used = new Set();
+
+    const scan = (list) => {
+        if (!Array.isArray(list)) return;
+        list.forEach(it => {
+            const c = String(it?.code ?? '').trim();
+            if (/^\d+$/.test(c)) used.add(parseInt(c, 10));
+        });
+    };
+
+    scan(window.tempPrices);
+    (window.allCustomersCache || []).forEach(c => scan(c?.pricelist));
+
+    let max = 0;
+    used.forEach(n => { if (n > max) max = n; });
+    return String(max + 1);
+};
+
+window.prepareNextProductEntry = function () {
+    const codeEl = document.getElementById('newProdCode');
+    if (codeEl) codeEl.value = window.getNextAvailableCode();
+
+    const dl = document.getElementById('savedProductsCatalog');
+    if (dl) {
+        const mapByName = new Map();
+
+        (window.allCustomersCache || []).forEach(c => {
+            (c?.pricelist || []).forEach(p => {
+                const key = String(p?.name || '').trim().toLowerCase();
+                if (key && !mapByName.has(key)) {
+                    mapByName.set(key, p);
+                }
+            });
+        });
+
+        (window.tempPrices || []).forEach(p => {
+            const key = String(p?.name || '').trim().toLowerCase();
+            if (key) {
+                mapByName.set(key, p);
+            }
+        });
+
+        dl.innerHTML = Array.from(mapByName.values())
+            .map(p => `<option value="${p.name}">${p.code ? `[${p.code}] ` : ''}${p.name}</option>`)
+            .join('');
+    }
+};
+
+window.onSelectExistingProduct = function (val) {
+    const cleanVal = String(val || '').trim();
+    const codeEl = document.getElementById('newProdCode');
+    const priceEl = document.getElementById('newProdPrice');
+
+    if (!cleanVal) {
+        if (codeEl) codeEl.value = window.getNextAvailableCode();
+        return;
+    }
+
+    const found = window.findGlobalProductByName(cleanVal);
+    if (found) {
+        if (codeEl && found.code) codeEl.value = found.code;
+        if (priceEl && !priceEl.value && found.price !== undefined) priceEl.value = found.price;
+    } else if (codeEl && !codeEl.value) {
+        codeEl.value = window.getNextAvailableCode();
+    }
+};
+
+window.addPriceItem = () => {
+    const codeEl = document.getElementById('newProdCode');
+    const nameEl = document.getElementById('newProdName');
+    const priceEl = document.getElementById('newProdPrice');
+    const discEl = document.getElementById('newProdDisc');
+
+    const rawCode = (codeEl?.value || '').trim();
+    const name = (nameEl?.value || '').trim();
+    const price = parseFloat(String(priceEl?.value ?? '').replace(',', '.').trim());
+    const discount = parseFloat(String(discEl?.value ?? '0').replace(',', '.').trim()) || 0;
+
+    if (!name) {
+        alert('Παρακαλώ συμπληρώστε όνομα προϊόντος.');
+        nameEl?.focus();
+        return;
+    }
+
+    if (isNaN(price) || price < 0) {
+        alert('Παρακαλώ συμπληρώστε έγκυρη τιμή.');
+        priceEl?.focus();
+        return;
+    }
+
+    const existsInCustomer = (window.tempPrices || []).some(
+        p => String(p.name || '').trim().toLowerCase() === name.toLowerCase()
+    );
+    if (existsInCustomer && !confirm(`Το προϊόν "${name}" υπάρχει ήδη στον τιμοκατάλογο αυτού του πελάτη. Θέλετε να προστεθεί ξανά;`)) {
+        return;
+    }
+
+    const globalMatch = window.findGlobalProductByName(name);
+    const finalCode = rawCode || (globalMatch && globalMatch.code) || window.getNextAvailableCode();
+
+    window.tempPrices.push({
+        code: finalCode,
+        name: name,
+        price: price,
+        discount: discount
+    });
+
+    window.renderPrices();
+
+    if (nameEl) nameEl.value = '';
+    if (priceEl) priceEl.value = '';
+    if (discEl) discEl.value = '0';
+    window.prepareNextProductEntry();
+    nameEl?.focus();
+};
+
+// 6. ΕΠΕΞΕΡΓΑΣΙΑ ΠΕΛΑΤΗ (ΣΩΣΜΕΝΟ)
+window.saveCustomer = async () => {
+    const name = document.getElementById('mName').value.trim();
+    if (!name) return;
+
+    const payload = {
+        name: name,
+        afm: document.getElementById('mAfm').value || null,
+        doy: document.getElementById('mDoy').value || null,
+        city: document.getElementById('mCity').value || null,
+        phone: document.getElementById('mPhone').value || null,
+        pricelist: window.tempPrices || []
+    };
+
+    if (window.currentEditId) await _supabase.from('customers').update(payload).eq('id', window.currentEditId);
+    else await _supabase.from('customers').insert([payload]);
+
+    window.closeModal();
+    render();
+};
+
+window.editCustomer = async (id) => {
+    window.currentEditId = id;
+    const { data: c } = await _supabase.from('customers').select('*').eq('id', id).single();
+    document.getElementById('mName').value = c.name;
+    document.getElementById('mAfm').value = c.afm || '';
+    document.getElementById('mDoy').value = c.doy || '';
+    document.getElementById('mCity').value = c.city || '';
+    document.getElementById('mPhone').value = c.phone || '';
+    window.tempPrices = Array.isArray(c.pricelist) ? c.pricelist : [];
+    window.renderPrices();
+    window.prepareNextProductEntry();
+    document.getElementById('custModal').style.display = 'flex';
+};
+
+window.editPriceItem = (idx) => {
+    const item = (window.tempPrices || [])[idx];
+    if (!item) return;
+
+    const codeEl = document.getElementById('newProdCode');
+    const nameEl = document.getElementById('newProdName');
+    const priceEl = document.getElementById('newProdPrice');
+    const discEl = document.getElementById('newProdDisc');
+
+    if (codeEl) codeEl.value = item.code || '';
+    if (nameEl) nameEl.value = item.name || '';
+    if (priceEl) priceEl.value = item.price ?? '';
+    if (discEl) discEl.value = item.discount ?? 0;
+
+    window.tempPrices.splice(idx, 1);
+    window.renderPrices();
+    nameEl?.focus();
+};
+
+window.renderPrices = () => {
+    const b = document.getElementById('priceBody');
+    if (!b) return;
+    b.innerHTML = '';
+    (window.tempPrices || []).forEach((it, idx) => {
+        const price = parseFloat(it.price) || 0;
+        const discount = parseFloat(it.discount) || 0;
+        const final = price - (price * (discount / 100));
+
+        b.innerHTML += `<tr>
+            <td><b>${it.code || '—'}</b></td>
+            <td>${it.name}</td>
+            <td>${price.toFixed(2)}€</td>
+            <td>-${discount}%</td>
+            <td><b>${final.toFixed(2)}€</b></td>
+            <td style="text-align:right; white-space:nowrap;">
+                <button type="button" onclick="window.editPriceItem(${idx})" title="Επεξεργασία" style="margin-right:6px;">✏️</button>
+                <button type="button" onclick="window.tempPrices.splice(${idx},1);window.renderPrices();window.prepareNextProductEntry()" title="Διαγραφή">✖</button>
+            </td>
+        </tr>`;
+    });
+};
+  
+window.recalcLineAndTotals = function (qtyInput, unitPrice, customerDiscPct = 0, vatPct = 13) {
+    const qty = parseFloat(String(qtyInput ?? '0').replace(',', '.')) || 0;
+    const price = parseFloat(String(unitPrice ?? '0').replace(',', '.')) || 0;
+    const discPct = parseFloat(String(customerDiscPct ?? '0').replace(',', '.')) || 0;
+    const vat = parseFloat(String(vatPct ?? '13').replace(',', '.')) || 0;
+
+    const lineGross = Number((qty * price).toFixed(2));
+    const lineDiscount = Number((lineGross * (discPct / 100)).toFixed(2));
+    const lineNet = Number((lineGross - lineDiscount).toFixed(2));
+    const lineVat = Number((lineNet * (vat / 100)).toFixed(2));
+    const lineFinal = Number((lineNet + lineVat).toFixed(2));
+
+    return {
+        qty,
+        lineGross,
+        lineDiscount,
+        lineNet,
+        lineVat,
+        lineFinal
+    };
+};  
+  
+window.autoFillPrice = (val) => {
+    const item = (window.currentCustomerPrices || []).find(p => p.name.trim() === val.trim());
+    if (item) {
+        const price = parseFloat(item.price) || 0;
+        const discount = parseFloat(item.discount) || 0;
+        const final = price - (price * (discount / 100));
+        document.getElementById('tAmount').value = final.toFixed(2);
+    }
+};
+
+window.openAddCustomerModal = () => {
+    window.currentEditId = null;
+    window.tempPrices = [];
+    window.renderPrices();
+    document.querySelectorAll('#custModal input').forEach(i => i.value = '');
+    document.getElementById('newProdDisc').value = '0';
+    document.getElementById('custModal').style.display = 'flex';
+};
+
+window.filter = () => {
+    let v = document.getElementById('custSearch').value.toLowerCase();
+    document.querySelectorAll('#custBody tr').forEach(r => r.style.display = r.innerText.toLowerCase().includes(v) ? '' : 'none');
+};
+// ΕΚΚΙΝΗΣΗ
+render();
+window.applyDateFilter = function() {
+    const fromInput = document.getElementById('filterFrom').value;
+    const toInput = document.getElementById('filterTo').value;
+
+    if (!fromInput || !toInput) {
+        alert("Παρακαλώ επιλέξτε Από και Έως ημερομηνία.");
+        return;
+    }
+
+    const startDate = new Date(fromInput);
+    startDate.setHours(0, 0, 0, 0);
+    const endDate = new Date(toInput);
+    endDate.setHours(23, 59, 59, 999);
+
+    // 1. Φιλτράρισμα
+    let filteredData = ledgerData.filter(t => {
+        const d = new Date(t.created_at);
+        return d >= startDate && d <= endDate;
+    });
+
+    // 2. Δικλείδα ασφαλείας
+    if (filteredData.length === 0 && ledgerData.length > 0) {
+        console.warn("Δεν βρέθηκαν δεδομένα για αυτό το εύρος.");
+    }
+
+    const body = document.getElementById('ledgerBody') || document.getElementById('transactionsTableBody');
+    if (!body) return;
+
+    let bal = 0;
+
+    // 3. Δημιουργία του HTML σε μια μεταβλητή (εδώ είναι το μυστικό)
+    const generatedRows = filteredData.map(t => {
+        bal += (parseFloat(t.amount) || 0);
+        const isInvoice = t.type === 'ΧΡΕΩΣΗ' || t.type === 'ΤΙΜΟΛΟΓΙΟ';
+        const cls = isInvoice ? 'row-invoice' : 'row-payment';
+        
+        return `
+            <tr class="${cls}">
+                <td>${t.created_at ? new Date(t.created_at).toLocaleDateString('el-GR') : '-'}</td>
+                <td style="color:#64748b; font-size:0.8rem;">${t.doc_series || '-'}</td>
+                <td><b>${t.doc_number || '-'}</b></td>
+                <td>${t.branch_name || '000'}</td>
+                <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${t.description || ''}</td>
+                <td><small>${t.type || ''}</small></td>
+                <td align="right"><b>${(t.amount || 0).toLocaleString('el-GR', {minimumFractionDigits:2})}€</b></td>
+                <td align="right" style="color:var(--triton-blue); font-weight:900;">${bal.toLocaleString('el-GR', {minimumFractionDigits:2})}€</td>
+                <td class="no-print"><button onclick="window.delT('${t.id}')">❌</button></td>
+            </tr>`;
+    });
+
+    // 4. Εμφάνιση: Αν θες τα νέα πάνω, βάλε .reverse(). Αν τα θες όπως το Excel, βγάλε το .reverse()
+    body.innerHTML = generatedRows.reverse().join('');
+    
+    // 5. Κρύψιμο σελιδοποίησης
+    const controls = document.getElementById('ledgerPagination');
+    if (controls) controls.style.display = 'none';
+
+    // 6. Ενημέρωση συνόλου στην οθόνη
+    const totalDisplay = document.getElementById('ledgerTotalDisplay');
+    if (totalDisplay) {
+        totalDisplay.innerText = bal.toLocaleString('el-GR', {minimumFractionDigits:2}) + " €";
+    }
+};
+  
+  
+  
+window.clearDateFilter = function() {
+    document.getElementById('filterFrom').value = "";
+    document.getElementById('filterTo').value = "";
+    // Επαναφέρουμε την κανονική προβολή με σελίδες
+    ledgerCurrentPage = 1;
+    window.renderLedgerWithPagination();
+};
+  
+  
+  window.printLedger = () => {
+    // 1. Ελέγχουμε αν υπάρχει φίλτρο ημερομηνιών
+    const from = document.getElementById('filterFrom').value;
+    const to = document.getElementById('filterTo').value;
+
+    if (from && to) {
+        // Αν υπάρχει φίλτρο, τυπώνουμε ΜΟΝΟ αυτά που βλέπουμε (π.χ. Ιανουάριος)
+        window.print();
+    } else {
+        // Αν δεν υπάρχει φίλτρο, "ξεδιπλώνουμε" τα πάντα και μετά τυπώνουμε
+        // Αυτό θα ενεργοποιήσει το window.onbeforeprint που βάλαμε πριν
+        window.print();
+    }
+};
+  window.clearLedger = async () => {
+    if (confirm("ΠΡΟΣΟΧΗ! Είστε σίγουροι ότι θέλετε να διαγράψετε ΟΛΟ το ιστορικό κινήσεων αυτού του πελάτη; Αυτή η ενέργεια δεν αναιρείται.")) {
+        try {
+            const { error } = await _supabase
+                .from('transactions')
+                .delete()
+                .eq('customer_id', window.currentLedgerId);
+
+            if (error) throw error;
+
+            // Ανανέωση της οθόνης
+            window.loadLedger(window.currentLedgerId);
+            render(); // Για να ενημερωθεί και το γενικό σύνολο στην αρχική σελίδα
+            alert("Το ιστορικό διαγράφηκε με επιτυχία.");
+        } catch (err) {
+            console.error("Error clearing ledger:", err);
+            alert("Παρουσιάστηκε σφάλμα κατά τη διαγραφή.");
+        }
+    }
+};
+ 
+window.importFromExcel = async () => {
+    const activeCustomerId = window.currentLedgerId;
+    if (!activeCustomerId) return alert("Επιλέξτε πρώτα πελάτη!");
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.xlsx, .xls';
+    fileInput.onchange = function() {
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+                
+                const transactions = jsonData.map((row, index) => {
+                    const parseNum = (val) => {
+                        if (!val || val === "-") return 0;
+                        if (typeof val === 'number') return val;
+                        return parseFloat(String(val).replace(/\./g, '').replace(',', '.')) || 0;
+                    };
+
+                    // Το κλειδί για το 7.474,04: Μόνο η τελευταία γραμμή δίνει το συνολικό υπόλοιπο
+                    let rowBalance = parseNum(row['Υπόλοιπα (Προοδευτικά)']);
+                    let mainAmount = (index === jsonData.length - 1) ? rowBalance : 0;
+
+                    return {
+                        customer_id: activeCustomerId,
+                        amount: mainAmount, 
+                        "Ημερομηνία": row['Ημερομηνία'] || '',
+                        "Σειρά": row['Σειρά'] || '',
+                        "Παραστατικό": row['Παραστατικό'] || '',
+                        "Κατάστημα": row['Κατάστημα'] || '',
+                        "Αιτιολογία": row['Αιτιολογία'] || '',
+                        "Χρέωση": parseNum(row['Χρέωση']),
+                        "Πίστωση": parseNum(row['Πίστωση']),
+                        "Χρέωση (Προοδευτικά)": parseNum(row['Χρέωση (Προοδευτικά)']),
+                        "Πίστωση (Προοδευτικά)": parseNum(row['Πίστωση (Προοδευτικά)']),
+                        "Υπόλοιπα (Προοδευτικά)": rowBalance
+                    };
+                }).filter(r => r["Αιτιολογία"] !== 'Εκ μεταφοράς');
+
+                const { error } = await _supabase.from('transactions').insert(transactions);
+                if (error) throw error;
+
+                alert("Το Excel ανέβηκε σωστά!");
+                location.reload();
+            } catch (err) { alert("Σφάλμα: " + err.message); }
+        };
+        reader.readAsArrayBuffer(this.files[0]);
+    };
+    fileInput.click();
+};
+  
+ window.TAXIS_LOOKUP_URL = "https://pizzmcznytsfqlxnttbv.supabase.co/functions/v1/smart-prtaxis-lookupocessor";
+
+window.lookupAfmTaxis = async function () {
+    const afmInput = document.getElementById("mAfm");
+    const btn = document.getElementById("btnLookupAfm");
+    const rawAfm = (afmInput ? afmInput.value : "").replace(/\D/g, "").trim();
+
+    if (!/^\d{9}$/.test(rawAfm)) {
+        alert("⚠️ Βάλτε έγκυρο 9ψήφιο ΑΦΜ.");
+        if (afmInput) afmInput.focus();
+        return;
+    }
+
+    const existingCust = (window.allCustomersCache || []).find(
+        c => String(c.afm || "").replace(/\D/g, "").trim() === rawAfm && c.id !== window.currentEditId
+    );
+    if (existingCust) {
+        alert(`⚠️ Προσοχή: Ο πελάτης "${existingCust.name}" με ΑΦΜ ${rawAfm} είναι ήδη αποθηκευμένος.`);
+    }
+
+    const endpoint = String(window.TAXIS_LOOKUP_URL || "")
+        .replace(/[^\x20-\x7E]/g, "")
+        .trim();
+
+    if (!endpoint) {
+        alert("⚠️ Δεν έχει οριστεί το window.TAXIS_LOOKUP_URL.");
+        return;
+    }
+
+    const fallbackKey = (typeof SUPABASE_KEY !== "undefined" ? SUPABASE_KEY : window.SUPABASE_PUBLISHABLE_KEY || "");
+    const apiKey = String(fallbackKey)
+        .replace(/[^\x20-\x7E]/g, "")
+        .trim();
+
+    const headers = {
+        "Content-Type": "application/json",
+    };
+
+    if (apiKey) {
+        headers["apikey"] = apiKey;
+        headers["Authorization"] = `Bearer ${apiKey}`;
+    }
+
+    const oldText = btn ? btn.textContent : "";
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳...";
+    }
+
+    try {
+        const res = await fetch(endpoint, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ afm: rawAfm }),
+        });
+
+        const payload = await res.json().catch(() => ({}));
+
+        if (!res.ok || payload.ok === false) {
+            throw new Error(payload.error || `Σφάλμα κλήσης (${res.status})`);
+        }
+
+        const info = payload.data || payload;
+        const fullAddress = [info.postal_address, info.postal_address_no]
+            .filter(Boolean)
+            .join(" ")
+            .trim();
+
+        const nameEl = document.getElementById("mName");
+        const doyEl = document.getElementById("mDoy");
+        const cityEl = document.getElementById("mCity");
+        const addressEl = document.getElementById("mAddress");
+        const zipEl = document.getElementById("mZip");
+
+        if (nameEl && (info.onomasia || info.name)) {
+            nameEl.value = info.onomasia || info.name;
+        }
+        if (doyEl && (info.doy_descr || info.doy)) {
+            doyEl.value = info.doy_descr || info.doy;
+        }
+        if (cityEl && (info.postal_area_description || info.city)) {
+            cityEl.value = info.postal_area_description || info.city;
+        }
+        if (addressEl && fullAddress) {
+            addressEl.value = fullAddress;
+        }
+        if (zipEl && info.postal_zip_code) {
+            zipEl.value = info.postal_zip_code;
+        }
+    } catch (err) {
+        alert("❌ Σφάλμα TAXIS: " + (err && err.message ? err.message : err));
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = oldText || "🔍 TAXIS";
+        }
+    }
+};
+  window.editCurrentLedgerCustomer = async () => {
+    const id = window.currentLedgerId;
+    if (!id) return alert("⚠️ Δεν έχει επιλεγεί πελάτης.");
+    await window.editCustomer(id);
+};
+  document.addEventListener('keydown', (e) => {
+    if (e.target && e.target.id === 'mAfm' && e.key === 'Enter') {
+        e.preventDefault();
+        if (typeof window.lookupAfmTaxis === 'function') {
+            window.lookupAfmTaxis();
+        }
+    }
+});
 </script>
 </body>
 </html>

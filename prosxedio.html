@@ -2182,6 +2182,342 @@
     setTimeout(initAll, 1500);
 })();
 //]]>
+  </script>
+<script>
+(function () {
+    const DRAFT_SEQ_KEY = "triton_draft_order_seq_v1";
+    const DEFAULT_VAT = "13";
+    let manualPurposeTouched = false;
+    let manualReasonTouched = false;
+    let manualSeqTouched = false;
+
+    function clean(v) {
+        return String(v || "").replace(/\s+/g, " ").trim();
+    }
+
+    function num(v, fallback) {
+        if (v === undefined || v === null || v === "") return fallback ?? 0;
+        const n = parseFloat(String(v).replace(",", ".").trim());
+        return Number.isFinite(n) ? n : (fallback ?? 0);
+    }
+
+    function pad4(n) {
+        return String(Math.max(1, parseInt(n, 10) || 1)).padStart(4, "0");
+    }
+
+    function peekDraftNumber() {
+        try {
+            const cur = parseInt(localStorage.getItem(DRAFT_SEQ_KEY) || "0", 10) || 0;
+            return pad4(cur > 0 ? cur : 1);
+        } catch (_) {
+            return "0001";
+        }
+    }
+
+    function incrementDraftNumber() {
+        try {
+            const cur = parseInt(localStorage.getItem(DRAFT_SEQ_KEY) || "0", 10) || 0;
+            const next = (cur > 0 ? cur : 0) + 1;
+            localStorage.setItem(DRAFT_SEQ_KEY, String(next));
+            manualSeqTouched = false;
+            return pad4(next);
+        } catch (_) {
+            return "0001";
+        }
+    }
+
+    function findExactCardForLabel(labelRegex) {
+        const labels = Array.from(document.querySelectorAll("label, div, span, strong, th, p"));
+        for (const lbl of labels) {
+            if (lbl.children.length > 2) continue;
+            const txt = clean(lbl.textContent || "");
+            if (!labelRegex.test(txt) || txt.length > 55) continue;
+
+            let node = lbl.parentElement;
+            for (let i = 0; i < 3 && node; i++) {
+                const ctrl = node.querySelector("select, input:not([type='hidden'])");
+                if (ctrl) return { card: node, ctrl: ctrl };
+                node = node.parentElement;
+            }
+        }
+        return null;
+    }
+
+    function findSeriesCard() {
+        const labels = Array.from(document.querySelectorAll("label, div, span, strong, th, p"));
+        for (const lbl of labels) {
+            if (lbl.children.length > 2) continue;
+            const txt = clean(lbl.textContent || "");
+            if (!/^ΣΕΙΡΑ\s*-\s*ΑΡΙΘΜΟΣ$/i.test(txt)) continue;
+
+            let node = lbl.parentElement;
+            for (let i = 0; i < 3 && node; i++) {
+                if (/ΗΜΕΡΟΜΗΝΙΑ ΕΚΔΟΣΗΣ/i.test(clean(node.textContent || ""))) {
+                    node = node.parentElement;
+                    continue;
+                }
+                const inp = node.querySelector("input:not([type='hidden'])");
+                if (inp) return { type: "input", el: inp };
+
+                const leafTexts = Array.from(node.querySelectorAll("div, span, p, strong")).filter(c => {
+                    if (c === lbl || c.contains(lbl) || lbl.contains(c)) return false;
+                    if (c.children.length > 0) return false;
+                    const t = clean(c.textContent || "");
+                    return t.length > 0 && t.length < 25 && !/ΗΜΕΡΟΜΗΝΙΑ|ΣΧΕΤΙΚΟ|ΣΚΟΠΟΣ/i.test(t);
+                });
+                if (leafTexts.length) {
+                    return { type: "text", el: leafTexts[0] };
+                }
+                node = node.parentElement;
+            }
+        }
+        return null;
+    }
+
+    function setSelectOptionByText(selectEl, targetRegex) {
+        if (!selectEl || selectEl.tagName !== "SELECT") return false;
+        const opt = Array.from(selectEl.options).find(o => targetRegex.test(clean(o.textContent || o.value || "")));
+        if (!opt) return false;
+        if (selectEl.value !== opt.value) {
+            selectEl.value = opt.value;
+            selectEl.dispatchEvent(new Event("input", { bubbles: true }));
+            selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        return true;
+    }
+
+    function trackManualEdits(ctrl, onManual) {
+        if (!ctrl || ctrl.dataset.tritonTracked) return;
+        ctrl.dataset.tritonTracked = "1";
+        ctrl.addEventListener("change", (ev) => {
+            if (ev.isTrusted) onManual();
+        });
+        ctrl.addEventListener("input", (ev) => {
+            if (ev.isTrusted) onManual();
+        });
+    }
+
+    function applyDefaultVatToRows() {
+        const rows = document.querySelectorAll("#itemsBody tr, .item-row, tr");
+        rows.forEach(row => {
+            const vatInput = row.querySelector(".item-vat, input[name*='vat' i], input[id*='vat' i]");
+            if (vatInput && !vatInput.dataset.tritonVatTouched) {
+                vatInput.addEventListener("input", (ev) => {
+                    if (ev.isTrusted) vatInput.dataset.tritonVatTouched = "1";
+                });
+                vatInput.addEventListener("change", (ev) => {
+                    if (ev.isTrusted) vatInput.dataset.tritonVatTouched = "1";
+                });
+                if (clean(vatInput.value) === "24" || clean(vatInput.value) === "") {
+                    vatInput.value = DEFAULT_VAT;
+                    vatInput.dispatchEvent(new Event("input", { bubbles: true }));
+                    vatInput.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            }
+
+            const vatSelect = row.querySelector("select.item-vat, select[name*='vat' i], select[id*='vat' i]");
+            if (vatSelect && !vatSelect.dataset.tritonVatTouched) {
+                vatSelect.addEventListener("change", (ev) => {
+                    if (ev.isTrusted) vatSelect.dataset.tritonVatTouched = "1";
+                });
+                if (clean(vatSelect.value) === "24") {
+                    setSelectOptionByText(vatSelect, /^13%?$/);
+                }
+            }
+        });
+    }
+
+    function applyDraftDefaults(numberValue, force) {
+        const purposeMatch = findExactCardForLabel(/^ΣΚΟΠΟΣ ΔΙΑΚΙΝΗΣΗΣ\*?$/i);
+        if (purposeMatch && purposeMatch.ctrl) {
+            const c = purposeMatch.ctrl;
+            trackManualEdits(c, () => { manualPurposeTouched = true; });
+            if (force || !manualPurposeTouched) {
+                if (c.tagName === "SELECT") {
+                    setSelectOptionByText(c, /^Πώληση$/i) || setSelectOptionByText(c, /πώληση/i);
+                } else if (clean(c.value) !== "Πώληση") {
+                    c.value = "Πώληση";
+                    c.dispatchEvent(new Event("input", { bubbles: true }));
+                    c.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            }
+        }
+
+        const reasonMatch = findExactCardForLabel(/^ΑΙΤΙΟΛΟΓΙΑ ΠΡΟΣΧΕΔΙΟΥ$/i);
+        if (reasonMatch && reasonMatch.ctrl) {
+            const c = reasonMatch.ctrl;
+            trackManualEdits(c, () => { manualReasonTouched = true; });
+            if (force || !manualReasonTouched) {
+                if (c.tagName === "SELECT") {
+                    setSelectOptionByText(c, /ΠΑΡΑΓΓΕΛΙΑ\s*ΔΙΑΝΟΜΗΣ/i);
+                } else if (!/ΠΑΡΑΓΓΕΛΙΑ\s*ΔΙΑΝΟΜΗΣ/i.test(clean(c.value))) {
+                    c.value = "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ";
+                    c.dispatchEvent(new Event("input", { bubbles: true }));
+                    c.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            }
+        }
+
+        const seqTarget = findSeriesCard();
+        if (seqTarget && (force || !manualSeqTouched)) {
+            const val = numberValue || peekDraftNumber();
+            if (seqTarget.type === "input") {
+                trackManualEdits(seqTarget.el, () => { manualSeqTouched = true; });
+                if (clean(seqTarget.el.value) !== val) {
+                    seqTarget.el.value = val;
+                    seqTarget.el.dispatchEvent(new Event("input", { bubbles: true }));
+                    seqTarget.el.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            } else if (seqTarget.type === "text") {
+                if (clean(seqTarget.el.textContent) !== val) {
+                    seqTarget.el.textContent = val;
+                }
+            }
+        }
+
+        applyDefaultVatToRows();
+    }
+
+    function findValueNearLabel(labelRegex) {
+        const match = findExactCardForLabel(labelRegex);
+        if (match && match.ctrl && clean(match.ctrl.value)) {
+            return clean(match.ctrl.value);
+        }
+        return "";
+    }
+
+    function collectOrderDataForInvoice() {
+        const cust = window.currentCustomer || {};
+        const custName = clean((document.getElementById("custName") || {}).value || cust.name || "");
+        const deliveryPlace = clean(
+            (document.getElementById("deliveryPlace") || {}).value ||
+            findValueNearLabel(/ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ/i) ||
+            ""
+        );
+        const distVal = clean(
+            (document.getElementById("tritonDistributionField") || {}).value ||
+            findValueNearLabel(/ΔΙΑΝΟΜΗ/i) ||
+            ""
+        );
+        const trVal = clean(
+            (document.getElementById("tritonTransportField") || {}).value ||
+            findValueNearLabel(/ΜΕΤΑΦΟΡΙΚΗ|ΠΡΑΚΤΟΡΕΙΟ/i) ||
+            ""
+        );
+        const reason = clean(
+            (document.getElementById("creditReason") || {}).value ||
+            findValueNearLabel(/ΑΙΤΙΟΛΟΓΙΑ ΠΡΟΣΧΕΔΙΟΥ/i) ||
+            "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ"
+        );
+        const notes = clean((document.querySelector("textarea") || {}).value || "");
+
+        const items = [];
+        document.querySelectorAll("#itemsBody tr").forEach(r => {
+            const desc = clean((r.querySelector(".item-desc") || {}).value);
+            const qty = num((r.querySelector(".item-qty") || {}).value);
+            const price = num((r.querySelector(".item-price") || {}).value);
+            const disc = num((r.querySelector(".item-disc") || {}).value);
+            const vat = num((r.querySelector(".item-vat") || {}).value, 13);
+            if (desc || qty > 0 || price > 0) {
+                items.push({
+                    description: desc,
+                    product_name: desc,
+                    quantity: qty || 1,
+                    price: price,
+                    discount: disc,
+                    vat: vat
+                });
+            }
+        });
+
+        return {
+            sourceOrderId: window.__editingOrderId || null,
+            customer: Object.assign({}, cust, { name: custName }),
+            customerName: custName,
+            deliveryPlace,
+            branchName: deliveryPlace,
+            distribution: distVal,
+            transporter: trVal,
+            purpose: "Πώληση",
+            reason,
+            notes,
+            items
+        };
+    }
+
+    function getInvoicePageUrl() {
+        const loc = window.location;
+        const path = loc.pathname || "/";
+        const baseDir = path.endsWith("/") ? path : path.replace(/[^/]*$/, "");
+        return loc.origin + baseDir + "invoice.html";
+    }
+
+    function goToInvoiceWithOrder(orderData) {
+        if (!orderData) return false;
+        window.__tritonOrderForInvoice = orderData;
+        try {
+            sessionStorage.setItem("triton_order_for_invoice", JSON.stringify(orderData));
+        } catch (_) {}
+        window.location.href = getInvoicePageUrl();
+        return true;
+    }
+
+    function attachBridge() {
+        applyDraftDefaults(peekDraftNumber(), false);
+
+        const btns = Array.from(document.querySelectorAll("button")).filter(el => {
+            if (el.closest("#tritonCustomerLedgerModal, #tritonSavedOrdersModal")) return false;
+            return /ΟΡΙΣΤΙΚΟΠΟΙΗΣΗ|ΕΚΤΥΠΩΣΗ|ΑΠΟΘΗΚΕΥΣΗ|ΚΑΤΑΧΩΡΗΣΗ/i.test(el.textContent || "") || el.id === "finalizeBtn";
+        });
+
+        btns.forEach(btn => {
+            const txt = clean(btn.textContent || "");
+            const isPrintOrFinalize = /ΟΡΙΣΤΙΚΟΠΟΙΗΣΗ|ΕΚΤΥΠΩΣΗ/i.test(txt) || btn.id === "finalizeBtn";
+
+            if (isPrintOrFinalize && !btn.dataset.tritonInvoiceBridgeBound) {
+                btn.dataset.tritonInvoiceBridgeBound = "1";
+                btn.addEventListener("click", function (ev) {
+                    const payload = collectOrderDataForInvoice();
+                    const hasOrderContext = Boolean(window.__editingOrderId || payload.customerName || (payload.items && payload.items.length));
+                    if (!hasOrderContext) return;
+
+                    ev.preventDefault();
+                    ev.stopImmediatePropagation();
+                    incrementDraftNumber();
+                    goToInvoiceWithOrder(payload);
+                }, true);
+            } else if (!isPrintOrFinalize && !btn.dataset.tritonDraftSeqBound) {
+                btn.dataset.tritonDraftSeqBound = "1";
+                btn.addEventListener("click", function () {
+                    const nextNum = incrementDraftNumber();
+                    setTimeout(() => applyDraftDefaults(nextNum, true), 100);
+                });
+            }
+        });
+    }
+
+    function runSync() {
+        attachBridge();
+        applyDraftDefaults(peekDraftNumber(), false);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", runSync);
+    } else {
+        runSync();
+    }
+
+    const observer = new MutationObserver(() => {
+        applyDraftDefaults(peekDraftNumber(), false);
+    });
+    if (document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
+    setTimeout(() => {
+        runSync();
+        observer.disconnect();
+    }, 3000);
+})();
 </script>
 </body>
 </html>

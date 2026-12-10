@@ -9456,5 +9456,100 @@ document.addEventListener('DOMContentLoaded', async function() {
 })();
 //]]>
 </script>
+        <script>
+(function () {
+    function num(v, fallback) {
+        if (v === undefined || v === null || v === "") return fallback ?? 0;
+        const n = parseFloat(String(v).replace(",", ".").trim());
+        return Number.isFinite(n) ? n : (fallback ?? 0);
+    }
+
+    async function hydrateInvoiceFromOrder() {
+        let raw = null;
+        try {
+            raw = sessionStorage.getItem("triton_order_for_invoice");
+        } catch (_) {}
+        if (!raw) return;
+
+        let orderData = null;
+        try {
+            orderData = JSON.parse(raw);
+        } catch (_) {
+            return;
+        }
+        if (!orderData) return;
+
+        try {
+            sessionStorage.removeItem("triton_order_for_invoice");
+        } catch (_) {}
+
+        const custEl = document.getElementById("invCustomer") || document.getElementById("custName");
+        if (custEl && orderData.customerName) {
+            custEl.value = orderData.customerName;
+            custEl.dispatchEvent(new Event("input", { bubbles: true }));
+            custEl.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+
+        const branchEl = document.getElementById("deliveryPoint");
+        if (branchEl) {
+            branchEl.value = orderData.deliveryPlace || "ΕΔΡΑ";
+            branchEl.dispatchEvent(new Event("input", { bubbles: true }));
+            branchEl.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+
+        if (orderData.customer && (orderData.customer.id || orderData.customer.afm || orderData.customerName)) {
+            window.currentCustomer = orderData.customer;
+            if (orderData.customer.id) {
+                window.currentCustomerId = orderData.customer.id;
+            }
+            if (typeof window.applyCustomerPricingContext === "function") {
+                await window.applyCustomerPricingContext(orderData.customer);
+            }
+        }
+
+        const itemsContainer = document.getElementById("itemsList") || document.getElementById("itemsContainer");
+        if (itemsContainer && typeof window.addNewRowWithData === "function") {
+            itemsContainer.innerHTML = "";
+            const rows = Array.isArray(orderData.items) && orderData.items.length
+                ? orderData.items
+                : [{ description: "", quantity: 1, price: 0, vat: 24, discount: 0 }];
+
+            for (const item of rows) {
+                const rawVat = num(item.vat, 24);
+                const vatRate = rawVat > 1 ? rawVat / 100 : rawVat;
+                window.addNewRowWithData(
+                    item.description || item.product_name || "",
+                    num(item.quantity, 1),
+                    num(item.price, 0),
+                    vatRate
+                );
+
+                const lastRow = itemsContainer.lastElementChild;
+                const discVal = num(item.discount, 0);
+                if (lastRow && discVal > 0) {
+                    const discInp = lastRow.querySelector(".row-disc");
+                    if (discInp) {
+                        discInp.value = discVal;
+                        discInp.dispatchEvent(new Event("input", { bubbles: true }));
+                        discInp.dispatchEvent(new Event("change", { bubbles: true }));
+                    }
+                }
+            }
+        }
+
+        if (typeof window.calculateTotal === "function") {
+            window.calculateTotal();
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => {
+            setTimeout(hydrateInvoiceFromOrder, 120);
+        });
+    } else {
+        setTimeout(hydrateInvoiceFromOrder, 120);
+    }
+})();
+</script>
 </body>
 </html>

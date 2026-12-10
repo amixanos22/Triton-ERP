@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+  <!DOCTYPE html>
 <html lang="el">
 <head>
   <meta charset="UTF-8" />
@@ -436,14 +436,13 @@
     <div id="statusBanner" style="font-size:12px;font-weight:700;color:#0077b6;">Έτοιμο για καταχώρηση</div>
   </div>
 
-<div class="header-grid">
+  <div class="header-grid">
     <div class="logo-card">
-      <img
-        id="elatiLogoImg"
-        alt="Elati Logo"
-        src="https://i.postimg.cc/25LpnBZy/1.jpg"
-        onerror="this.remove(); this.parentElement.innerHTML='<div style=\'font-size:28px;font-weight:900;color:#d62828;letter-spacing:1px;font-family:Georgia,serif;\'>Elati</div>';"
-      />
+     <img
+  id="elatiLogoImg"
+  alt="Elati Logo"
+  src="https://i.postimg.cc/25LpnBZy/1.jpg"
+/>
     </div>
 
     <div class="company-info">
@@ -462,6 +461,7 @@
       <div class="mark-label">MARK: --------</div>
     </div>
   </div>
+
   <div class="doc-badge">ΠΡΟΣΧΕΔΙΟ ΠΑΡΑΓΓΕΛΙΑΣ & ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ</div>
 
   <div class="meta-strip">
@@ -1473,6 +1473,798 @@
     } else {
         init();
     }
+})();
+//]]>
+</script>
+<script>
+//<![CDATA[
+(function () {
+    const SUPABASE_URL = "https://pizzmcznytsfqlxnttbv.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
+
+    function getSb() {
+        if (window.client && typeof window.client.from === "function") return window.client;
+        if (window._supabase && typeof window._supabase.from === "function") return window._supabase;
+        if (window.supabase && typeof window.supabase.createClient === "function") {
+            window.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            return window.client;
+        }
+        return null;
+    }
+
+    function clean(v) {
+        return String(v || "").replace(/\s+/g, " ").trim();
+    }
+
+    function num(v) {
+        if (typeof v === "number") return isFinite(v) ? v : 0;
+        const s = String(v || "").replace(/[€\s]/g, "").replace(",", ".");
+        const n = parseFloat(s);
+        return isNaN(n) ? 0 : n;
+    }
+
+    // =========================================================
+    // 1. ΑΥΤΟΜΑΤΟΣ ΚΑΘΑΡΙΣΜΟΣ ΑΓΝΩΣΤΩΝ ΣΤΗΛΩΝ ΣΤΟ TRANSACTIONS
+    // =========================================================
+    const BAD_TX_COLS = new Set([
+        "customer_afm",
+        "customer_name",
+        "status",
+        "total",
+        "grand_total",
+        "net_amount",
+        "vat_amount",
+        "doc_type",
+        "doc_series",
+        "branch_name",
+        "distribution",
+        "transport_company",
+        "transporter_name"
+    ]);
+
+    function stripBadCols(obj) {
+        if (!obj || typeof obj !== "object") return obj;
+        if (Array.isArray(obj)) return obj.map(stripBadCols);
+        const out = {};
+        for (const k of Object.keys(obj)) {
+            if (!BAD_TX_COLS.has(k)) {
+                out[k] = obj[k];
+            }
+        }
+        return out;
+    }
+
+    function patchSupabaseTransactions() {
+        const sb = getSb();
+        if (!sb || typeof sb.from !== "function" || sb.__tritonTxPatched) return;
+        sb.__tritonTxPatched = true;
+
+        const origFrom = sb.from.bind(sb);
+        sb.from = function (table) {
+            const q = origFrom(table);
+            if (table !== "transactions") return q;
+
+            if (typeof q.insert === "function") {
+                const origInsert = q.insert.bind(q);
+                q.insert = function (values, opts) {
+                    return origInsert(stripBadCols(values), opts);
+                };
+            }
+            if (typeof q.update === "function") {
+                const origUpdate = q.update.bind(q);
+                q.update = function (values, opts) {
+                    return origUpdate(stripBadCols(values), opts);
+                };
+            }
+            if (typeof q.upsert === "function") {
+                const origUpsert = q.upsert.bind(q);
+                q.upsert = function (values, opts) {
+                    return origUpsert(stripBadCols(values), opts);
+                };
+            }
+            return q;
+        };
+    }
+
+    // =========================================================
+    // 2. ENTER & ΓΡΑΜΜΕΣ ΕΙΔΩΝ (#itemsBody)
+    // =========================================================
+    let lastSelectedRow = null;
+
+    function createNewItemRow() {
+        const tbody = document.getElementById("itemsBody");
+        if (!tbody) return null;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="text" class="item-desc" placeholder="Είδος..." /></td>
+          <td class="num"><input type="number" class="num-inp item-qty" value="1" step="any" /></td>
+          <td class="num"><input type="number" class="num-inp item-price" value="0.00" step="0.01" /></td>
+          <td class="num"><input type="number" class="num-inp item-disc" value="0" step="any" /></td>
+          <td class="num"><input type="number" class="num-inp item-vat" value="13" step="any" /></td>
+          <td class="num"><strong class="item-total">0.00 €</strong></td>
+          <td><button type="button" class="row-del-btn" title="Αφαίρεση γραμμής">×</button></td>
+        `;
+        tbody.appendChild(tr);
+        return tr;
+    }
+
+    function focusQtyInRow(row) {
+        if (!row) return;
+        const qtyInp = row.querySelector(".item-qty");
+        if (!qtyInp) return;
+
+        setTimeout(() => {
+            qtyInp.focus();
+            qtyInp.select();
+        }, 70);
+    }
+
+    document.addEventListener("focusin", function (ev) {
+        if (ev.target && ev.target.matches("#itemsBody .item-desc")) {
+            lastSelectedRow = ev.target.closest("tr");
+        }
+    }, true);
+
+    document.addEventListener("click", function (ev) {
+        const prodOption = ev.target.closest("#tritonUnifiedProdBox [data-pi]");
+        if (prodOption) {
+            const row = lastSelectedRow || document.querySelector("#itemsBody tr:last-child");
+            focusQtyInRow(row);
+            return;
+        }
+
+        const delBtn = ev.target.closest(".row-del-btn");
+        if (!delBtn) return;
+        const tbody = document.getElementById("itemsBody");
+        const row = delBtn.closest("tr");
+        if (!tbody || !row) return;
+
+        if (tbody.querySelectorAll("tr").length > 1) {
+            row.remove();
+        } else {
+            row.querySelector(".item-desc").value = "";
+            row.querySelector(".item-qty").value = "1";
+            row.querySelector(".item-price").value = "0.00";
+            row.querySelector(".item-disc").value = "0";
+            row.querySelector(".item-total").textContent = "0.00 €";
+        }
+        const qtyInp = tbody.querySelector(".item-qty");
+        if (qtyInp) qtyInp.dispatchEvent(new Event("input", { bubbles: true }));
+    }, true);
+
+    document.addEventListener("keydown", function (ev) {
+        if (ev.key !== "Enter") return;
+
+        const target = ev.target;
+        if (!target || !target.closest("#itemsBody")) return;
+
+        const row = target.closest("tr");
+        const prodBox = document.getElementById("tritonUnifiedProdBox");
+
+        if (target.classList.contains("item-desc")) {
+            ev.preventDefault();
+            lastSelectedRow = row;
+            if (prodBox && prodBox.style.display !== "none") {
+                const firstItem = prodBox.querySelector("[data-pi='0']");
+                if (firstItem) {
+                    firstItem.click();
+                    focusQtyInRow(row);
+                    return;
+                }
+            }
+            focusQtyInRow(row);
+            return;
+        }
+
+        if (target.matches(".item-qty, .item-price, .item-disc, .item-vat")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+
+            let nextRow = row.nextElementSibling;
+            if (!nextRow || (nextRow.querySelector(".item-desc") && nextRow.querySelector(".item-desc").value.trim() !== "")) {
+                nextRow = createNewItemRow();
+            }
+            if (nextRow) {
+                const nextDesc = nextRow.querySelector(".item-desc");
+                if (nextDesc) {
+                    lastSelectedRow = nextRow;
+                    nextDesc.focus();
+                }
+            }
+        }
+    }, true);
+
+    // =========================================================
+    // 3. ΔΙΑΝΟΜΕΣ & ΑΠΟΘΗΚΕΥΜΕΝΕΣ ΠΑΡΑΓΓΕΛΙΕΣ
+    // =========================================================
+    let cachedOrders = [];
+    let knownRouteNames = [];
+    let selectedDistributionName = null;
+
+    function extractDistribution(order) {
+        let distVal = clean(order.distribution);
+        if (!distVal && order.notes) {
+            const parts = String(order.notes).split("|");
+            for (const part of parts) {
+                const p = part.trim();
+                if (/^Distribution:/i.test(p)) {
+                    distVal = clean(p.replace(/^Distribution:\s*/i, ""));
+                    break;
+                }
+            }
+        }
+        return distVal || "Χωρίς Διανομή";
+    }
+
+    function extractTransporter(order) {
+        let trVal = clean(order.transport_company || order.transporter_name);
+        if (!trVal && order.notes) {
+            const parts = String(order.notes).split("|");
+            for (const part of parts) {
+                const p = part.trim();
+                if (/^Transporter:/i.test(p)) {
+                    trVal = clean(p.replace(/^Transporter:\s*/i, ""));
+                    break;
+                }
+            }
+        }
+        return trVal;
+    }
+
+    function bindSavedOrdersButton() {
+        const btn = Array.from(document.querySelectorAll("button, a")).find(el =>
+            /Προσθήκη Είδους|Αποθηκευμένες Παραγγελίες|Διανομές & Παραγγελίες/i.test(el.textContent || "")
+        );
+        if (!btn || btn.dataset.tritonSavedOrdersBound) return;
+        btn.dataset.tritonSavedOrdersBound = "1";
+
+        btn.removeAttribute("onclick");
+        btn.textContent = "📂 Διανομές & Παραγγελίες";
+        btn.title = "Επιλογή διανομής και επεξεργασία παραγγελιών";
+
+        btn.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            openSavedOrdersModal();
+        }, true);
+    }
+
+    function ensureSavedOrdersModal() {
+        let modal = document.getElementById("tritonSavedOrdersModal");
+        if (modal) return modal;
+
+        modal = document.createElement("div");
+        modal.id = "tritonSavedOrdersModal";
+        modal.style.cssText = "display:none;position:fixed;inset:0;background:rgba(0,45,92,0.65);z-index:2147483646;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px);";
+
+        modal.innerHTML = `
+            <div style="background:#ffffff;width:100%;max-width:1020px;max-height:86vh;border-radius:14px;border:2px solid #00b4d8;box-shadow:0 20px 45px rgba(0,45,92,0.35);display:flex;flex-direction:column;overflow:hidden;font-family:'Segoe UI',sans-serif;">
+                <div style="background:#002d5c;color:#ffffff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #00b4d8;gap:12px;">
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <button type="button" id="tritonBackToRoutesBtn" style="display:none;background:#0077b6;color:#ffffff;border:1px solid #00b4d8;padding:6px 12px;border-radius:7px;font-weight:700;cursor:pointer;">⬅ Διανομές</button>
+                        <span id="tritonModalHeading" style="font-size:18px;font-weight:800;letter-spacing:0.3px;">📂 ΔΙΑΝΟΜΕΣ ΑΠΟΘΗΚΕΥΜΕΝΩΝ ΠΑΡΑΓΓΕΛΙΩΝ</span>
+                        <span id="tritonSavedOrdersCount" style="background:#0077b6;color:#ffffff;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700;">0</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <button type="button" id="tritonRefreshSavedOrdersBtn" style="background:#0077b6;color:#ffffff;border:1px solid #00b4d8;padding:7px 14px;border-radius:7px;font-weight:700;cursor:pointer;white-space:nowrap;">🔄 Ανανέωση</button>
+                        <button type="button" id="tritonCloseSavedOrdersBtn" style="background:#0077b6;color:#ffffff;border:1px solid #00b4d8;padding:7px 14px;border-radius:7px;font-weight:700;cursor:pointer;">✕ Κλείσιμο</button>
+                    </div>
+                </div>
+
+                <div id="tritonSavedOrdersContent" style="padding:18px 22px;overflow-y:auto;flex:1;"></div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        modal.querySelector("#tritonCloseSavedOrdersBtn").addEventListener("click", () => {
+            modal.style.display = "none";
+        });
+        modal.addEventListener("click", (ev) => {
+            if (ev.target === modal) modal.style.display = "none";
+        });
+        modal.querySelector("#tritonRefreshSavedOrdersBtn").addEventListener("click", loadSavedOrdersList);
+        modal.querySelector("#tritonBackToRoutesBtn").addEventListener("click", () => {
+            selectedDistributionName = null;
+            renderCurrentView();
+        });
+
+        return modal;
+    }
+
+    function renderCurrentView() {
+        if (selectedDistributionName !== null) {
+            renderOrdersInDistribution(selectedDistributionName);
+        } else {
+            renderDistributionsList();
+        }
+    }
+
+    function renderDistributionsList() {
+        const headingEl = document.getElementById("tritonModalHeading");
+        const backBtn = document.getElementById("tritonBackToRoutesBtn");
+        const contentEl = document.getElementById("tritonSavedOrdersContent");
+        const countEl = document.getElementById("tritonSavedOrdersCount");
+        if (!contentEl) return;
+
+        if (headingEl) headingEl.textContent = "📂 ΔΙΑΝΟΜΕΣ ΑΠΟΘΗΚΕΥΜΕΝΩΝ ΠΑΡΑΓΓΕΛΙΩΝ";
+        if (backBtn) backBtn.style.display = "none";
+
+        const map = new Map();
+        cachedOrders.forEach(o => {
+            const dName = extractDistribution(o);
+            if (!map.has(dName)) {
+                map.set(dName, { name: dName, orders: [], totalAmount: 0 });
+            }
+            const grp = map.get(dName);
+            grp.orders.push(o);
+            grp.totalAmount += num(o.grand_total ?? o.total ?? o.amount);
+        });
+
+        knownRouteNames.forEach(rName => {
+            if (!map.has(rName)) {
+                map.set(rName, { name: rName, orders: [], totalAmount: 0 });
+            }
+        });
+
+        const groups = Array.from(map.values()).sort((a, b) => {
+            if (a.name === "Χωρίς Διανομή") return 1;
+            if (b.name === "Χωρίς Διανομή") return -1;
+            return b.orders.length - a.orders.length || a.name.localeCompare(b.name, "el");
+        });
+
+        if (countEl) countEl.textContent = String(groups.length);
+
+        if (!groups.length) {
+            contentEl.innerHTML = `<div style="padding:28px;text-align:center;color:#64748b;">Δεν βρέθηκαν διανομές.</div>`;
+            return;
+        }
+
+        contentEl.innerHTML = `
+            <table style="width:100%;border-collapse:collapse;font-size:14px;">
+                <thead>
+                    <tr style="background:#002d5c;color:#ffffff;text-align:left;">
+                        <th style="padding:11px 14px;border-radius:6px 0 0 0;">ΔΙΑΝΟΜΗ</th>
+                        <th style="padding:11px 14px;text-align:center;">ΠΑΡΑΓΓΕΛΙΕΣ</th>
+                        <th style="padding:11px 14px;text-align:right;">ΣΥΝΟΛΟ (€)</th>
+                        <th style="padding:11px 14px;text-align:right;border-radius:0 6px 0 0;">ΕΠΙΛΟΓΗ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${groups.map(g => `
+                        <tr data-route-row="${encodeURIComponent(g.name)}" style="border-bottom:1px solid #e0f2fe;cursor:pointer;transition:background 0.15s;" onmouseover="this.style.background='#f0f9ff'" onmouseout="this.style.background='#ffffff'">
+                            <td style="padding:13px 14px;font-weight:800;color:#002d5c;">🚚 ${clean(g.name)}</td>
+                            <td style="padding:13px 14px;text-align:center;">
+                                <span style="background:#e0f2fe;color:#002d5c;border:1px solid #00b4d8;padding:4px 12px;border-radius:14px;font-weight:800;">${g.orders.length}</span>
+                            </td>
+                            <td style="padding:13px 14px;text-align:right;font-weight:800;color:#0077b6;white-space:nowrap;">${g.totalAmount.toFixed(2)} €</td>
+                            <td style="padding:13px 14px;text-align:right;white-space:nowrap;">
+                                <button type="button" data-open-route="${encodeURIComponent(g.name)}" style="background:#0077b6;color:#ffffff;border:1px solid #00b4d8;padding:7px 14px;border-radius:7px;font-weight:700;cursor:pointer;">Άνοιγμα ➜</button>
+                            </td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        `;
+
+        contentEl.querySelectorAll("[data-open-route]").forEach(btn => {
+            btn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                selectedDistributionName = decodeURIComponent(btn.getAttribute("data-open-route"));
+                renderCurrentView();
+            });
+        });
+
+        contentEl.querySelectorAll("[data-route-row]").forEach(tr => {
+            tr.addEventListener("click", () => {
+                selectedDistributionName = decodeURIComponent(tr.getAttribute("data-route-row"));
+                renderCurrentView();
+            });
+        });
+    }
+
+    function renderOrdersInDistribution(distName) {
+        const headingEl = document.getElementById("tritonModalHeading");
+        const backBtn = document.getElementById("tritonBackToRoutesBtn");
+        const contentEl = document.getElementById("tritonSavedOrdersContent");
+        const countEl = document.getElementById("tritonSavedOrdersCount");
+        if (!contentEl) return;
+
+        if (headingEl) headingEl.textContent = `🚚 ${clean(distName)}`;
+        if (backBtn) backBtn.style.display = "inline-block";
+
+        const filtered = cachedOrders.filter(o => extractDistribution(o) === distName);
+        if (countEl) countEl.textContent = String(filtered.length);
+
+        if (!filtered.length) {
+            contentEl.innerHTML = `<div style="padding:28px;text-align:center;color:#64748b;">Δεν υπάρχουν παραγγελίες σε αυτή τη διανομή.</div>`;
+            return;
+        }
+
+        contentEl.innerHTML = `
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead>
+                    <tr style="background:#002d5c;color:#ffffff;text-align:left;">
+                        <th style="padding:10px 12px;border-radius:6px 0 0 0;">ΗΜ/ΝΙΑ</th>
+                        <th style="padding:10px 12px;">ΣΕΙΡΑ</th>
+                        <th style="padding:10px 12px;">ΠΕΛΑΤΗΣ</th>
+                        <th style="padding:10px 12px;">ΥΠΟΚΑΤΑΣΤΗΜΑ</th>
+                        <th style="padding:10px 12px;text-align:right;">ΣΥΝΟΛΟ</th>
+                        <th style="padding:10px 12px;text-align:right;border-radius:0 6px 0 0;">ΕΝΕΡΓΕΙΕΣ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${filtered.map(o => {
+                        const dt = o.created_at ? new Date(o.created_at).toLocaleString("el-GR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "-";
+                        const total = num(o.grand_total ?? o.total ?? o.amount).toFixed(2) + " €";
+                        return `
+                            <tr style="border-bottom:1px solid #e0f2fe;transition:background 0.15s;" onmouseover="this.style.background='#f0f9ff'" onmouseout="this.style.background='#ffffff'">
+                                <td style="padding:10px 12px;color:#475569;white-space:nowrap;">${dt}</td>
+                                <td style="padding:10px 12px;font-weight:700;color:#002d5c;">${clean(o.doc_series) || "-"}</td>
+                                <td style="padding:10px 12px;">
+                                    <div style="font-weight:700;color:#002d5c;">${clean(o.customer_name) || "Χωρίς επωνυμία"}</div>
+                                    ${o.customer_afm ? `<div style="font-size:11px;color:#0077b6;">ΑΦΜ: ${clean(o.customer_afm)}</div>` : ""}
+                                </td>
+                                <td style="padding:10px 12px;color:#334155;">${clean(o.branch_name) || "-"}</td>
+                                <td style="padding:10px 12px;text-align:right;font-weight:800;color:#0077b6;white-space:nowrap;">${total}</td>
+                                <td style="padding:10px 12px;text-align:right;white-space:nowrap;">
+                                    <button type="button" data-open-order="${o.id}" style="background:#0077b6;color:#ffffff;border:1px solid #00b4d8;padding:6px 12px;border-radius:6px;font-weight:700;cursor:pointer;margin-right:6px;">✏️ Επεξεργασία</button>
+                                    <button type="button" data-del-order="${o.id}" title="Διαγραφή παραγγελίας" style="background:#e0f2fe;color:#002d5c;border:1px solid #bae6fd;padding:6px 9px;border-radius:6px;font-weight:700;cursor:pointer;">🗑️</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join("")}
+                </tbody>
+            </table>
+        `;
+
+        contentEl.querySelectorAll("[data-open-order]").forEach(btn => {
+            btn.addEventListener("click", () => loadOrderIntoForm(btn.getAttribute("data-open-order")));
+        });
+
+        contentEl.querySelectorAll("[data-del-order]").forEach(btn => {
+            btn.addEventListener("click", () => deleteSavedOrder(btn.getAttribute("data-del-order")));
+        });
+    }
+
+    async function loadSavedOrdersList() {
+        patchSupabaseTransactions();
+        const sb = getSb();
+        const contentEl = document.getElementById("tritonSavedOrdersContent");
+        if (!sb || !contentEl) return;
+
+        contentEl.innerHTML = `<div style="padding:24px;text-align:center;color:#0077b6;">Φόρτωση διανομών & παραγγελιών...</div>`;
+
+        try {
+            const { data, error } = await sb
+                .from("transactions")
+                .select("*")
+                .order("created_at", { ascending: false })
+                .limit(500);
+
+            if (error) throw error;
+
+            const allRows = Array.isArray(data) ? data : [];
+            cachedOrders = allRows.filter(r => {
+                const t = clean(r.type || r.doc_type).toUpperCase();
+                return t === "ΠΑΡΑΓΓΕΛΙΑ" || t === "ΠΡΟΣΧΕΔΙΟ" || t === "ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ";
+            });
+
+            const routesSet = new Set();
+            const routeSel = document.getElementById("draftRouteSelect");
+            if (routeSel && routeSel.options) {
+                Array.from(routeSel.options).forEach(o => {
+                    const t = clean(o.textContent || o.value);
+                    if (t) routesSet.add(t);
+                });
+            }
+            try {
+                const rDist = await sb.from("distribution").select("*").limit(100);
+                if (!rDist.error && Array.isArray(rDist.data)) {
+                    rDist.data.forEach(d => {
+                        const t = clean(d.name || d.title || d.distribution || d.route_name || "");
+                        if (t) routesSet.add(t);
+                    });
+                }
+            } catch (_) {}
+            knownRouteNames = Array.from(routesSet);
+
+            renderCurrentView();
+        } catch (err) {
+            contentEl.innerHTML = `<div style="padding:20px;text-align:center;color:#b91c1c;">Σφάλμα φόρτωσης: ${err.message || err}</div>`;
+        }
+    }
+
+    function openSavedOrdersModal() {
+        selectedDistributionName = null;
+        ensureSavedOrdersModal().style.display = "flex";
+        loadSavedOrdersList();
+    }
+
+    async function deleteSavedOrder(orderId) {
+        if (!orderId || !confirm("Διαγραφή αυτής της αποθηκευμένης παραγγελίας;")) return;
+        const sb = getSb();
+        if (!sb) return;
+        try {
+            await sb.from("transaction_items").delete().eq("transaction_id", orderId);
+            await sb.from("transactions").delete().eq("id", orderId);
+            await loadSavedOrdersList();
+        } catch (err) {
+            alert("Σφάλμα διαγραφής: " + (err.message || err));
+        }
+    }
+
+    async function loadOrderIntoForm(orderId) {
+        const sb = getSb();
+        if (!sb || !orderId) return;
+
+        try {
+            const order = cachedOrders.find(o => String(o.id) === String(orderId));
+            if (!order) return;
+
+            const { data: items } = await sb
+                .from("transaction_items")
+                .select("*")
+                .eq("transaction_id", order.id);
+
+            let customerObj = {
+                id: order.customer_id || null,
+                name: order.customer_name || "",
+                afm: order.customer_afm || ""
+            };
+            if (order.customer_id) {
+                const { data: custRow } = await sb
+                    .from("customers")
+                    .select("*")
+                    .eq("id", order.customer_id)
+                    .single();
+                if (custRow) customerObj = custRow;
+            }
+
+            const tbody = document.getElementById("itemsBody");
+            const orderItems = Array.isArray(items) && items.length ? items : [{}];
+            if (tbody) {
+                tbody.innerHTML = orderItems.map(() => `
+                    <tr>
+                      <td><input type="text" class="item-desc" placeholder="Είδος..." /></td>
+                      <td class="num"><input type="number" class="num-inp item-qty" value="1" step="any" /></td>
+                      <td class="num"><input type="number" class="num-inp item-price" value="0.00" step="0.01" /></td>
+                      <td class="num"><input type="number" class="num-inp item-disc" value="0" step="any" /></td>
+                      <td class="num"><input type="number" class="num-inp item-vat" value="13" step="any" /></td>
+                      <td class="num"><strong class="item-total">0.00 €</strong></td>
+                      <td><button type="button" class="row-del-btn" title="Αφαίρεση γραμμής">×</button></td>
+                    </tr>
+                `).join("");
+            }
+
+            const rawDist = extractDistribution(order);
+            const distVal = rawDist === "Χωρίς Διανομή" ? "" : rawDist;
+            const trVal = extractTransporter(order);
+            const rawNotes = clean(order.notes);
+            const cleanNotesOnly = rawNotes
+                .split("|")
+                .map(p => p.trim())
+                .filter(p => p && !/^Distribution:/i.test(p) && !/^Transporter:/i.test(p))
+                .join(" | ");
+
+            const docSeriesEl = document.getElementById("docSeries");
+            if (docSeriesEl && order.doc_series) docSeriesEl.value = order.doc_series;
+
+            const reasonEl = document.getElementById("creditReason");
+            if (reasonEl && order.description) reasonEl.value = order.description;
+
+            const notesEl = document.querySelector("textarea");
+            if (notesEl) notesEl.value = cleanNotesOnly;
+
+            if (window.TritonDraftBridge && typeof window.TritonDraftBridge.open === "function") {
+                await window.TritonDraftBridge.open({
+                    customer: customerObj,
+                    deliveryPlace: order.branch_name || "",
+                    distribution: distVal,
+                    transporter: trVal,
+                    items: orderItems
+                });
+            }
+
+            window.__editingOrderId = order.id;
+
+            const modal = document.getElementById("tritonSavedOrdersModal");
+            if (modal) modal.style.display = "none";
+        } catch (err) {
+            alert("Σφάλμα ανοίγματος παραγγελίας: " + (err.message || err));
+        }
+    }
+
+   // =========================================================
+    // 4. ΣΥΝΔΕΣΗ ΠΑΡΑΓΓΕΛΙΑΣ -> ΦΟΡΜΑ ΤΙΜΟΛΟΓΙΟΥ (QR & ΜΑΡΚ)
+    // =========================================================
+    function collectOrderDataForInvoice() {
+        const cust = window.currentCustomer || {};
+        const custName = clean((document.getElementById("custName") || {}).value || cust.name || "");
+        const deliveryPlace = clean((document.getElementById("deliveryPlace") || {}).value || "");
+        const distVal = clean((document.getElementById("tritonDistributionField") || {}).value || "");
+        const trVal = clean((document.getElementById("tritonTransportField") || {}).value || "");
+        const docSeries = clean((document.getElementById("docSeries") || {}).value || "");
+        const reason = clean((document.getElementById("creditReason") || {}).value || "");
+        const notes = clean((document.querySelector("textarea") || {}).value || "");
+
+        const items = [];
+        document.querySelectorAll("#itemsBody tr").forEach(r => {
+            const desc = clean((r.querySelector(".item-desc") || {}).value);
+            const qty = num((r.querySelector(".item-qty") || {}).value);
+            const price = num((r.querySelector(".item-price") || {}).value);
+            const disc = num((r.querySelector(".item-disc") || {}).value);
+            const vat = num((r.querySelector(".item-vat") || {}).value);
+            if (desc || qty > 0 || price > 0) {
+                items.push({
+                    description: desc,
+                    product_name: desc,
+                    quantity: qty || 1,
+                    price: price,
+                    discount: disc,
+                    vat: vat
+                });
+            }
+        });
+
+        return {
+            sourceOrderId: window.__editingOrderId || null,
+            customer: Object.assign({}, cust, { name: custName }),
+            customerName: custName,
+            deliveryPlace,
+            branchName: deliveryPlace,
+            distribution: distVal,
+            transporter: trVal,
+            docSeries,
+            reason,
+            notes,
+            items
+        };
+    }
+
+    function revealInvoiceFormArea() {
+        const anchor =
+            document.getElementById("itemsList") ||
+            document.getElementById("itemsContainer") ||
+            document.getElementById("mainDocType") ||
+            document.getElementById("invCustomer");
+        if (!anchor) return false;
+
+        let el = anchor.parentElement;
+        while (el && el !== document.body && el !== document.documentElement) {
+            const cs = window.getComputedStyle(el);
+            if (cs.display === "none" || cs.visibility === "hidden") {
+                const isFlexModal = cs.display === "none" && /modal|overlay|dialog/i.test(el.id || el.className || "");
+                el.style.setProperty("display", isFlexModal ? "flex" : "block", "important");
+                el.style.setProperty("visibility", "visible", "important");
+            }
+            el = el.parentElement;
+        }
+        anchor.scrollIntoView({ behavior: "smooth", block: "start" });
+        return true;
+    }
+
+    async function bridgeOrderToInvoiceForm(orderData) {
+        if (!orderData) return false;
+
+        window.__tritonOrderForInvoice = orderData;
+        try {
+            sessionStorage.setItem("triton_order_for_invoice", JSON.stringify(orderData));
+        } catch (_) {}
+
+        const visible = revealInvoiceFormArea();
+
+        const custEl = document.getElementById("invCustomer") || document.getElementById("custName");
+        if (custEl && orderData.customerName) {
+            custEl.value = orderData.customerName;
+            custEl.dispatchEvent(new Event("input", { bubbles: true }));
+            custEl.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+
+        const branchEl = document.getElementById("deliveryPoint");
+        if (branchEl) {
+            branchEl.value = orderData.deliveryPlace || "ΕΔΡΑ";
+            branchEl.dispatchEvent(new Event("input", { bubbles: true }));
+            branchEl.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+
+        if (orderData.customer && (orderData.customer.id || orderData.customer.afm || orderData.customerName)) {
+            window.currentCustomer = orderData.customer;
+            if (orderData.customer.id) {
+                window.currentCustomerId = orderData.customer.id;
+            }
+            if (typeof window.applyCustomerPricingContext === "function") {
+                await window.applyCustomerPricingContext(orderData.customer);
+            }
+        }
+
+        const itemsContainer = document.getElementById("itemsList") || document.getElementById("itemsContainer");
+        if (itemsContainer && typeof window.addNewRowWithData === "function") {
+            itemsContainer.innerHTML = "";
+            const rows = orderData.items && orderData.items.length
+                ? orderData.items
+                : [{ description: "", quantity: 1, price: 0, vat: 24, discount: 0 }];
+
+            for (const item of rows) {
+                const rawVat = num(item.vat, 24);
+                const vatRate = rawVat > 1 ? rawVat / 100 : rawVat;
+                window.addNewRowWithData(
+                    item.description || item.product_name || "",
+                    num(item.quantity, 1),
+                    num(item.price, 0),
+                    vatRate
+                );
+
+                const lastRow = itemsContainer.lastElementChild;
+                const discVal = num(item.discount, 0);
+                if (lastRow && discVal > 0) {
+                    const discInput = lastRow.querySelector(".row-disc");
+                    if (discInput) {
+                        discInput.value = discVal;
+                        discInput.dispatchEvent(new Event("input", { bubbles: true }));
+                        discInput.dispatchEvent(new Event("change", { bubbles: true }));
+                    }
+                }
+            }
+        }
+
+        if (typeof window.calculateTotal === "function") {
+            window.calculateTotal();
+        }
+
+        document.dispatchEvent(new CustomEvent("triton:order-transferred-to-invoice", { detail: orderData }));
+
+        if (!visible) {
+            alert(
+                "Τα στοιχεία της παραγγελίας μεταφέρθηκαν στη μνήμη για Τιμολόγιο.\n" +
+                "Πελάτης: " + (orderData.customerName || "-") + "\n" +
+                "Τόπος Παράδοσης: " + (orderData.deliveryPlace || "ΕΔΡΑ") + "\n" +
+                "Είδη: " + (orderData.items ? orderData.items.length : 0)
+            );
+        }
+        return true;
+    }
+
+    window.transferOrderToInvoice = async function () {
+        return await bridgeOrderToInvoiceForm(collectOrderDataForInvoice());
+    };
+
+    function bindFinalizeToInvoiceButton() {
+        const btns = Array.from(document.querySelectorAll("button")).filter(el => {
+            if (el.closest("#tritonCustomerLedgerModal, #tritonSavedOrdersModal")) return false;
+            return /ΟΡΙΣΤΙΚΟΠΟΙΗΣΗ|ΕΚΤΥΠΩΣΗ/i.test(el.textContent || "") || el.id === "finalizeBtn";
+        });
+
+        btns.forEach(btn => {
+            if (btn.dataset.tritonInvoiceBridgeBound) return;
+            btn.dataset.tritonInvoiceBridgeBound = "1";
+
+            btn.addEventListener("click", async function (ev) {
+                const payload = collectOrderDataForInvoice();
+                const hasOrderContext = Boolean(window.__editingOrderId || payload.customerName || (payload.items && payload.items.length));
+                if (!hasOrderContext) return;
+
+                ev.preventDefault();
+                ev.stopImmediatePropagation();
+
+                await bridgeOrderToInvoiceForm(payload);
+            }, true);
+        });
+    }
+    function initAll() {
+        patchSupabaseTransactions();
+        bindSavedOrdersButton();
+        bindFinalizeToInvoiceButton();
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initAll);
+    } else {
+        initAll();
+    }
+    setTimeout(initAll, 500);
+    setTimeout(initAll, 1500);
 })();
 //]]>
 </script>

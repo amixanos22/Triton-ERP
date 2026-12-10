@@ -2079,15 +2079,78 @@
    // =========================================================
     // 4. ΑΜΕΣΟ ΑΝΟΙΓΜΑ invoice.html ΜΕ ΤΑ ΣΤΟΙΧΕΙΑ ΠΑΡΑΓΓΕΛΙΑΣ
     // =========================================================
+   function dedupePipeText(text) {
+        const raw = String(text || "").trim();
+        if (!raw) return "";
+        const parts = raw.split("|").map(p => clean(p)).filter(Boolean);
+        const seen = new Set();
+        const unique = [];
+
+        // Πιάνουμε ζεύγη "Τηλ: ..." + "ΑΓ. ΑΝΝΗΣ..." αν επαναλαμβάνονται
+        for (let i = 0; i < parts.length; i++) {
+            const cur = parts[i];
+            const next = parts[i + 1];
+            const pairKey = (next && /^τηλ/i.test(cur)) ? clean(cur + " | " + next).toLowerCase() : cur.toLowerCase();
+            if (!seen.has(pairKey)) {
+                seen.add(pairKey);
+                if (next && /^τηλ/i.test(cur)) {
+                    unique.push(cur, next);
+                    i++;
+                } else {
+                    unique.push(cur);
+                }
+            }
+        }
+        return unique.join(" | ");
+    }
+
+    function normalizeNotesTextarea() {
+        const ta = document.querySelector("textarea");
+        if (!ta) return "";
+        const cleaned = dedupePipeText(ta.value);
+        if (cleaned && clean(ta.value) !== cleaned) {
+            ta.value = cleaned;
+            ta.dispatchEvent(new Event("input", { bubbles: true }));
+            ta.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        return cleaned;
+    }
+
     function collectOrderDataForInvoice() {
         const cust = window.currentCustomer || {};
         const custName = clean((document.getElementById("custName") || {}).value || cust.name || "");
-        const deliveryPlace = clean((document.getElementById("deliveryPlace") || {}).value || "");
-        const distVal = clean((document.getElementById("tritonDistributionField") || {}).value || "");
-        const trVal = clean((document.getElementById("tritonTransportField") || {}).value || "");
-        const docSeries = clean((document.getElementById("docSeries") || {}).value || "");
-        const reason = clean((document.getElementById("creditReason") || {}).value || "");
-        const notes = clean((document.querySelector("textarea") || {}).value || "");
+        const deliveryPlace = clean(
+            (document.getElementById("deliveryPlace") || {}).value ||
+            findValueNearLabel(/ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ ΠΑΡΑΔΟΣΗΣ/i) ||
+            ""
+        );
+        const distVal = clean(
+            (document.getElementById("tritonDistributionField") || {}).value ||
+            findValueNearLabel(/ΔΙΑΝΟΜΗ/i) ||
+            ""
+        );
+        const rawTrVal = clean(
+            (document.getElementById("tritonTransportField") || {}).value ||
+            findValueNearLabel(/ΜΕΤΑΦΟΡΙΚΗ|ΠΡΑΚΤΟΡΕΙΟ/i) ||
+            ""
+        );
+        const reason = clean(
+            (document.getElementById("creditReason") || {}).value ||
+            findValueNearLabel(/ΑΙΤΙΟΛΟΓΙΑ ΠΡΟΣΧΕΔΙΟΥ/i) ||
+            "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ"
+        );
+        const notes = normalizeNotesTextarea();
+
+        // Αν η μεταφορική είναι σκέτο όνομα (π.χ. ΟΜΟΝΟΙΑ) και στις παρατηρήσεις υπάρχουν τηλέφωνο/διεύθυνση, τα ενώνουμε για τον οδηγό
+        let fullTransporter = rawTrVal;
+        if (rawTrVal && notes && !notes.toLowerCase().includes(rawTrVal.toLowerCase())) {
+            fullTransporter = rawTrVal + " — " + notes;
+        } else if (rawTrVal && notes && notes.length > rawTrVal.length) {
+            // Κρατάμε το όνομα μεταφορικής μπροστά αν δεν ξεκινάει ήδη με αυτό
+            if (!notes.toLowerCase().startsWith(rawTrVal.toLowerCase())) {
+                fullTransporter = rawTrVal + " — " + notes;
+            }
+        }
 
         const items = [];
         document.querySelectorAll("#itemsBody tr").forEach(r => {
@@ -2095,7 +2158,7 @@
             const qty = num((r.querySelector(".item-qty") || {}).value);
             const price = num((r.querySelector(".item-price") || {}).value);
             const disc = num((r.querySelector(".item-disc") || {}).value);
-            const vat = num((r.querySelector(".item-vat") || {}).value);
+            const vat = num((r.querySelector(".item-vat") || {}).value, 13);
             if (desc || qty > 0 || price > 0) {
                 items.push({
                     description: desc,
@@ -2115,14 +2178,13 @@
             deliveryPlace,
             branchName: deliveryPlace,
             distribution: distVal,
-            transporter: trVal,
-            docSeries,
+            transporter: fullTransporter,
+            purpose: "Πώληση",
             reason,
             notes,
             items
         };
     }
-
     function getInvoicePageUrl() {
         const loc = window.location;
         const path = loc.pathname || "/";
@@ -2518,6 +2580,55 @@
         observer.disconnect();
     }, 3000);
 })();
+  function cleanNotesField() {
+        const ta = document.querySelector("textarea");
+        if (!ta) return "";
+        const raw = String(ta.value || "").trim();
+        if (!raw) return "";
+
+        // Αν επαναλαμβάνεται το ίδιο μοτίβο/τμήμα ξανά και ξανά, κρατάμε μόνο τις μοναδικές επαναλήψεις
+        const parts = raw.split("|").map(p => clean(p)).filter(Boolean);
+        const result = [];
+        const seen = new Set();
+
+        for (let i = 0; i < parts.length; i++) {
+            const cur = parts[i];
+            const next = parts[i + 1];
+            const isPhoneAndAddr = next && /^τηλ/i.test(cur) && /αγ\.\s*αννης/i.test(next);
+            const chunk = isPhoneAndAddr ? (cur + " | " + next) : cur;
+            const key = chunk.toLowerCase();
+
+            if (!seen.has(key)) {
+                seen.add(key);
+                result.push(chunk);
+            }
+            if (isPhoneAndAddr) i++;
+        }
+
+        const fixed = result.join(" | ");
+        if (fixed && fixed !== clean(ta.value)) {
+            ta.value = fixed;
+            ta.dispatchEvent(new Event("input", { bubbles: true }));
+            ta.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        return fixed;
+    }
+
+    function watchNotesClean() {
+        const ta = document.querySelector("textarea");
+        if (!ta || ta.dataset.tritonNotesWatch) return;
+        ta.dataset.tritonNotesWatch = "1";
+
+        const obs = new MutationObserver(() => cleanNotesField());
+        obs.observe(ta, { attributes: true, childList: true, characterData: true, subtree: true });
+
+        let ticks = 0;
+        const iv = setInterval(() => {
+            cleanNotesField();
+            ticks++;
+            if (ticks >= 15) clearInterval(iv);
+        }, 250);
+    }
 </script>
 </body>
 </html>

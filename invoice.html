@@ -9551,7 +9551,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 })();
 </script>
-        <script>
+      <script>
 (function () {
     function num(v, fallback) {
         if (v === undefined || v === null || v === "") return fallback ?? 0;
@@ -9563,28 +9563,52 @@ document.addEventListener('DOMContentLoaded', async function() {
         return String(v || "").replace(/\s+/g, " ").trim();
     }
 
+    function extractFromNotes(notes, prefixRegex) {
+        if (!notes) return "";
+        const parts = String(notes).split("|");
+        for (const p of parts) {
+            const t = p.trim();
+            if (prefixRegex.test(t)) {
+                return clean(t.replace(prefixRegex, ""));
+            }
+        }
+        return "";
+    }
+
+    function setFieldByIds(ids, val) {
+        if (val === undefined || val === null || clean(val) === "") return false;
+        for (const id of ids) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.value = String(val);
+                el.dispatchEvent(new Event("input", { bubbles: true }));
+                el.dispatchEvent(new Event("change", { bubbles: true }));
+                return true;
+            }
+        }
+        return false;
+    }
+
     function hideUnwantedBottomButtonsAndAddRouteFields(orderData) {
         const printBtn = Array.from(document.querySelectorAll("button")).find(b =>
             /ΟΛΟΚΛΗΡΩΣΗ\s*&\s*ΕΚΤΥΠΩΣΗ/i.test(b.textContent || "")
         );
         const anchorContainer = printBtn ? (printBtn.closest("div.flex, div.row, form, section") || printBtn.parentElement) : null;
 
-        // 1. Απόκρυψη των 2 άχρηστων κουμπιών κάτω αριστερά (χωρίς να κρύψουμε το ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ)
         if (anchorContainer) {
             const candidateBtns = Array.from(anchorContainer.querySelectorAll("button, a")).filter(el => {
                 if (el === printBtn || el.contains(printBtn)) return false;
+                if (el.closest("#tritonInvoiceRouteBar")) return false;
                 if (/ΟΛΟΚΛΗΡΩΣΗ|ΕΚΤΥΠΩΣΗ|ΤΙΜΟΛΟΓΙΟ|MYDATA|QR/i.test(el.textContent || "")) return false;
                 const rect = el.getBoundingClientRect();
                 return rect.height > 0 && rect.height < 90;
             });
 
-            // Κρατάμε μόνο αν υπάρχουν ακριβώς ή έως 2 κουμπιά δίπλα/αριστερά στο κάτω μέρος
             candidateBtns.slice(0, 2).forEach(btn => {
                 btn.style.setProperty("display", "none", "important");
             });
         }
 
-        // 2. Δημιουργία μπάρας ΔΙΑΝΟΜΗΣ & ΠΡΑΚΤΟΡΕΙΟΥ στη θέση τους
         let bar = document.getElementById("tritonInvoiceRouteBar");
         if (!bar) {
             bar = document.createElement("div");
@@ -9614,9 +9638,10 @@ document.addEventListener('DOMContentLoaded', async function() {
         const agencyWrap = document.getElementById("tritonInvAgencyWrap");
 
         if (orderData) {
-            const distVal = clean(orderData.distribution || "");
-            const agencyVal = clean(orderData.transporter || "");
-            const isProvince = Boolean(agencyVal) || /επαρχ|πρακτορ|μεταφορ/i.test(distVal + " " + (orderData.deliveryPlace || "") + " " + (orderData.notes || ""));
+            const notes = orderData.notes || "";
+            const distVal = clean(orderData.distribution || "") || extractFromNotes(notes, /^Distribution:\s*/i);
+            const agencyVal = clean(orderData.transporter || "") || extractFromNotes(notes, /^Transporter:\s*/i);
+            const isProvince = Boolean(agencyVal) || /επαρχ|πρακτορ|μεταφορ/i.test(distVal + " " + (orderData.deliveryPlace || "") + " " + notes);
 
             if (distInp && distVal) {
                 distInp.value = distVal;
@@ -9634,20 +9659,43 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
 
-    function selectCustomerDropdownIfOpen(customerName) {
+    function clickCustomerSuggestionCard(customerName) {
         const target = clean(customerName).toLowerCase();
         if (!target) return;
 
-        setTimeout(() => {
-            const matches = Array.from(document.querySelectorAll("div, li, button, tr")).filter(el => {
-                if (el.children.length > 4) return false;
+        let attempts = 0;
+        const timer = setInterval(() => {
+            attempts++;
+            const cards = Array.from(document.querySelectorAll("div, li, button, tr")).filter(el => {
+                if (el.id === "tritonInvoiceRouteBar" || el.closest("#tritonInvoiceRouteBar")) return false;
+                if (el.children.length > 5) return false;
                 const txt = clean(el.textContent || "");
-                return txt.toLowerCase().includes(target) && /αφμ|μεταμορφωση|επιλογη|πελατ/i.test(txt);
+                const r = el.getBoundingClientRect();
+                return r.width > 80 && r.height > 28 && r.height < 140 &&
+                       txt.toLowerCase().includes(target) &&
+                       (/αφμ/i.test(txt) || /μεταμορφωση/i.test(txt));
             });
-            if (matches.length) {
-                matches[0].click();
+
+            if (cards.length) {
+                cards[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+                cards[0].click();
+                clearInterval(timer);
+            } else if (attempts >= 12) {
+                clearInterval(timer);
             }
         }, 120);
+    }
+
+    function fillCustomerDetailsIfPresent(cust) {
+        if (!cust || typeof cust !== "object") return;
+        setFieldByIds(["custAfm", "customerAfm", "invCustAfm", "afm"], cust.afm || cust.vat_number || "");
+        setFieldByIds(["custDoy", "customerDoy", "invCustDoy", "doy"], cust.doy || "");
+        setFieldByIds(["custCity", "customerCity", "invCustCity", "city"], cust.city || "");
+        setFieldByIds(["custZip", "customerZip", "invCustZip", "zip", "tk"], cust.zip || cust.postal_code || "");
+        setFieldByIds(["custAddress", "customerAddress", "invCustAddress", "address"], cust.address || "");
+        setFieldByIds(["custPhone", "customerPhone", "invCustPhone", "phone"], cust.phone || "");
+        setFieldByIds(["custEmail", "customerEmail", "invCustEmail", "email"], cust.email || "");
+        setFieldByIds(["custJob", "customerJob", "invCustJob", "job"], cust.job || "");
     }
 
     function setDeliveryPointClean(deliveryPlace) {
@@ -9659,7 +9707,6 @@ document.addEventListener('DOMContentLoaded', async function() {
         branchEl.dispatchEvent(new Event("input", { bubbles: true }));
         branchEl.dispatchEvent(new Event("change", { bubbles: true }));
 
-        // Κλείνουμε τυχόν dropdown αναζήτησης "Δεν βρέθηκε κάτι με..."
         setTimeout(() => {
             const popups = Array.from(document.querySelectorAll("div")).filter(d =>
                 /Δεν βρέθηκε κάτι με|Αποτελέσματα:/i.test(d.textContent || "") && d.offsetHeight > 0 && d.offsetHeight < 220
@@ -9668,7 +9715,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 p.style.setProperty("display", "none", "important");
             });
             branchEl.blur();
-        }, 150);
+        }, 180);
     }
 
     async function hydrateInvoiceFromOrder() {
@@ -9693,8 +9740,10 @@ document.addEventListener('DOMContentLoaded', async function() {
             custEl.value = orderData.customerName;
             custEl.dispatchEvent(new Event("input", { bubbles: true }));
             custEl.dispatchEvent(new Event("change", { bubbles: true }));
-            selectCustomerDropdownIfOpen(orderData.customerName);
+            clickCustomerSuggestionCard(orderData.customerName);
         }
+
+        fillCustomerDetailsIfPresent(orderData.customer);
 
         if (orderData.customer && (orderData.customer.id || orderData.customer.afm || orderData.customerName)) {
             window.currentCustomer = orderData.customer;

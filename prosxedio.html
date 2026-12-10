@@ -28,7 +28,7 @@
       color: #002d5c;
     }
     .sheet {
-      max-width: 1120px;
+      max-width: 1320px;
       margin: 0 auto;
       background: #ffffff;
       border: 1px solid #cfe3f2;
@@ -422,6 +422,7 @@
       body { background: #ffffff; padding: 0; }
       .sheet { box-shadow: none; border: none; padding: 10px; }
     }
+  
   </style>
 </head>
 <body>
@@ -2629,6 +2630,94 @@
             if (ticks >= 15) clearInterval(iv);
         }, 250);
     }
+function widenTritonSavedOrdersModal() {
+  const modal = document.getElementById("tritonSavedOrdersModal");
+  if (!modal) return;
+
+  const card = modal.firstElementChild;
+  if (!card) return;
+
+  card.style.setProperty("width", "96vw", "important");
+  card.style.setProperty("max-width", "1280px", "important");
+  card.style.setProperty("min-width", "900px", "important");
+  card.style.setProperty("overflow-x", "auto", "important");
+
+  card.querySelectorAll("div, section, article").forEach(el => {
+    const cs = getComputedStyle(el);
+    if (cs.maxWidth && cs.maxWidth !== "none") {
+      el.style.setProperty("max-width", "100%", "important");
+    }
+    if (cs.overflowX === "hidden") {
+      el.style.setProperty("overflow-x", "auto", "important");
+    }
+  });
+
+  card.querySelectorAll("table").forEach(tbl => {
+    tbl.style.setProperty("width", "100%", "important");
+    tbl.style.setProperty("min-width", "900px", "important");
+  });
+}
+
+(function watchSavedOrdersModal() {
+  const modal = document.getElementById("tritonSavedOrdersModal");
+  if (!modal) {
+    setTimeout(watchSavedOrdersModal, 300);
+    return;
+  }
+
+  widenTritonSavedOrdersModal();
+
+  const obs = new MutationObserver(() => {
+    widenTritonSavedOrdersModal();
+  });
+  obs.observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+})();
+  function clearTritonDraftForm() {
+  const sheet = document.querySelector(".sheet");
+  if (!sheet) return;
+
+  // Καθαρίζει όλα τα απλά πεδία κειμένου, αριθμών και ημερομηνιών μέσα στη φόρμα
+  sheet.querySelectorAll("input, textarea").forEach(el => {
+    if (el.type === "checkbox" || el.type === "radio") {
+      el.checked = false;
+    } else if (el.type === "number") {
+      // Αν πρόκειται για ποσότητα, τιμή, έκπτωση ή ΦΠΑ, μηδενίζουμε ή βάζουμε τις βασικές τιμές
+      const nameOrPh = ((el.name || "") + " " + (el.placeholder || "")).toLowerCase();
+      if (nameOrPh.includes("φπα") || nameOrPh.includes("vat")) {
+        el.value = "13";
+      } else {
+        el.value = "";
+      }
+    } else {
+      el.value = "";
+    }
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  // Επαναφέρει τα select στην πρώτη επιλογή ή κενό
+  sheet.querySelectorAll("select").forEach(sel => {
+    if (sel.options.length > 0) {
+      sel.selectedIndex = 0;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  });
+
+  // Κρατάει μόνο μία κενή γραμμή είδους αν υπάρχει πίνακας ειδών και σβήνει τις υπόλοιπες
+  sheet.querySelectorAll("table tbody").forEach(tbody => {
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+    rows.forEach((tr, idx) => {
+      if (idx === 0) {
+        tr.querySelectorAll("input").forEach(inp => {
+          inp.value = "";
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+      } else {
+        tr.remove();
+      }
+    });
+  });
+}
 </script>
 </body>
 </html>

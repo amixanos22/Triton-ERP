@@ -9551,5 +9551,206 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 })();
 </script>
+        <script>
+(function () {
+    function num(v, fallback) {
+        if (v === undefined || v === null || v === "") return fallback ?? 0;
+        const n = parseFloat(String(v).replace(",", ".").trim());
+        return Number.isFinite(n) ? n : (fallback ?? 0);
+    }
+
+    function clean(v) {
+        return String(v || "").replace(/\s+/g, " ").trim();
+    }
+
+    function hideUnwantedBottomButtonsAndAddRouteFields(orderData) {
+        const printBtn = Array.from(document.querySelectorAll("button")).find(b =>
+            /ΟΛΟΚΛΗΡΩΣΗ\s*&\s*ΕΚΤΥΠΩΣΗ/i.test(b.textContent || "")
+        );
+        const anchorContainer = printBtn ? (printBtn.closest("div.flex, div.row, form, section") || printBtn.parentElement) : null;
+
+        // 1. Απόκρυψη των 2 άχρηστων κουμπιών κάτω αριστερά (χωρίς να κρύψουμε το ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ)
+        if (anchorContainer) {
+            const candidateBtns = Array.from(anchorContainer.querySelectorAll("button, a")).filter(el => {
+                if (el === printBtn || el.contains(printBtn)) return false;
+                if (/ΟΛΟΚΛΗΡΩΣΗ|ΕΚΤΥΠΩΣΗ|ΤΙΜΟΛΟΓΙΟ|MYDATA|QR/i.test(el.textContent || "")) return false;
+                const rect = el.getBoundingClientRect();
+                return rect.height > 0 && rect.height < 90;
+            });
+
+            // Κρατάμε μόνο αν υπάρχουν ακριβώς ή έως 2 κουμπιά δίπλα/αριστερά στο κάτω μέρος
+            candidateBtns.slice(0, 2).forEach(btn => {
+                btn.style.setProperty("display", "none", "important");
+            });
+        }
+
+        // 2. Δημιουργία μπάρας ΔΙΑΝΟΜΗΣ & ΠΡΑΚΤΟΡΕΙΟΥ στη θέση τους
+        let bar = document.getElementById("tritonInvoiceRouteBar");
+        if (!bar) {
+            bar = document.createElement("div");
+            bar.id = "tritonInvoiceRouteBar";
+            bar.style.cssText = "display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0;padding:10px 14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;";
+
+            bar.innerHTML = `
+                <div style="display:flex;flex-direction:column;gap:4px;min-width:190px;flex:1;">
+                    <label for="tritonInvDistribution" style="font-size:11px;font-weight:800;color:#002d5c;">🚚 ΔΙΑΝΟΜΗ</label>
+                    <input id="tritonInvDistribution" type="text" placeholder="π.χ. ΛΙΟΣΙΑ" style="padding:8px 10px;border:1px solid #94a3b8;border-radius:8px;font-weight:700;color:#0f172a;background:#fff;" />
+                </div>
+                <div id="tritonInvAgencyWrap" style="display:flex;flex-direction:column;gap:4px;min-width:220px;flex:1.4;">
+                    <label for="tritonInvAgency" style="font-size:11px;font-weight:800;color:#002d5c;">🏢 ΠΡΑΚΤΟΡΕΙΟ (ΕΠΑΡΧΙΑ)</label>
+                    <input id="tritonInvAgency" type="text" placeholder="Στοιχεία πρακτορείου..." style="padding:8px 10px;border:1px solid #94a3b8;border-radius:8px;font-weight:600;color:#0f172a;background:#fff;" />
+                </div>
+            `;
+
+            if (printBtn && printBtn.parentElement) {
+                printBtn.parentElement.insertBefore(bar, printBtn);
+            } else {
+                document.body.appendChild(bar);
+            }
+        }
+
+        const distInp = document.getElementById("tritonInvDistribution");
+        const agencyInp = document.getElementById("tritonInvAgency");
+        const agencyWrap = document.getElementById("tritonInvAgencyWrap");
+
+        if (orderData) {
+            const distVal = clean(orderData.distribution || "");
+            const agencyVal = clean(orderData.transporter || "");
+            const isProvince = Boolean(agencyVal) || /επαρχ|πρακτορ|μεταφορ/i.test(distVal + " " + (orderData.deliveryPlace || "") + " " + (orderData.notes || ""));
+
+            if (distInp && distVal) {
+                distInp.value = distVal;
+                distInp.dispatchEvent(new Event("input", { bubbles: true }));
+                distInp.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            if (agencyInp) {
+                agencyInp.value = agencyVal;
+                agencyInp.dispatchEvent(new Event("input", { bubbles: true }));
+                agencyInp.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            if (agencyWrap) {
+                agencyWrap.style.display = isProvince ? "flex" : "none";
+            }
+        }
+    }
+
+    function selectCustomerDropdownIfOpen(customerName) {
+        const target = clean(customerName).toLowerCase();
+        if (!target) return;
+
+        setTimeout(() => {
+            const matches = Array.from(document.querySelectorAll("div, li, button, tr")).filter(el => {
+                if (el.children.length > 4) return false;
+                const txt = clean(el.textContent || "");
+                return txt.toLowerCase().includes(target) && /αφμ|μεταμορφωση|επιλογη|πελατ/i.test(txt);
+            });
+            if (matches.length) {
+                matches[0].click();
+            }
+        }, 120);
+    }
+
+    function setDeliveryPointClean(deliveryPlace) {
+        const branchEl = document.getElementById("deliveryPoint") || document.getElementById("deliveryPlace");
+        if (!branchEl) return;
+
+        const val = clean(deliveryPlace) || "ΕΔΡΑ";
+        branchEl.value = val;
+        branchEl.dispatchEvent(new Event("input", { bubbles: true }));
+        branchEl.dispatchEvent(new Event("change", { bubbles: true }));
+
+        // Κλείνουμε τυχόν dropdown αναζήτησης "Δεν βρέθηκε κάτι με..."
+        setTimeout(() => {
+            const popups = Array.from(document.querySelectorAll("div")).filter(d =>
+                /Δεν βρέθηκε κάτι με|Αποτελέσματα:/i.test(d.textContent || "") && d.offsetHeight > 0 && d.offsetHeight < 220
+            );
+            popups.forEach(p => {
+                p.style.setProperty("display", "none", "important");
+            });
+            branchEl.blur();
+        }, 150);
+    }
+
+    async function hydrateInvoiceFromOrder() {
+        let raw = null;
+        try {
+            raw = sessionStorage.getItem("triton_order_for_invoice");
+        } catch (_) {}
+
+        let orderData = null;
+        if (raw) {
+            try {
+                orderData = JSON.parse(raw);
+                sessionStorage.removeItem("triton_order_for_invoice");
+            } catch (_) {}
+        }
+
+        hideUnwantedBottomButtonsAndAddRouteFields(orderData);
+        if (!orderData) return;
+
+        const custEl = document.getElementById("invCustomer") || document.getElementById("custName");
+        if (custEl && orderData.customerName) {
+            custEl.value = orderData.customerName;
+            custEl.dispatchEvent(new Event("input", { bubbles: true }));
+            custEl.dispatchEvent(new Event("change", { bubbles: true }));
+            selectCustomerDropdownIfOpen(orderData.customerName);
+        }
+
+        if (orderData.customer && (orderData.customer.id || orderData.customer.afm || orderData.customerName)) {
+            window.currentCustomer = orderData.customer;
+            if (orderData.customer.id) {
+                window.currentCustomerId = orderData.customer.id;
+            }
+            if (typeof window.applyCustomerPricingContext === "function") {
+                await window.applyCustomerPricingContext(orderData.customer);
+            }
+        }
+
+        setDeliveryPointClean(orderData.deliveryPlace || orderData.branchName || "ΕΔΡΑ");
+
+        const itemsContainer = document.getElementById("itemsList") || document.getElementById("itemsContainer");
+        if (itemsContainer && typeof window.addNewRowWithData === "function") {
+            itemsContainer.innerHTML = "";
+            const rows = Array.isArray(orderData.items) && orderData.items.length
+                ? orderData.items
+                : [{ description: "", quantity: 1, price: 0, vat: 24, discount: 0 }];
+
+            for (const item of rows) {
+                const rawVat = num(item.vat, 24);
+                const vatRate = rawVat > 1 ? rawVat / 100 : rawVat;
+                window.addNewRowWithData(
+                    item.description || item.product_name || "",
+                    num(item.quantity, 1),
+                    num(item.price, 0),
+                    vatRate
+                );
+
+                const lastRow = itemsContainer.lastElementChild;
+                const discVal = num(item.discount, 0);
+                if (lastRow && discVal > 0) {
+                    const discInp = lastRow.querySelector(".row-disc");
+                    if (discInp) {
+                        discInp.value = discVal;
+                        discInp.dispatchEvent(new Event("input", { bubbles: true }));
+                        discInp.dispatchEvent(new Event("change", { bubbles: true }));
+                    }
+                }
+            }
+        }
+
+        if (typeof window.calculateTotal === "function") {
+            window.calculateTotal();
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => {
+            setTimeout(hydrateInvoiceFromOrder, 140);
+        });
+    } else {
+        setTimeout(hydrateInvoiceFromOrder, 140);
+    }
+})();
+</script>
 </body>
 </html>

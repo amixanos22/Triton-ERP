@@ -2077,7 +2077,7 @@
     }
 
    // =========================================================
-    // 4. ΣΥΝΔΕΣΗ ΠΑΡΑΓΓΕΛΙΑΣ -> ΦΟΡΜΑ ΤΙΜΟΛΟΓΙΟΥ (QR & ΜΑΡΚ)
+    // 4. ΑΜΕΣΟ ΑΝΟΙΓΜΑ invoice.html ΜΕ ΤΑ ΣΤΟΙΧΕΙΑ ΠΑΡΑΓΓΕΛΙΑΣ
     // =========================================================
     function collectOrderDataForInvoice() {
         const cust = window.currentCustomer || {};
@@ -2123,111 +2123,26 @@
         };
     }
 
-    function revealInvoiceFormArea() {
-        const anchor =
-            document.getElementById("itemsList") ||
-            document.getElementById("itemsContainer") ||
-            document.getElementById("mainDocType") ||
-            document.getElementById("invCustomer");
-        if (!anchor) return false;
-
-        let el = anchor.parentElement;
-        while (el && el !== document.body && el !== document.documentElement) {
-            const cs = window.getComputedStyle(el);
-            if (cs.display === "none" || cs.visibility === "hidden") {
-                const isFlexModal = cs.display === "none" && /modal|overlay|dialog/i.test(el.id || el.className || "");
-                el.style.setProperty("display", isFlexModal ? "flex" : "block", "important");
-                el.style.setProperty("visibility", "visible", "important");
-            }
-            el = el.parentElement;
-        }
-        anchor.scrollIntoView({ behavior: "smooth", block: "start" });
-        return true;
+    function getInvoicePageUrl() {
+        const loc = window.location;
+        const path = loc.pathname || "/";
+        const baseDir = path.endsWith("/") ? path : path.replace(/[^/]*$/, "");
+        return loc.origin + baseDir + "invoice.html";
     }
 
-    async function bridgeOrderToInvoiceForm(orderData) {
+    function goToInvoiceWithOrder(orderData) {
         if (!orderData) return false;
-
         window.__tritonOrderForInvoice = orderData;
         try {
             sessionStorage.setItem("triton_order_for_invoice", JSON.stringify(orderData));
         } catch (_) {}
 
-        const visible = revealInvoiceFormArea();
-
-        const custEl = document.getElementById("invCustomer") || document.getElementById("custName");
-        if (custEl && orderData.customerName) {
-            custEl.value = orderData.customerName;
-            custEl.dispatchEvent(new Event("input", { bubbles: true }));
-            custEl.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-
-        const branchEl = document.getElementById("deliveryPoint");
-        if (branchEl) {
-            branchEl.value = orderData.deliveryPlace || "ΕΔΡΑ";
-            branchEl.dispatchEvent(new Event("input", { bubbles: true }));
-            branchEl.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-
-        if (orderData.customer && (orderData.customer.id || orderData.customer.afm || orderData.customerName)) {
-            window.currentCustomer = orderData.customer;
-            if (orderData.customer.id) {
-                window.currentCustomerId = orderData.customer.id;
-            }
-            if (typeof window.applyCustomerPricingContext === "function") {
-                await window.applyCustomerPricingContext(orderData.customer);
-            }
-        }
-
-        const itemsContainer = document.getElementById("itemsList") || document.getElementById("itemsContainer");
-        if (itemsContainer && typeof window.addNewRowWithData === "function") {
-            itemsContainer.innerHTML = "";
-            const rows = orderData.items && orderData.items.length
-                ? orderData.items
-                : [{ description: "", quantity: 1, price: 0, vat: 24, discount: 0 }];
-
-            for (const item of rows) {
-                const rawVat = num(item.vat, 24);
-                const vatRate = rawVat > 1 ? rawVat / 100 : rawVat;
-                window.addNewRowWithData(
-                    item.description || item.product_name || "",
-                    num(item.quantity, 1),
-                    num(item.price, 0),
-                    vatRate
-                );
-
-                const lastRow = itemsContainer.lastElementChild;
-                const discVal = num(item.discount, 0);
-                if (lastRow && discVal > 0) {
-                    const discInput = lastRow.querySelector(".row-disc");
-                    if (discInput) {
-                        discInput.value = discVal;
-                        discInput.dispatchEvent(new Event("input", { bubbles: true }));
-                        discInput.dispatchEvent(new Event("change", { bubbles: true }));
-                    }
-                }
-            }
-        }
-
-        if (typeof window.calculateTotal === "function") {
-            window.calculateTotal();
-        }
-
-        document.dispatchEvent(new CustomEvent("triton:order-transferred-to-invoice", { detail: orderData }));
-
-        if (!visible) {
-            alert(
-                "Τα στοιχεία της παραγγελίας μεταφέρθηκαν στη μνήμη για Τιμολόγιο.\n" +
-                "Πελάτης: " + (orderData.customerName || "-") + "\n" +
-                "Τόπος Παράδοσης: " + (orderData.deliveryPlace || "ΕΔΡΑ") + "\n" +
-                "Είδη: " + (orderData.items ? orderData.items.length : 0)
-            );
-        }
+        window.location.href = getInvoicePageUrl();
         return true;
     }
 
-    window.transferOrderToInvoice = async function () {
-        return await bridgeOrderToInvoiceForm(collectOrderDataForInvoice());
+    window.transferOrderToInvoice = function () {
+        return goToInvoiceWithOrder(collectOrderDataForInvoice());
     };
 
     function bindFinalizeToInvoiceButton() {
@@ -2240,7 +2155,7 @@
             if (btn.dataset.tritonInvoiceBridgeBound) return;
             btn.dataset.tritonInvoiceBridgeBound = "1";
 
-            btn.addEventListener("click", async function (ev) {
+            btn.addEventListener("click", function (ev) {
                 const payload = collectOrderDataForInvoice();
                 const hasOrderContext = Boolean(window.__editingOrderId || payload.customerName || (payload.items && payload.items.length));
                 if (!hasOrderContext) return;
@@ -2248,7 +2163,7 @@
                 ev.preventDefault();
                 ev.stopImmediatePropagation();
 
-                await bridgeOrderToInvoiceForm(payload);
+                goToInvoiceWithOrder(payload);
             }, true);
         });
     }

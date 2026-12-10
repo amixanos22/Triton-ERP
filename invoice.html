@@ -9551,7 +9551,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 })();
 </script>
-      <script>
+     <script>
 (function () {
     function num(v, fallback) {
         if (v === undefined || v === null || v === "") return fallback ?? 0;
@@ -9589,6 +9589,17 @@ document.addEventListener('DOMContentLoaded', async function() {
         return false;
     }
 
+    function closeDeliveryPopup() {
+        const popups = Array.from(document.querySelectorAll("div")).filter(d => {
+            if (d.id === "tritonInvoiceRouteBar" || d.closest("#tritonInvoiceRouteBar")) return false;
+            const txt = clean(d.textContent || "");
+            return (/Δεν βρέθηκε κάτι με|Αποτελέσματα:/i.test(txt)) && d.offsetHeight > 0 && d.offsetHeight < 260;
+        });
+        popups.forEach(p => {
+            p.style.setProperty("display", "none", "important");
+        });
+    }
+
     function hideUnwantedBottomButtonsAndAddRouteFields(orderData) {
         const printBtn = Array.from(document.querySelectorAll("button")).find(b =>
             /ΟΛΟΚΛΗΡΩΣΗ\s*&\s*ΕΚΤΥΠΩΣΗ/i.test(b.textContent || "")
@@ -9620,7 +9631,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                     <label for="tritonInvDistribution" style="font-size:11px;font-weight:800;color:#002d5c;">🚚 ΔΙΑΝΟΜΗ</label>
                     <input id="tritonInvDistribution" type="text" placeholder="π.χ. ΛΙΟΣΙΑ" style="padding:8px 10px;border:1px solid #94a3b8;border-radius:8px;font-weight:700;color:#0f172a;background:#fff;" />
                 </div>
-                <div id="tritonInvAgencyWrap" style="display:flex;flex-direction:column;gap:4px;min-width:220px;flex:1.4;">
+                <div id="tritonInvAgencyWrap" style="display:none;flex-direction:column;gap:4px;min-width:220px;flex:1.4;">
                     <label for="tritonInvAgency" style="font-size:11px;font-weight:800;color:#002d5c;">🏢 ΠΡΑΚΤΟΡΕΙΟ (ΕΠΑΡΧΙΑ)</label>
                     <input id="tritonInvAgency" type="text" placeholder="Στοιχεία πρακτορείου..." style="padding:8px 10px;border:1px solid #94a3b8;border-radius:8px;font-weight:600;color:#0f172a;background:#fff;" />
                 </div>
@@ -9641,7 +9652,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             const notes = orderData.notes || "";
             const distVal = clean(orderData.distribution || "") || extractFromNotes(notes, /^Distribution:\s*/i);
             const agencyVal = clean(orderData.transporter || "") || extractFromNotes(notes, /^Transporter:\s*/i);
-            const isProvince = Boolean(agencyVal) || /επαρχ|πρακτορ|μεταφορ/i.test(distVal + " " + (orderData.deliveryPlace || "") + " " + notes);
+            const hasTransporter = Boolean(agencyVal);
 
             if (distInp && distVal) {
                 distInp.value = distVal;
@@ -9654,7 +9665,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 agencyInp.dispatchEvent(new Event("change", { bubbles: true }));
             }
             if (agencyWrap) {
-                agencyWrap.style.display = isProvince ? "flex" : "none";
+                agencyWrap.style.display = hasTransporter ? "flex" : "none";
             }
         }
     }
@@ -9680,7 +9691,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 cards[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
                 cards[0].click();
                 clearInterval(timer);
-            } else if (attempts >= 12) {
+            } else if (attempts >= 15) {
                 clearInterval(timer);
             }
         }, 120);
@@ -9707,13 +9718,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         branchEl.dispatchEvent(new Event("input", { bubbles: true }));
         branchEl.dispatchEvent(new Event("change", { bubbles: true }));
 
+        closeDeliveryPopup();
         setTimeout(() => {
-            const popups = Array.from(document.querySelectorAll("div")).filter(d =>
-                /Δεν βρέθηκε κάτι με|Αποτελέσματα:/i.test(d.textContent || "") && d.offsetHeight > 0 && d.offsetHeight < 220
-            );
-            popups.forEach(p => {
-                p.style.setProperty("display", "none", "important");
-            });
+            closeDeliveryPopup();
             branchEl.blur();
         }, 180);
     }

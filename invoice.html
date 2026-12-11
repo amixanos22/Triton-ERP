@@ -7552,639 +7552,96 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 })();
 //]]>
-</script>
-<script>
+</script> 
+   <script>
 //<![CDATA[
 (function () {
-    var QDO_MODAL_ID = "qdo_draft_order_modal";
-    var LIST_MODAL_ID = "qdo_saved_orders_modal";
-    var DEFAULT_TENANT_ID = "634af0f9-30c1-4052-9429-ec136fe98bf0";
-
-    var qdoSelectedCustomer = null;
-    var qdoSelectedBranch = null;
-    var qdoSelectedTransporter = null;
-    var qdoProductsCache = null;
-    var qdoCustomerProductsCache = [];
-    var qdoCustomerProductsCustId = null;
-    var qdoTransportersCache = null;
-    var qdoRowSyncTimers = new WeakMap();
-    var qdoDraftClickTimestamp = 0;
-    var qdoLockFormFromListClick = false;
-    var qdoSelectedOrderFromList = null;
-    var qdoEditingSourceOrder = null;
-
-    function qdoClean(v) {
+    function cleanVal(v) {
         return v == null ? "" : String(v).trim();
     }
 
-    function qdoNorm(v) {
-        return qdoClean(v)
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .replace(/\s+/g, " ");
-    }
-
-    function qdoNormLabel(str) {
-        return qdoClean(str)
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .replace(/^[0-9a-zA-Z]+\s*-\s*/, "")
-            .replace(/[().,\-_/\\]+/g, " ")
-            .replace(/\s+/g, " ")
-            .trim()
-            .toLowerCase()
-            .split(" ")
-            .filter(Boolean)
-            .sort()
-            .join(" ");
-    }
-
-    function qdoNum(v, fallback) {
-        if (fallback === undefined) fallback = 0;
-        if (typeof v === "number") return isFinite(v) ? v : fallback;
-        var s = qdoClean(v).replace(/€/g, "").replace(/EUR/gi, "").replace(/\s+/g, "").replace(",", ".");
-        var n = parseFloat(s);
-        return isFinite(n) ? n : fallback;
-    }
-
-    function qdoRound2(n) {
-        return Math.round((qdoNum(n, 0)) * 100) / 100;
-    }
-
-    function qdoNormalizeVatRate(rawVat) {
-        var n = qdoNum(rawVat, 0);
-        if (!isFinite(n) || n <= 0) return 0;
-        return (n > 0 && n < 1) ? (n * 100) : n;
-    }
-
-    function qdoGetSb() {
-        return window.client || window._supabase || window.supabase || window.sb || null;
-    }
-
-    function qdoGetTenantId() {
-        try {
-            var params = new URLSearchParams(window.location.search);
-            return (
-                params.get("tenant_id") ||
-                params.get("user_id") ||
-                window.currentTenantId ||
-                sessionStorage.getItem("active_profile_id") ||
-                localStorage.getItem("active_profile_id") ||
-                DEFAULT_TENANT_ID
-            );
-        } catch (e) {
-            return window.currentTenantId || DEFAULT_TENANT_ID;
-        }
-    }
-
-    function qdoParseBranches(raw) {
-        if (!raw) return [];
-        var arr = raw;
-        if (typeof arr === "string") {
-            try { arr = JSON.parse(arr); } catch (e) { arr = []; }
-        }
-        if (arr && !Array.isArray(arr) && typeof arr === "object") {
-            arr = arr.branches || arr.items || arr.data || Object.values(arr);
-        }
-        return Array.isArray(arr) ? arr : [];
-    }
-
-    function qdoBranchText(b) {
-        if (!b) return "";
-        if (typeof b === "string" || typeof b === "number") return qdoClean(String(b));
-        if (typeof b === "object") {
-            var addr = qdoClean(b.address || b.addr || b.street || b.odos || b.dieuthinsi || "");
-            var city = qdoClean(b.city || b.area || b.location || "");
-            var zip = qdoClean(b.zip || b.tk || b.postalCode || "");
-            var name = qdoClean(b.name || b.title || b.branch_name || b.store_name || "");
-
-            var loc = addr;
-            if (city) loc = loc ? (loc + ", " + city) : city;
-            if (zip) loc = loc ? (loc + " " + zip) : zip;
-
-            if (loc && name && qdoNorm(name) !== qdoNorm(loc)) {
-                return name + " - " + loc;
-            }
-            if (loc) return loc;
-            if (name) return name;
-
-            var parts = [];
-            Object.keys(b).forEach(function (k) {
-                if (k === "id") return;
-                if (b[k] != null && typeof b[k] !== "object") {
-                    var v = qdoClean(String(b[k]));
-                    if (v && parts.indexOf(v) === -1) parts.push(v);
-                }
-            });
-            return parts.join(", ");
-        }
-        return "";
-    }
-
-    function qdoBranchTransporterText(b) {
-        if (!b || typeof b !== "object") return "";
-        return [
-            qdoClean(b.trans_name || b.transporter || b.transport_company || b.carrier),
-            qdoClean(b.trans_phone),
-            qdoClean(b.trans_city || b.trans_addr)
-        ].filter(Boolean).join(" - ");
-    }
-
-    function qdoAnyName(obj) {
-        if (!obj) return "";
-        if (typeof obj === "string") return qdoClean(obj);
-        if (typeof obj !== "object") return "";
-        var keys = [
-            "product_name", "item_name", "name", "title", "description", "eidos", "label",
-            "company_name", "company", "transporter_name", "transporter", "trans_name"
-        ];
-        for (var i = 0; i < keys.length; i++) {
-            var val = qdoClean(obj[keys[i]]);
-            if (val) return val;
-        }
-        return "";
-    }
-
-    function qdoAnyCode(obj) {
-        if (!obj || typeof obj !== "object") return "";
-        return qdoClean(obj.code || obj.product_code || obj.sku || "");
-    }
-
-    function qdoAnyId(obj) {
-        if (!obj || typeof obj !== "object") return "";
-        return qdoClean(obj.product_id != null ? obj.product_id : (obj.id != null ? obj.id : ""));
-    }
-
-    function qdoExtractPrice(obj) {
-        if (!obj || typeof obj !== "object") return null;
-        var keys = ["price", "unit_price", "custom_price", "agreed_price", "special_price", "client_price", "sale_price", "final_price", "net_price"];
-        for (var i = 0; i < keys.length; i++) {
-            var k = keys[i];
-            if (obj[k] != null && obj[k] !== "" && !isNaN(Number(obj[k]))) {
-                return Number(obj[k]);
-            }
-        }
-        return null;
-    }
-
-    function qdoExtractDiscount(obj) {
-        if (!obj || typeof obj !== "object") return null;
-        var keys = ["discount", "discount_pct", "disc", "ekptosi"];
-        for (var i = 0; i < keys.length; i++) {
-            var k = keys[i];
-            if (obj[k] != null && obj[k] !== "" && !isNaN(Number(obj[k]))) {
-                return Number(obj[k]);
-            }
-        }
-        return null;
-    }
-
-    function qdoExtractVat(obj) {
-        if (!obj || typeof obj !== "object") return null;
-        var keys = ["vat", "vat_rate", "vat_percent", "fpa"];
-        for (var i = 0; i < keys.length; i++) {
-            var k = keys[i];
-            if (obj[k] != null && obj[k] !== "" && !isNaN(Number(obj[k]))) {
-                return qdoNormalizeVatRate(obj[k]);
-            }
-        }
-        return null;
-    }
-
-    function qdoGetCustomerDefaultDiscount(cust) {
-        var c = cust || qdoSelectedCustomer || window.__qdoSelectedCustomer || window.currentCustomer || null;
-        if (c && typeof c === "object") {
-            var d = c.discount != null ? c.discount : (c.default_discount != null ? c.default_discount : null);
-            if (d != null && d !== "") return qdoRound2(d);
-        }
-        return qdoRound2(window.currentCustomerDiscount || 0);
-    }
-
-    function qdoParseListField(raw) {
-        if (typeof raw === "string") {
-            try { raw = JSON.parse(raw); } catch (e) { return []; }
-        }
-        return Array.isArray(raw) ? raw.filter(function (x) { return x && typeof x === "object"; }) : [];
-    }
-
-    function qdoExtractCustomerPricelist(customer) {
-        if (!customer || typeof customer !== "object") return [];
-        var rawSources = [
-            customer.pricelist,
-            customer.price_list,
-            customer.special_prices
-        ];
-        var rawArray = [];
-        for (var i = 0; i < rawSources.length; i++) {
-            var parsed = qdoParseListField(rawSources[i]);
-            if (parsed.length) {
-                rawArray = parsed;
-                break;
-            }
-        }
-
-        return rawArray.map(function (item) {
-            var rawPrice = qdoNum(
-                item.price != null ? item.price : (item.custom_price != null ? item.custom_price : (item.unit_price != null ? item.unit_price : 0)),
-                0
-            );
-            var disc = qdoNum(item.discount != null ? item.discount : (item.disc != null ? item.disc : 0), 0);
-            var finalPrice = disc > 0 ? rawPrice * (1 - disc / 100) : rawPrice;
-            return {
-                id: item.product_id != null ? item.product_id : (item.id != null ? item.id : null),
-                code: qdoClean(item.code != null ? item.code : (item.product_code != null ? item.product_code : "")),
-                name: qdoClean(item.name != null ? item.name : (item.product_name != null ? item.product_name : (item.description || ""))),
-                price: qdoRound2(finalPrice),
-                discount: qdoRound2(disc),
-                vat: qdoExtractVat(item)
-            };
-        }).filter(function (x) { return x.id || x.name || x.code; });
-    }
-
-    async function qdoLoadProducts() {
-        if (Array.isArray(window.allProducts) && window.allProducts.length) {
-            qdoProductsCache = window.allProducts;
-            return qdoProductsCache;
-        }
-        if (Array.isArray(qdoProductsCache) && qdoProductsCache.length) return qdoProductsCache;
-        var sb = qdoGetSb();
-        if (!sb) return [];
-        try {
-            var res = await sb.from("products").select("*").limit(1000);
-            qdoProductsCache = (!res.error && Array.isArray(res.data)) ? res.data : [];
-            if (qdoProductsCache.length && !Array.isArray(window.allProducts)) {
-                window.allProducts = qdoProductsCache;
-            }
-        } catch (e) {
-            qdoProductsCache = [];
-        }
-        return qdoProductsCache;
-    }
-
-    function qdoCollectCustomerEntries(cust, dbRows) {
-        var list = [];
-
-        function pushUnique(entry, priority) {
-            if (!entry || typeof entry !== "object") return;
-            var idVal = qdoNorm(qdoAnyId(entry));
-            var cVal = qdoNorm(qdoAnyCode(entry));
-            var nVal = qdoNorm(qdoAnyName(entry));
-            var lVal = qdoNormLabel(qdoAnyName(entry));
-            if (!idVal && !cVal && !nVal && !lVal) return;
-
-            var exists = list.some(function (ex) {
-                var eId = qdoNorm(qdoAnyId(ex));
-                var eCode = qdoNorm(qdoAnyCode(ex));
-                var eName = qdoNorm(qdoAnyName(ex));
-                var eLabel = qdoNormLabel(qdoAnyName(ex));
-                return (idVal && eId && idVal === eId) ||
-                       (cVal && eCode && cVal === eCode) ||
-                       (nVal && eName && nVal === eName) ||
-                       (lVal && eLabel && lVal === eLabel);
-            });
-            if (!exists) {
-                list.push(Object.assign({}, entry, { _priority: priority || 99 }));
-            }
-        }
-
-        if (cust && typeof cust === "object") {
-            qdoParseListField(cust.pricelist).forEach(function (it) { pushUnique(it, 1); });
-            qdoParseListField(cust.price_list).forEach(function (it) { pushUnique(it, 1); });
-            qdoParseListField(cust.special_prices).forEach(function (it) { pushUnique(it, 2); });
-        }
-
-        if (Array.isArray(window.currentCustomerPricelist)) {
-            window.currentCustomerPricelist.forEach(function (it) { pushUnique(it, 1); });
-        }
-
-        if (Array.isArray(dbRows)) {
-            dbRows.forEach(function (r) { pushUnique(r, 3); });
-        }
-
-        return list;
-    }
-
-    async function qdoFetchFreshCustomer(cust) {
-        var sb = qdoGetSb();
-        var id = (cust && cust.id) || window.currentCustomerId || null;
-        var afm = qdoClean((cust && cust.afm) || (document.getElementById("custAfm") && document.getElementById("custAfm").value));
-        var name = qdoClean((cust && cust.name) || (document.getElementById("custName") && document.getElementById("custName").value));
-
-        if (!sb) return cust || null;
-
-        try {
-            var res = null;
-            if (id) {
-                res = await sb.from("customers").select("*").eq("id", id).limit(1).maybeSingle();
-            } else if (afm) {
-                res = await sb.from("customers").select("*").eq("afm", afm).limit(1).maybeSingle();
-            } else if (name) {
-                res = await sb.from("customers").select("*").eq("name", name).limit(1).maybeSingle();
-            }
-            if (res && !res.error && res.data) {
-                return Object.assign({}, cust || {}, res.data);
-            }
-        } catch (e) {}
-        return cust || null;
-    }
-
-    async function qdoLoadCustomerProducts(custId, forceRefresh) {
-        var cust = qdoSelectedCustomer || window.__qdoSelectedCustomer || window.currentCustomer || null;
-        if (!custId && cust && cust.id) custId = cust.id;
-        if (!custId && window.currentCustomerId) custId = window.currentCustomerId;
-
-        if (!custId && cust && (cust.pricelist || cust.price_list || cust.special_prices || cust.name || cust.afm)) {
-            cust = await qdoFetchFreshCustomer(cust);
-            if (cust) {
-                qdoSelectedCustomer = cust;
-                window.__qdoSelectedCustomer = cust;
-                if (cust.id) custId = cust.id;
-            }
-        }
-
-        if (!custId) {
-            qdoCustomerProductsCache = qdoCollectCustomerEntries(cust, []);
-            return qdoCustomerProductsCache;
-        }
-        if (!forceRefresh && String(qdoCustomerProductsCustId) === String(custId) && Array.isArray(qdoCustomerProductsCache) && qdoCustomerProductsCache.length) {
-            return qdoCustomerProductsCache;
-        }
-
-        if (cust && !cust.pricelist && !cust.price_list && !cust.special_prices) {
-            cust = await qdoFetchFreshCustomer(cust);
-            if (cust) {
-                qdoSelectedCustomer = cust;
-                window.__qdoSelectedCustomer = cust;
-            }
-        }
-
-        var sb = qdoGetSb();
-        var dbRows = [];
-        if (sb) {
-            try {
-                var res = await sb.from("customer_products").select("id,customer_id,product_name,price,discount").eq("customer_id", custId).limit(1000);
-                if (!res.error && Array.isArray(res.data)) dbRows = res.data;
-            } catch (e) {}
-        }
-        qdoCustomerProductsCustId = custId;
-        qdoCustomerProductsCache = qdoCollectCustomerEntries(cust, dbRows);
-        return qdoCustomerProductsCache;
-    }
-
-    function qdoFindCustomerMatch(queryObjOrName, custProducts, globalMatch) {
-        if (!Array.isArray(custProducts) || !custProducts.length) return null;
-        var isObj = typeof queryObjOrName === "object" && queryObjOrName !== null;
-        var idQ = qdoNorm(isObj ? qdoAnyId(queryObjOrName) : "");
-        var codeQ = qdoNorm(isObj ? qdoAnyCode(queryObjOrName) : queryObjOrName);
-        var nameQ = qdoNorm(isObj ? qdoAnyName(queryObjOrName) : queryObjOrName);
-        var labelQ = qdoNormLabel(isObj ? qdoAnyName(queryObjOrName) : queryObjOrName);
-
-        var effId = idQ || qdoNorm(globalMatch && globalMatch.id);
-        var effCode = codeQ || qdoNorm(globalMatch && globalMatch.code);
-        var effName = nameQ || qdoNorm(globalMatch && globalMatch.name);
-        var effLabel = labelQ || qdoNormLabel(globalMatch && globalMatch.name);
-
-        if (!effId && !effCode && !effName && !effLabel) return null;
-
-        var sorted = custProducts.slice().sort(function (a, b) {
-            return (a._priority || 99) - (b._priority || 99);
-        });
-
-        var exact = sorted.find(function (cp) {
-            var iId = qdoNorm(qdoAnyId(cp));
-            var iCode = qdoNorm(qdoAnyCode(cp));
-            var iName = qdoNorm(qdoAnyName(cp));
-            var iLabel = qdoNormLabel(qdoAnyName(cp));
-            return (effId && iId && iId === effId) ||
-                   (effCode && iCode && iCode === effCode) ||
-                   (effName && iName && iName === effName) ||
-                   (effLabel && iLabel && iLabel === effLabel);
-        });
-        if (exact) return exact;
-
-        return sorted.find(function (cp) {
-            var cpNorm = qdoNorm(qdoAnyName(cp));
-            if (!cpNorm || !effName) return false;
-            return cpNorm.indexOf(effName) !== -1 || effName.indexOf(cpNorm) !== -1;
-        }) || null;
-    }
-
-    async function qdoSyncRowPriceToCustomer(row) {
-        var sb = qdoGetSb();
-        var cust = qdoSelectedCustomer || window.__qdoSelectedCustomer || window.currentCustomer || null;
-        var custId = (cust && cust.id) || window.currentCustomerId || null;
-        if (!sb || !custId || !row) return;
-
-        var descInp = row.querySelector(".qdo-desc");
-        var priceInp = row.querySelector(".qdo-price");
-        var discInp = row.querySelector(".qdo-disc");
-        var vatInp = row.querySelector(".qdo-vat");
-
-        var name = qdoClean(descInp && descInp.value);
-        if (!name) return;
-
-        var price = qdoRound2(qdoNum(priceInp && priceInp.value, 0));
-        var discount = qdoRound2(qdoNum(discInp && discInp.value, 0));
-        var vat = qdoNormalizeVatRate(vatInp && vatInp.value);
-
-        var allProds = await qdoLoadProducts();
-        var normTarget = qdoNormLabel(name);
-        var prodMatch = allProds.find(function (p) {
-            var pn = qdoNorm(qdoAnyName(p));
-            var pl = qdoNormLabel(qdoAnyName(p));
-            return (pn && pn === qdoNorm(name)) || (pl && pl === normTarget);
-        }) || null;
-
-        var code = prodMatch ? qdoAnyCode(prodMatch) : "";
-        var prodId = prodMatch ? (prodMatch.id != null ? prodMatch.id : null) : null;
-
-        var currentList = qdoParseListField(cust.pricelist).length
-            ? qdoParseListField(cust.pricelist)
-            : (Array.isArray(window.currentCustomerPricelist) ? window.currentCustomerPricelist.slice() : []);
-
-        var idx = currentList.findIndex(function (item) {
-            var iCode = qdoNorm(qdoAnyCode(item));
-            var iName = qdoNorm(qdoAnyName(item));
-            var iLabel = qdoNormLabel(qdoAnyName(item));
-            return (code && iCode && iCode === qdoNorm(code)) ||
-                   (iName && iName === qdoNorm(name)) ||
-                   (normTarget && iLabel && iLabel === normTarget);
-        });
-
-        var updatedEntry = Object.assign({}, idx >= 0 ? currentList[idx] : {}, {
-            id: prodId,
-            product_id: prodId,
-            code: code,
-            name: name,
-            product_name: name,
-            price: price,
-            discount: discount,
-            vat: vat
-        });
-
-        if (idx >= 0) {
-            currentList[idx] = updatedEntry;
-        } else {
-            currentList.push(updatedEntry);
-        }
-
-        cust = Object.assign({}, cust, { pricelist: currentList });
-        qdoSelectedCustomer = cust;
-        window.__qdoSelectedCustomer = cust;
-        window.currentCustomer = cust;
-        window.currentCustomerPricelist = qdoExtractCustomerPricelist(cust);
-
-        qdoCustomerProductsCustId = custId;
-        qdoCustomerProductsCache = qdoCollectCustomerEntries(cust, []);
-
-        try {
-            await sb.from("customers").update({ pricelist: currentList }).eq("id", custId);
-        } catch (err) {}
-    }
-
-    async function qdoLoadTransporters() {
-        if (Array.isArray(window.allTransporters) && window.allTransporters.length) {
-            qdoTransportersCache = { transporters: window.allTransporters, links: [] };
-            return qdoTransportersCache;
-        }
-        if (qdoTransportersCache && Array.isArray(qdoTransportersCache.transporters) && qdoTransportersCache.transporters.length) {
-            return qdoTransportersCache;
-        }
-        var sb = qdoGetSb();
-        if (!sb) return { transporters: [], links: [] };
-
-        try {
-            var res = await sb.from("transporters").select("*").limit(500);
-            var list = (!res.error && Array.isArray(res.data)) ? res.data : [];
-            if (list.length) window.allTransporters = list;
-            qdoTransportersCache = { transporters: list, links: [] };
-        } catch (e) {
-            qdoTransportersCache = { transporters: [], links: [] };
-        }
-        return qdoTransportersCache;
-    }
-
-    function qdoFormatTransporter(t) {
+    function formatTransporter(t) {
         if (!t) return "";
-        if (typeof t === "string") return qdoClean(t);
-        return [
-            qdoClean(t.name || t.title || t.company_name),
-            qdoClean(t.phone || t.tel || t.trans_phone),
-            qdoClean(t.address || t.addr || t.city || t.trans_city)
-        ].filter(Boolean).join(" - ");
+        if (typeof t === "string") return cleanVal(t);
+        if (typeof t === "object") {
+            return [
+                cleanVal(t.name || t.title || t.company_name || t.transporter_name),
+                cleanVal(t.phone || t.tel || t.trans_phone),
+                cleanVal(t.address || t.addr || t.city || t.trans_city)
+            ].filter(Boolean).join(" - ");
+        }
+        return "";
     }
 
-    async function qdoApplyBranchLogistics(branchObj, overrideDist, overrideTr) {
-        var distInp = document.getElementById("qdo_distribution");
-        var trInp = document.getElementById("qdo_transporter");
-        var cust = qdoSelectedCustomer || window.__qdoSelectedCustomer || window.currentCustomer || {};
+function updateDispatchDisplay(distText, transText) {
+        var dist = cleanVal(distText);
+        var trans = formatTransporter(transText);
 
-        var mainDist = qdoClean(
-            overrideDist ||
-            (document.getElementById("tritonDistributionField") && document.getElementById("tritonDistributionField").value) ||
-            (branchObj && (branchObj.distribution || branchObj.route || branchObj.delivery_type)) ||
-            cust.distribution || cust.delivery_type || cust.route || ""
-        );
-        if (distInp && mainDist && !qdoClean(distInp.value)) {
-            distInp.value = mainDist;
+        var draftBtn = document.getElementById("btnSaveDraftInvoice");
+        var ordersBtn = document.getElementById("btnOpenDraftOrders");
+        var distEl = document.getElementById("invDistributionText");
+        var transEl = document.getElementById("invTransporterText");
+        var transBadge = document.getElementById("invTransporterBadge");
+
+        if (draftBtn) {
+            draftBtn.innerHTML = "🚚 " + (dist || "ΔΙΑΝΟΜΗ");
+            draftBtn.title = "Διανομή: " + (dist || "ΔΙΑΝΟΜΗ");
+            draftBtn.style.whiteSpace = "nowrap";
+            draftBtn.style.flex = "0 0 auto";
+            draftBtn.style.minWidth = "148px";
+            draftBtn.style.padding = "8px 14px";
+            draftBtn.style.justifyContent = "center";
+        }
+        if (distEl) {
+            distEl.textContent = dist || "ΔΙΑΝΟΜΗ";
         }
 
-        var mainTrRaw = overrideTr ||
-            window.currentTransportCompany ||
-            (document.getElementById("tritonTransportField") && document.getElementById("tritonTransportField").value) ||
-            "";
-        var mainTrStr = qdoFormatTransporter(mainTrRaw);
-        if (trInp && mainTrStr && !qdoClean(trInp.value)) {
-            trInp.value = mainTrStr;
-            return;
+        if (ordersBtn) {
+            ordersBtn.innerHTML = "🚛 " + (trans || "ΜΕΤΑΦΟΡΙΚΗ");
+            ordersBtn.title = "Μεταφορική: " + (trans || "ΜΕΤΑΦΟΡΙΚΗ");
+            ordersBtn.style.whiteSpace = "nowrap";
+            ordersBtn.style.maxWidth = "none";
+            ordersBtn.style.minWidth = "310px";
+            ordersBtn.style.flex = "1 1 auto";
+            ordersBtn.style.textAlign = "left";
+            ordersBtn.style.justifyContent = "flex-start";
+            ordersBtn.style.padding = "8px 14px";
+        }
+        if (transEl) {
+            transEl.textContent = trans || "ΜΕΤΑΦΟΡΙΚΗ";
+        }
+        if (transBadge) {
+            transBadge.style.display = trans ? "flex" : "none";
         }
 
-        if (branchObj && typeof branchObj === "object") {
-            var brTr = qdoBranchTransporterText(branchObj);
-            if (trInp && brTr && !qdoClean(trInp.value)) {
-                trInp.value = brTr;
-                return;
-            }
+        var bar =
+            document.getElementById("invoiceDispatchBar") ||
+            (draftBtn && draftBtn.parentElement) ||
+            (ordersBtn && ordersBtn.parentElement);
+
+        if (bar) {
+            bar.style.display = "flex";
+            bar.style.width = "100%";
+            bar.style.flexWrap = "nowrap";
+            bar.style.alignItems = "center";
+            bar.style.justifyContent = "flex-start";
+            bar.style.gap = "12px";
         }
 
-        if (!trInp || qdoClean(trInp.value)) return;
-        var data = await qdoLoadTransporters();
-        if (!data.transporters.length) return;
+        var printBtn = Array.from(document.querySelectorAll("button, a.btn, input[type='button'], input[type='submit']"))
+            .find(function (el) {
+                var txt = (el.textContent || el.value || "").trim().toUpperCase();
+                return txt.indexOf("ΟΛΟΚΛΗΡΩΣΗ") !== -1 || txt.indexOf("ΕΚΤΥΠΩΣΗ") !== -1;
+            });
 
-        var delTxt = qdoNorm(document.getElementById("qdo_delivery") && document.getElementById("qdo_delivery").value);
-        var hint = qdoNorm(
-            (branchObj && (branchObj.trans_name || branchObj.route)) ||
-            cust.transporter || cust.transport_company || cust.carrier || ""
-        );
-
-        var match = data.transporters.find(function (t) {
-            var tName = qdoNorm(t.name);
-            var tAddr = qdoNorm(t.address);
-            if (hint && (tName.indexOf(hint) !== -1 || (tAddr && hint.indexOf(tAddr) !== -1))) return true;
-            if (delTxt && tAddr && delTxt.indexOf(tAddr) !== -1) return true;
-            return false;
-        });
-
-        if (match) {
-            qdoSelectedTransporter = match;
-            trInp.value = qdoFormatTransporter(match);
+        if (printBtn) {
+            printBtn.style.marginLeft = "28px";
+            printBtn.style.whiteSpace = "nowrap";
+            printBtn.style.flex = "0 0 auto";
+            printBtn.style.flexShrink = "0";
         }
     }
-
-    function qdoRecalcTotals() {
-        var netSum = 0;
-        var vatSum = 0;
-        document.querySelectorAll("#qdo_items_body tr").forEach(function (tr) {
-            var qty = qdoNum(tr.querySelector(".qdo-qty").value, 0);
-            var price = qdoNum(tr.querySelector(".qdo-price").value, 0);
-            var disc = qdoNum(tr.querySelector(".qdo-disc").value, 0);
-            var vat = qdoNormalizeVatRate(tr.querySelector(".qdo-vat").value);
-
-            var lineNet = qty * price * (1 - disc / 100);
-            var lineVat = lineNet * (vat / 100);
-            var lineTot = lineNet + lineVat;
-
-            netSum += lineNet;
-            vatSum += lineVat;
-            tr.querySelector(".qdo-line-tot").textContent = lineTot.toFixed(2) + " €";
-        });
-
-        var netEl = document.getElementById("qdo_sum_net");
-        var vatEl = document.getElementById("qdo_sum_vat");
-        var grandEl = document.getElementById("qdo_sum_grand");
-        if (netEl) netEl.textContent = netSum.toFixed(2) + " €";
-        if (vatEl) vatEl.textContent = vatSum.toFixed(2) + " €";
-        if (grandEl) grandEl.textContent = (netSum + vatSum).toFixed(2) + " €";
-    }
-
-    function qdoAddRow() {
-        var tbody = document.getElementById("qdo_items_body");
-        if (!tbody) return;
-        var tr = document.createElement("tr");
-        tr.style.borderBottom = "1px solid #e2e8f0";
-        tr.innerHTML =
-            "<td style='padding:6px;'><input type='text' class='qdo-desc' placeholder='Κλικ ή πληκτρολόγηση είδους...' autocomplete='off' style='width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;color:#002d5c;' /></td>" +
-            "<td style='padding:6px;width:85px;'><input type='number' class='qdo-qty' value='1' min='0' step='any' style='width:100%;box-sizing:border-box;padding:6px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;font-size:13px;color:#002d5c;' /></td>" +
-            "<td style='padding:6px;width:95px;'><input type='number' class='qdo-price' value='0.00' min='0' step='any' style='width:100%;box-sizing:border-box;padding:6px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;font-size:13px;color:#002d5c;' /></td>" +
-            "<td style='padding:6px;width:80px;'><input type='number' class='qdo-disc' value='0' min='0' max='100' step='any' style='width:100%;box-sizing:border-box;padding:6px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;font-size:13px;color:#002d5c;' /></td>" +
-            "<td style='padding:6px;width:80px;'><input type='number' class='qdo-vat' value='13' min='0' max='100' step='any' style='width:100%;box-sizing:border-box;padding:6px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;font-size:13px;color:#002d5c;' /></td>" +
-            "<td class='qdo-line-tot' style='padding:6px;width:100px;text-align:right;font-weight:700;font-size:13px;color:#002d5c;'>0.00 €</td>" +
-            "<td style='padding:6px;width:36px;text-align:center;'><button type='button' class='qdo-del-row' style='background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;border-radius:6px;padding:4px 8px;cursor:pointer;font-weight:700;'>✕</button></td>";
-
-        tr.querySelectorAll(".qdo-qty, .qdo-price, .qdo-disc, .qdo-vat").forEach(function (inp) {
-            inp.addEventListener("input", qdoRecalcTotals);
-        });
-        tr.querySelector(".qdo-del-row").addEventListener("click", function () {
-            tr.remove();
-            if (!tbody.children.length) qdoAddRow();
-            qdoRecalcTotals();
-        });
-
-        tbody.appendChild(tr);
-    }
-
-    function qdoSetFieldVal(selectors, val) {
+    function setInputValue(selectors, val) {
         if (!val) return;
         for (var i = 0; i < selectors.length; i++) {
             var el = document.getElementById(selectors[i]) || document.querySelector(selectors[i]);
@@ -8196,1267 +7653,117 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
 
-    async function qdoResolveOrderItems(baseTx) {
-        var sb = qdoGetSb();
-        var items = Array.isArray(baseTx && baseTx.items) && baseTx.items.length ? baseTx.items.slice() : [];
+    function applyTransferredOrder(order) {
+        if (!order || typeof order !== "object") return;
 
-        if (!items.length && sb && baseTx && baseTx.id) {
-            try {
-                var rItems = await sb.from("transaction_items").select("*").eq("transaction_id", baseTx.id);
-                if (!rItems.error && Array.isArray(rItems.data) && rItems.data.length) {
-                    items = rItems.data;
-                }
-            } catch (e) {}
-        }
+        var cust = order.customer || {};
+        var custName = cleanVal(order.customerName || order.customer_name || cust.name || cust.company_name || "");
+        var custAfm = cleanVal(order.customerAfm || order.customer_afm || cust.afm || "");
+        var custDoy = cleanVal(order.customerDoy || order.customer_doy || cust.doy || "");
+        var afmDoy = cleanVal(order.afmDoy || [custAfm, custDoy].filter(Boolean).join(" - "));
+        var custAddress = cleanVal(order.customerAddress || order.customer_address || cust.address || "");
+        var deliveryPlace = cleanVal(order.deliveryPlace || order.delivery_place || order.branch_name || "");
+        var distVal = cleanVal(order.distribution || order.delivery_route || "");
+        var transVal = formatTransporter(order.transporter || order.transport_company || order.transporter_name || "");
+        var notesVal = cleanVal(order.notes || "");
 
-        if (!items.length && baseTx) {
-            try {
-                var backup = JSON.parse(localStorage.getItem("triton_draft_orders_backup") || "[]");
-                if (Array.isArray(backup)) {
-                    var matchedBackup = backup.find(function (bRow) {
-                        if (!bRow || !Array.isArray(bRow.items) || !bRow.items.length) return false;
-                        if (baseTx.id && bRow.id && String(bRow.id) === String(baseTx.id)) return true;
-                        var sameCust = qdoNorm(bRow.customer_name) === qdoNorm(baseTx.customer_name);
-                        var sameAmt = Math.abs(qdoNum(bRow.total || bRow.amount, 0) - qdoNum(baseTx.total || baseTx.amount, 0)) < 0.05;
-                        return sameCust && sameAmt;
-                    });
-                    if (matchedBackup) items = matchedBackup.items.slice();
-                }
-            } catch (e) {}
-        }
-
-        var allProds = await qdoLoadProducts();
-        return items.map(function (it) {
-            var desc = qdoClean(it.product_name || it.description || it.name || it.title || "");
-            var code = qdoClean(it.code || it.product_code || it.sku || "");
-            var prodMatch = null;
-            if (Array.isArray(allProds) && allProds.length) {
-                prodMatch = allProds.find(function (p) {
-                    var pCode = qdoNorm(qdoAnyCode(p));
-                    var pName = qdoNorm(qdoAnyName(p));
-                    var pLabel = qdoNormLabel(qdoAnyName(p));
-                    return (code && pCode && pCode === qdoNorm(code)) ||
-                           (desc && pName && pName === qdoNorm(desc)) ||
-                           (desc && pLabel && pLabel === qdoNormLabel(desc));
-                }) || null;
-            }
-            if (!code && prodMatch) {
-                code = qdoAnyCode(prodMatch);
-            }
-            var qty = it.quantity != null ? qdoNum(it.quantity, 1) : (it.qty != null ? qdoNum(it.qty, 1) : 1);
-            var price = it.price != null ? qdoNum(it.price, 0) : (it.unit_price != null ? qdoNum(it.unit_price, 0) : 0);
-            var disc = it.discount != null ? qdoNum(it.discount, 0) : 0;
-            var vat = it.vat != null ? qdoNormalizeVatRate(it.vat) : (prodMatch ? qdoNormalizeVatRate(qdoExtractVat(prodMatch) || 24) : 24);
-            var lineNet = qty * price * (1 - disc / 100);
-            var tot = it.total != null ? qdoNum(it.total, lineNet * (1 + vat / 100)) : (lineNet * (1 + vat / 100));
-
-            return {
-                code: code,
-                product_name: desc,
-                description: desc,
-                quantity: qty,
-                price: price,
-                discount: disc,
-                vat: vat,
-                total: Number(tot.toFixed(2))
-            };
-        });
-    }
-
-    function qdoTriggerMainCalc() {
-        if (typeof window.calculateTotal === "function") {
-            try { window.calculateTotal(); } catch (e) {}
-        }
-        if (typeof window.calcInv === "function") {
-            try { window.calcInv(); } catch (e) {}
-        }
-        if (typeof window.recalcInvoice === "function") {
-            try { window.recalcInvoice(); } catch (e) {}
-        }
-        if (typeof window.calculateTotals === "function") {
-            try { window.calculateTotals(); } catch (e) {}
-        }
-        if (typeof window.updateInvoiceTotals === "function") {
-            try { window.updateInvoiceTotals(); } catch (e) {}
-        }
-    }
-
-    function qdoPopulateMainInvoiceTable(items) {
-        var container = document.getElementById("itemsContainer");
-        if (container && typeof window.addItemRow === "function") {
-            container.innerHTML = "";
-            if (!items || !items.length) {
-                window.addItemRow();
-                qdoTriggerMainCalc();
-                return;
-            }
-            items.forEach(function (it) {
-                window.addItemRow();
-                var row = container.lastElementChild;
-                if (!row) return;
-
-                var codeInp = row.querySelector(".row-code");
-                var descInp = row.querySelector(".row-desc");
-                var qtyInp = row.querySelector(".row-qty");
-                var priceInp = row.querySelector(".row-price");
-                var discInp = row.querySelector(".row-disc");
-
-                var vatPct = it.vat != null ? qdoNormalizeVatRate(it.vat) : 24;
-                row.dataset.vat = String(vatPct || 24);
-
-                if (codeInp) codeInp.value = qdoClean(it.code || "");
-                if (descInp) descInp.value = qdoClean(it.product_name || it.description || it.name || "");
-                if (qtyInp) qtyInp.value = it.quantity != null ? it.quantity : 1;
-                if (priceInp) priceInp.value = qdoRound2(it.price != null ? it.price : 0).toFixed(2);
-                if (discInp) discInp.value = it.discount != null ? it.discount : 0;
-
-                [codeInp, descInp, qtyInp, priceInp, discInp].forEach(function (el) {
-                    if (el) {
-                        el.dispatchEvent(new Event("input", { bubbles: true }));
-                        el.dispatchEvent(new Event("change", { bubbles: true }));
-                    }
-                });
-            });
-            qdoTriggerMainCalc();
-            return;
-        }
-    }
-
-    async function qdoConvertSavedOrderToInvoice(tx, shouldPrint, overrideData) {
-        var baseTx = tx || qdoEditingSourceOrder || qdoSelectedOrderFromList || {};
-        var resolvedCust = (overrideData && overrideData.customer) || await qdoResolveCustomerForTx(baseTx);
-        var items = (overrideData && Array.isArray(overrideData.items) && overrideData.items.length)
-            ? overrideData.items
-            : await qdoResolveOrderItems(baseTx);
-
-        var custName = qdoClean((overrideData && overrideData.customerName) || (resolvedCust && (resolvedCust.name || resolvedCust.company_name)) || baseTx.customer_name || baseTx.client_name || "");
-        var custAfm = qdoClean((overrideData && overrideData.customerAfm) || (resolvedCust && resolvedCust.afm) || qdoExtractAfmFromNotes(baseTx.notes));
-        var afmDoy = [custAfm, qdoClean(resolvedCust && resolvedCust.doy)].filter(Boolean).join(" - ");
-        var custAddress = qdoClean((overrideData && overrideData.customerAddress) || (resolvedCust && resolvedCust.address) || baseTx.customer_address || "");
-        var deliveryPlace = qdoClean((overrideData && overrideData.deliveryPlace) || baseTx.branch_name || qdoExtractBranchFromNotes(baseTx.notes) || "");
-        var distVal = qdoClean((overrideData && overrideData.distribution) || baseTx.distribution || "");
-        var trVal = qdoFormatTransporter((overrideData && overrideData.transporter) || baseTx.transport_company || baseTx.transporter_name || "");
-        var notesVal = qdoClean((overrideData && overrideData.notes) || baseTx.notes || "");
-        var totalVal = (overrideData && overrideData.total != null) ? Number(overrideData.total) : Number(baseTx.total != null ? baseTx.total : (baseTx.amount || 0));
-
-        var invoicePayload = {
-            sourceOrder: baseTx,
-            customer: resolvedCust,
-            customerName: custName,
-            customerAfm: custAfm,
-            afmDoy: afmDoy,
-            customerAddress: custAddress,
-            deliveryPlace: deliveryPlace,
-            distribution: distVal,
-            transporter: trVal,
-            notes: notesVal,
-            total: totalVal,
-            items: items
-        };
-
-        if (resolvedCust) {
-            window.currentCustomer = resolvedCust;
-            window.__qdoSelectedCustomer = resolvedCust;
-            if (resolvedCust.id) window.currentCustomerId = resolvedCust.id;
+        if (order.customer && typeof order.customer === "object") {
+            window.currentCustomer = order.customer;
+            if (order.customer.id) window.currentCustomerId = order.customer.id;
         }
         if (deliveryPlace) window.__tritonSelectedBranch = deliveryPlace;
-        if (trVal) window.currentTransportCompany = trVal;
-        window.pendingInvoiceFromOrder = invoicePayload;
-        window.activeInvoiceData = invoicePayload;
-
-        qdoSetFieldVal(["custName", "invCustomer", "customerName", "clientName", "[name='customer_name']", "[name='custName']"], custName);
-        qdoSetFieldVal(["custAfm", "invCustomerAfm", "customerAfm", "[name='afm']"], custAfm);
-        qdoSetFieldVal(["custAfmDoy", "afmDoy"], afmDoy);
-        qdoSetFieldVal(["custAddress", "invCustomerAddress", "customerAddress", "[name='address']"], custAddress);
-        qdoSetFieldVal(["deliveryPoint", "deliveryPlace", "newCustDelivery", "branchName", "[name='delivery_place']", "[name='branch_name']"], deliveryPlace);
-        qdoSetFieldVal(["tritonDistributionField", "distributionField", "distribution", "[name='distribution']"], distVal);
-        qdoSetFieldVal(["tritonTransportField", "transportField", "transporterField", "transporter", "[name='transporter']"], trVal);
-        qdoSetFieldVal(["invNotes", "orderNotes", "notes", "remarks", "[name='notes']"], notesVal);
-
-        qdoPopulateMainInvoiceTable(items);
-
-        window.dispatchEvent(new CustomEvent("triton:order-to-invoice", { detail: invoicePayload }));
-
-        var listModal = document.getElementById(LIST_MODAL_ID);
-        if (listModal) listModal.style.setProperty("display", "none", "important");
-        var draftModal = document.getElementById(QDO_MODAL_ID);
-        if (draftModal) draftModal.style.setProperty("display", "none", "important");
-
-        if (shouldPrint) {
-            setTimeout(function () {
-                try { window.print(); } catch (e) {}
-            }, 180);
-        }
-    }
-
-    function qdoCollectDraftFormSnapshot() {
-        var custName = qdoClean(document.getElementById("qdo_cust_name") && document.getElementById("qdo_cust_name").value);
-        var afmRaw = qdoClean(document.getElementById("qdo_cust_afm") && document.getElementById("qdo_cust_afm").value);
-        var m = afmRaw.match(/\b(\d{9})\b/);
-        var custAfm = m ? m[1] : qdoClean(qdoSelectedCustomer && qdoSelectedCustomer.afm);
-        var custAddress = qdoClean(document.getElementById("qdo_cust_address") && document.getElementById("qdo_cust_address").value);
-        var deliveryPlace = qdoClean(document.getElementById("qdo_delivery") && document.getElementById("qdo_delivery").value);
-        var distVal = qdoClean(document.getElementById("qdo_distribution") && document.getElementById("qdo_distribution").value);
-        var trVal = qdoClean(document.getElementById("qdo_transporter") && document.getElementById("qdo_transporter").value);
-        var notes = qdoClean(document.getElementById("qdo_notes") && document.getElementById("qdo_notes").value);
-        var grandVal = qdoNum(document.getElementById("qdo_sum_grand") && document.getElementById("qdo_sum_grand").textContent, 0);
-
-        var itemsPayload = [];
-        document.querySelectorAll("#qdo_items_body tr").forEach(function (tr) {
-            var desc = qdoClean(tr.querySelector(".qdo-desc").value);
-            var qty = qdoNum(tr.querySelector(".qdo-qty").value, 0);
-            var price = qdoNum(tr.querySelector(".qdo-price").value, 0);
-            var disc = qdoNum(tr.querySelector(".qdo-disc").value, 0);
-            var vat = qdoNormalizeVatRate(tr.querySelector(".qdo-vat").value);
-            var tot = qty * price * (1 - disc / 100) * (1 + vat / 100);
-            if (desc || qty > 0 || price > 0) {
-                itemsPayload.push({
-                    product_name: desc,
-                    quantity: qty,
-                    price: price,
-                    discount: disc,
-                    vat: vat,
-                    total: Number(tot.toFixed(2))
-                });
-            }
-        });
-
-        var resolvedCust = Object.assign({}, qdoSelectedCustomer || {}, {
-            name: custName || (qdoSelectedCustomer && qdoSelectedCustomer.name) || "",
-            afm: custAfm || (qdoSelectedCustomer && qdoSelectedCustomer.afm) || "",
-            address: custAddress || (qdoSelectedCustomer && qdoSelectedCustomer.address) || ""
-        });
-
-        return {
-            customer: resolvedCust,
-            customerName: custName,
-            customerAfm: custAfm,
-            customerAddress: custAddress,
-            deliveryPlace: deliveryPlace,
-            distribution: distVal,
-            transporter: trVal,
-            notes: notes,
-            total: grandVal,
-            items: itemsPayload
-        };
-    }
-
-    function qdoEnsureModal() {
-        var existing = document.getElementById(QDO_MODAL_ID);
-        if (existing) {
-            if (existing.parentElement !== document.body) {
-                document.body.appendChild(existing);
-            }
-            return existing;
-        }
-
-        var overlay = document.createElement("div");
-        overlay.id = QDO_MODAL_ID;
-        overlay.style.cssText = "display:none;position:fixed;inset:0;background:rgba(0,45,92,0.55);z-index:2147483640;align-items:center;justify-content:center;padding:12px;";
-
-        overlay.innerHTML =
-            "<div style='background:#ffffff;width:96vw;max-width:1220px;max-height:95vh;overflow-y:auto;border-radius:14px;border:2px solid #00b4d8;box-shadow:0 20px 50px rgba(0,45,92,0.35);font-family:inherit;'>" +
-                "<div style='background:linear-gradient(90deg,#002d5c,#0077b6);color:#ffffff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;'>" +
-                    "<div style='font-size:16px;font-weight:700;letter-spacing:0.3px;'>📝 ΠΡΟΣΧΕΔΙΟ ΠΑΡΑΓΓΕΛΙΑΣ</div>" +
-                    "<button type='button' id='qdo_close_btn' style='background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.4);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700;'>✕ ΚΛΕΙΣΙΜΟ</button>" +
-                "</div>" +
-                "<div style='padding:18px 20px;'>" +
-                    "<div style='display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px;'>" +
-                        "<div>" +
-                            "<label style='display:block;font-size:11px;font-weight:700;color:#002d5c;margin-bottom:4px;'>ΠΕΛΑΤΗΣ (ΑΝΑΖΗΤΗΣΗ ΜΕ ΟΝΟΜΑ Ή ΑΦΜ)</label>" +
-                            "<input id='qdo_cust_name' type='text' placeholder='Πληκτρολογήστε πελάτη...' autocomplete='off' style='width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #00b4d8;border-radius:7px;font-size:13.5px;color:#002d5c;' />" +
-                        "</div>" +
-                        "<div>" +
-                            "<label style='display:block;font-size:11px;font-weight:700;color:#002d5c;margin-bottom:4px;'>ΑΦΜ / ΔΟΥ</label>" +
-                            "<input id='qdo_cust_afm' type='text' readonly style='width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;background:#f8fafc;color:#002d5c;' />" +
-                        "</div>" +
-                    "</div>" +
-                    "<div style='display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;'>" +
-                        "<div>" +
-                            "<label style='display:block;font-size:11px;font-weight:700;color:#002d5c;margin-bottom:4px;'>ΔΙΕΥΘΥΝΣΗ ΕΔΡΑΣ</label>" +
-                            "<input id='qdo_cust_address' type='text' style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;color:#002d5c;' />" +
-                        "</div>" +
-                        "<div>" +
-                            "<label style='display:block;font-size:11px;font-weight:700;color:#002d5c;margin-bottom:4px;'>ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ / ΥΠΟΚΑΤΑΣΤΗΜΑ</label>" +
-                            "<input id='qdo_delivery' type='text' placeholder='Επιλογή ή πληκτρολόγηση υποκαταστήματος...' autocomplete='off' style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;color:#002d5c;' />" +
-                        "</div>" +
-                    "</div>" +
-                    "<div style='display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;'>" +
-                        "<div>" +
-                            "<label style='display:block;font-size:11px;font-weight:700;color:#002d5c;margin-bottom:4px;'>ΔΙΑΝΟΜΗ (DISTRIBUTION)</label>" +
-                            "<input id='qdo_distribution' type='text' placeholder='Διανομή / Δρομολόγιο...' autocomplete='off' style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;color:#002d5c;' />" +
-                        "</div>" +
-                        "<div>" +
-                            "<label style='display:block;font-size:11px;font-weight:700;color:#002d5c;margin-bottom:4px;'>ΜΕΤΑΦΟΡΙΚΗ (TRANSPORT COMPANIES)</label>" +
-                            "<input id='qdo_transporter' type='text' placeholder='Κλικ ή πληκτρολόγηση μεταφορικής...' autocomplete='off' style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;color:#002d5c;' />" +
-                        "</div>" +
-                    "</div>" +
-                    "<div style='border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:12px;'>" +
-                        "<table style='width:100%;border-collapse:collapse;'>" +
-                            "<thead>" +
-                                "<tr style='background:#f0f9ff;color:#002d5c;font-size:11.5px;text-align:left;'>" +
-                                    "<th style='padding:8px;'>ΕΙΔΟΣ / ΠΕΡΙΓΡΑΦΗ</th>" +
-                                    "<th style='padding:8px;text-align:right;'>ΠΟΣΟΤ.</th>" +
-                                    "<th style='padding:8px;text-align:right;'>ΤΙΜΗ</th>" +
-                                    "<th style='padding:8px;text-align:right;'>ΕΚΠΤ.%</th>" +
-                                    "<th style='padding:8px;text-align:right;'>ΦΠΑ%</th>" +
-                                    "<th style='padding:8px;text-align:right;'>ΣΥΝΟΛΟ</th>" +
-                                    "<th style='padding:8px;'></th>" +
-                                "</tr>" +
-                            "</thead>" +
-                            "<tbody id='qdo_items_body'></tbody>" +
-                        "</table>" +
-                    "</div>" +
-                    "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;'>" +
-                        "<button type='button' id='qdo_add_row_btn' style='background:#e0f2fe;color:#002d5c;border:1px solid #00b4d8;padding:7px 14px;border-radius:7px;font-weight:700;font-size:12.5px;cursor:pointer;'>+ ΠΡΟΣΘΗΚΗ ΓΡΑΜΜΗΣ</button>" +
-                        "<div style='display:flex;gap:18px;font-size:13.5px;color:#002d5c;'>" +
-                            "<span>Καθαρή: <strong id='qdo_sum_net'>0.00 €</strong></span>" +
-                            "<span>ΦΠΑ: <strong id='qdo_sum_vat'>0.00 €</strong></span>" +
-                            "<span style='font-size:15px;color:#0077b6;'>Σύνολο: <strong id='qdo_sum_grand'>0.00 €</strong></span>" +
-                        "</div>" +
-                    "</div>" +
-                    "<div style='margin-bottom:14px;'>" +
-                        "<label style='display:block;font-size:11px;font-weight:700;color:#002d5c;margin-bottom:4px;'>ΣΗΜΕΙΩΣΕΙΣ ΠΑΡΑΓΓΕΛΙΑΣ</label>" +
-                        "<textarea id='qdo_notes' rows='2' placeholder='Τυχόν παρατηρήσεις παραγγελίας...' style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;color:#002d5c;'></textarea>" +
-                    "</div>" +
-                    "<div style='display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;'>" +
-                        "<div style='display:flex;gap:10px;flex-wrap:wrap;'>" +
-                            "<button type='button' id='qdo_draft_transform_btn' style='background:#002d5c;color:#ffffff;border:1px solid #002d5c;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;'>🧾 ΜΕΤΑΣΧΗΜΑΤΙΣΜΟΣ</button>" +
-                            "<button type='button' id='qdo_draft_transform_print_btn' style='background:#0284c7;color:#ffffff;border:1px solid #0284c7;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;'>🖨️ ΜΕΤΑΣΧΗΜΑΤΙΣΜΟΣ & ΕΚΤΥΠΩΣΗ</button>" +
-                        "</div>" +
-                        "<div style='display:flex;gap:10px;flex-wrap:wrap;'>" +
-                            "<button type='button' id='qdo_cancel_btn' style='background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;'>ΑΚΥΡΩΣΗ</button>" +
-                            "<button type='button' id='qdo_save_btn' style='background:#0077b6;color:#ffffff;border:1px solid #00b4d8;padding:10px 24px;border-radius:8px;font-weight:700;cursor:pointer;'>💾 ΑΠΟΘΗΚΕΥΣΗ ΠΡΟΣΧΕΔΙΟΥ</button>" +
-                        "</div>" +
-                    "</div>" +
-                "</div>" +
-            "</div>";
-
-        document.body.appendChild(overlay);
-
-        document.getElementById("qdo_draft_transform_btn").addEventListener("click", async function () {
-            var snap = qdoCollectDraftFormSnapshot();
-            await qdoConvertSavedOrderToInvoice(qdoEditingSourceOrder || qdoSelectedOrderFromList, false, snap);
-        });
-
-        document.getElementById("qdo_draft_transform_print_btn").addEventListener("click", async function () {
-            var snap = qdoCollectDraftFormSnapshot();
-            await qdoConvertSavedOrderToInvoice(qdoEditingSourceOrder || qdoSelectedOrderFromList, true, snap);
-        });
-
-        var dd = document.createElement("div");
-        dd.id = "qdo_floating_dropdown";
-        dd.style.cssText = "display:none;position:fixed;background:#ffffff;border:1px solid #00b4d8;border-radius:7px;max-height:270px;overflow-y:auto;box-shadow:0 10px 24px rgba(0,45,92,0.22);z-index:2147483647;min-width:350px;";
-        document.body.appendChild(dd);
-
-        function showDd(anchorEl, items, onPick) {
-            if (!items.length) {
-                dd.style.display = "none";
-                return;
-            }
-            var r = anchorEl.getBoundingClientRect();
-            dd.style.top = (r.bottom + 3) + "px";
-            dd.style.left = r.left + "px";
-            dd.style.width = Math.max(r.width, 360) + "px";
-            dd.innerHTML = items.map(function (it, i) {
-                return "<div data-i='" + i + "' style='padding:8px 10px;cursor:pointer;border-bottom:1px solid #eef7fc;font-size:13px;color:#002d5c;'>" +
-                    "<strong>" + qdoClean(it.label) + "</strong>" +
-                    (it.sub ? " <span style='font-size:11px;color:#0077b6;'>(" + qdoClean(it.sub) + ")</span>" : "") +
-                    "</div>";
-            }).join("");
-            dd.style.display = "block";
-            dd.querySelectorAll("[data-i]").forEach(function (el) {
-                el.addEventListener("click", function () {
-                    var chosen = items[Number(el.getAttribute("data-i"))];
-                    dd.style.display = "none";
-                    if (chosen) onPick(chosen);
-                });
-            });
-        }
-
-        document.addEventListener("click", function (ev) {
-            if (!dd.contains(ev.target) && ev.target.tagName !== "INPUT") {
-                dd.style.display = "none";
-            }
-        });
-
-        var custInp = document.getElementById("qdo_cust_name");
-        custInp.addEventListener("input", async function () {
-            var q = qdoClean(custInp.value);
-            var sb = qdoGetSb();
-            if (!sb || q.length < 2) { dd.style.display = "none"; return; }
-            var res = await sb.from("customers").select("*").or("name.ilike.%" + q + "%,afm.ilike.%" + q + "%").limit(12);
-            var list = (res.data || []).map(function (c) {
-                return { label: c.name || c.company_name || "", sub: c.afm || "", raw: c };
-            });
-            showDd(custInp, list, async function (chosen) {
-                var c = chosen.raw;
-                qdoSelectedCustomer = c;
-                window.__qdoSelectedCustomer = c;
-                qdoCustomerProductsCache = [];
-                qdoCustomerProductsCustId = null;
-                qdoSelectedBranch = null;
-                custInp.value = qdoClean(c.name || c.company_name);
-                document.getElementById("qdo_cust_afm").value = [qdoClean(c.afm), qdoClean(c.doy)].filter(Boolean).join(" - ");
-                document.getElementById("qdo_cust_address").value = qdoClean(c.address);
-                var delInp = document.getElementById("qdo_delivery");
-                delInp.value = "";
-                document.getElementById("qdo_distribution").value = "";
-                document.getElementById("qdo_transporter").value = "";
-
-                await qdoLoadCustomerProducts(c.id, true);
-
-                var branches = qdoParseBranches(c.branches || window.currentCustomerBranches || c.sub_branches || c.stores || c.locations);
-                if (branches.length) {
-                    delInp.dispatchEvent(new Event("focus"));
-                }
-                qdoApplyBranchLogistics(null);
-            });
-        });
-
-        var delInp = document.getElementById("qdo_delivery");
-        async function showBranchesDd() {
-            var cust = qdoSelectedCustomer || window.__qdoSelectedCustomer || window.currentCustomer || null;
-            var sb = qdoGetSb();
-            var rawList = cust ? qdoParseBranches(cust.branches || window.currentCustomerBranches || cust.sub_branches || cust.stores || cust.locations) : [];
-
-            if (!rawList.length && Array.isArray(window.currentCustomerBranches) && window.currentCustomerBranches.length) {
-                rawList = window.currentCustomerBranches;
-            }
-
-            if (!rawList.length && sb) {
-                var cName = qdoClean(document.getElementById("qdo_cust_name") && document.getElementById("qdo_cust_name").value);
-                var afmTxt = qdoClean(document.getElementById("qdo_cust_afm") && document.getElementById("qdo_cust_afm").value);
-                var afmMatch = afmTxt.match(/\b(\d{9})\b/);
-                var afmVal = afmMatch ? afmMatch[1] : qdoClean((cust && cust.afm) || window.currentCustomerId);
-
-                var res = null;
-                if (afmVal && /^\d{9}$/.test(afmVal)) {
-                    res = await sb.from("customers").select("*").eq("afm", afmVal).limit(1);
-                } else if (window.currentCustomerId) {
-                    res = await sb.from("customers").select("*").eq("id", window.currentCustomerId).limit(1);
-                } else if (cName) {
-                    res = await sb.from("customers").select("*").ilike("name", "%" + cName + "%").limit(1);
-                }
-                if (res && !res.error && Array.isArray(res.data) && res.data[0]) {
-                    cust = res.data[0];
-                    qdoSelectedCustomer = cust;
-                    window.__qdoSelectedCustomer = cust;
-                    rawList = qdoParseBranches(cust.branches || window.currentCustomerBranches || cust.sub_branches || cust.stores || cust.locations);
-                }
-            }
-
-            var q = qdoNorm(delInp.value);
-            var list = rawList.map(function (b) {
-                var txt = qdoBranchText(b);
-                var trInfo = qdoBranchTransporterText(b);
-                var blob = qdoNorm(txt + " " + trInfo + " " + JSON.stringify(b));
-                return { label: txt, sub: trInfo || "Υποκατάστημα", raw: b, _search: blob };
-            }).filter(function (x) {
-                return x.label && (!q || x._search.indexOf(q) !== -1);
-            });
-
-            showDd(delInp, list, function (chosen) {
-                delInp.value = chosen.label;
-                qdoSelectedBranch = chosen.raw;
-                window.__tritonSelectedBranch = chosen.label;
-                var mainDel = document.getElementById("deliveryPoint") || document.getElementById("deliveryPlace") || document.getElementById("newCustDelivery");
-                if (mainDel) mainDel.value = chosen.label;
-                qdoApplyBranchLogistics(chosen.raw);
-            });
-        }
-        delInp.addEventListener("focus", showBranchesDd);
-        delInp.addEventListener("input", showBranchesDd);
-        delInp.addEventListener("blur", function () { qdoApplyBranchLogistics(qdoSelectedBranch); });
-
-        var trInp = document.getElementById("qdo_transporter");
-        async function showTransportersDd() {
-            var data = await qdoLoadTransporters();
-            var q = qdoNorm(trInp.value);
-            var list = data.transporters.map(function (t) {
-                var lbl = qdoClean(t.name);
-                var sub = [qdoClean(t.phone), qdoClean(t.address), qdoClean(t.email)].filter(Boolean).join(" • ");
-                return {
-                    label: lbl,
-                    sub: sub,
-                    raw: t
-                };
-            }).filter(function (x) {
-                return x.label && (!q || qdoNorm(x.label).indexOf(q) !== -1 || qdoNorm(x.sub).indexOf(q) !== -1);
-            });
-            showDd(trInp, list, function (chosen) {
-                trInp.value = qdoFormatTransporter(chosen.raw);
-                qdoSelectedTransporter = chosen.raw;
-            });
-        }
-        trInp.addEventListener("focus", showTransportersDd);
-        trInp.addEventListener("click", showTransportersDd);
-        trInp.addEventListener("input", showTransportersDd);
-
-        function applyChosenToRow(row, chosen) {
-            if (!row || !chosen) return;
-            row.querySelector(".qdo-desc").value = chosen.label;
-            if (chosen.effectivePrice != null) {
-                row.querySelector(".qdo-price").value = qdoRound2(chosen.effectivePrice).toFixed(2);
-            }
-            if (chosen.effectiveDisc != null) {
-                row.querySelector(".qdo-disc").value = chosen.effectiveDisc;
-            }
-            if (chosen.effectiveVat != null) {
-                row.querySelector(".qdo-vat").value = qdoNormalizeVatRate(chosen.effectiveVat);
-            }
-            qdoRecalcTotals();
-        }
-
-        async function resolveItemPricing(productOrQuery, custProducts, allProducts) {
-            var isObj = typeof productOrQuery === "object" && productOrQuery !== null;
-            var idQ = qdoNorm(isObj ? qdoAnyId(productOrQuery) : "");
-            var codeQ = qdoNorm(isObj ? qdoAnyCode(productOrQuery) : productOrQuery);
-            var nameQ = qdoNorm(isObj ? qdoAnyName(productOrQuery) : productOrQuery);
-            var labelQ = qdoNormLabel(isObj ? qdoAnyName(productOrQuery) : productOrQuery);
-            var defaultDisc = qdoGetCustomerDefaultDiscount(qdoSelectedCustomer);
-
-            var prodObj = (isObj && qdoExtractPrice(productOrQuery) != null)
-                ? productOrQuery
-                : (Array.isArray(allProducts) ? allProducts.find(function (p) {
-                    var pId = qdoNorm(qdoAnyId(p));
-                    var pCode = qdoNorm(qdoAnyCode(p));
-                    var pName = qdoNorm(qdoAnyName(p));
-                    var pLabel = qdoNormLabel(qdoAnyName(p));
-                    return (idQ && pId && pId === idQ) ||
-                           (codeQ && pCode && pCode === codeQ) ||
-                           (nameQ && pName && (pName === nameQ || pName.indexOf(nameQ) !== -1)) ||
-                           (labelQ && pLabel && pLabel === labelQ);
-                }) || null : null);
-
-            var cpMatch = qdoFindCustomerMatch(productOrQuery, custProducts, prodObj);
-
-            if (cpMatch) {
-                var cpPrice = qdoExtractPrice(cpMatch);
-                var cpDisc = qdoExtractDiscount(cpMatch);
-                var cpVat = qdoExtractVat(cpMatch) != null ? qdoExtractVat(cpMatch) : (prodObj ? qdoExtractVat(prodObj) : null);
-                if (cpPrice != null || cpDisc != null) {
-                    return {
-                        source: "customer_pricelist",
-                        price: cpPrice != null ? qdoRound2(cpPrice) : (prodObj && qdoExtractPrice(prodObj) != null ? qdoRound2(qdoExtractPrice(prodObj)) : null),
-                        discount: cpDisc != null ? qdoRound2(cpDisc) : defaultDisc,
-                        vat: cpVat,
-                        match: cpMatch
-                    };
-                }
-            }
-
-            if (prodObj) {
-                return {
-                    source: "products",
-                    price: qdoExtractPrice(prodObj) != null ? qdoRound2(qdoExtractPrice(prodObj)) : null,
-                    discount: defaultDisc,
-                    vat: qdoExtractVat(prodObj),
-                    match: prodObj
-                };
-            }
-
-            return { source: "none", price: null, discount: defaultDisc, vat: null, match: null };
-        }
-
-        async function buildItemSuggestions(rawQ) {
-            var q = qdoNorm(rawQ);
-            var cust = qdoSelectedCustomer || window.__qdoSelectedCustomer || window.currentCustomer || null;
-            var custProducts = await qdoLoadCustomerProducts(cust && cust.id ? cust.id : null, false);
-            var all = await qdoLoadProducts();
-            var combined = [];
-
-            for (var i = 0; i < custProducts.length; i++) {
-                var cp = custProducts[i];
-                var cpName = qdoClean(cp.product_name) || qdoAnyName(cp);
-                var cpCode = qdoAnyCode(cp);
-                if (!cpName && !cpCode) continue;
-                var displayName = cpName || cpCode;
-                if (q && qdoNorm(displayName).indexOf(q) === -1 && (!cpCode || qdoNorm(cpCode).indexOf(q) === -1)) continue;
-                var cpPrice = qdoExtractPrice(cp);
-                var cpDisc = qdoExtractDiscount(cp);
-                var cpVat = qdoExtractVat(cp);
-                combined.push({
-                    label: displayName,
-                    sub: [
-                        cpCode,
-                        cpPrice != null ? Number(cpPrice).toFixed(2) + " €" : "",
-                        cpDisc != null && cpDisc > 0 ? "Έκπτ. " + cpDisc + "%" : "",
-                        "Τιμοκατάλογος Πελάτη"
-                    ].filter(Boolean).join(" • "),
-                    raw: cp,
-                    effectivePrice: cpPrice,
-                    effectiveDisc: cpDisc != null ? cpDisc : qdoGetCustomerDefaultDiscount(cust),
-                    effectiveVat: cpVat
-                });
-            }
-
-            if (!combined.length || q.length >= 1) {
-                for (var j = 0; j < all.length; j++) {
-                    var p = all[j];
-                    var title = qdoAnyName(p);
-                    var code = qdoAnyCode(p);
-                    if (!title && !code) continue;
-                    var pLabel = title || code;
-                    if (q && qdoNorm(pLabel).indexOf(q) === -1 && (!code || qdoNorm(code).indexOf(q) === -1)) continue;
-
-                    var existsInCust = combined.some(function (x) {
-                        return qdoNorm(x.label) === qdoNorm(pLabel) || qdoNormLabel(x.label) === qdoNormLabel(pLabel);
-                    });
-                    if (existsInCust) continue;
-
-                    var resolved = await resolveItemPricing(p, custProducts, all);
-                    var isCust = resolved.source === "customer_pricelist";
-
-                    combined.push({
-                        label: pLabel,
-                        sub: [
-                            code,
-                            resolved.price != null ? Number(resolved.price).toFixed(2) + " €" : "",
-                            resolved.discount != null && resolved.discount > 0 ? "Έκπτ. " + resolved.discount + "%" : "",
-                            isCust ? "Τιμοκατάλογος Πελάτη" : "Προϊόντα"
-                        ].filter(Boolean).join(" • "),
-                        raw: p,
-                        effectivePrice: resolved.price,
-                        effectiveDisc: resolved.discount,
-                        effectiveVat: resolved.vat
-                    });
-                }
-            }
-
-            return combined;
-        }
-
-        async function showItemSuggestions(t) {
-            var combined = await buildItemSuggestions(t.value);
-            showDd(t, combined.slice(0, 20), function (chosen) {
-                applyChosenToRow(t.closest("tr"), chosen);
-            });
-        }
-
-        var itemsBody = document.getElementById("qdo_items_body");
-        itemsBody.addEventListener("input", async function (ev) {
-            var t = ev.target;
-            if (!t) return;
-            if (t.classList.contains("qdo-desc")) {
-                await showItemSuggestions(t);
-            } else if (t.classList.contains("qdo-price") || t.classList.contains("qdo-disc")) {
-                var row = t.closest("tr");
-                if (row) {
-                    var prev = qdoRowSyncTimers.get(row);
-                    if (prev) clearTimeout(prev);
-                    var timer = setTimeout(function () {
-                        qdoSyncRowPriceToCustomer(row);
-                    }, 450);
-                    qdoRowSyncTimers.set(row, timer);
-                }
-            }
-        });
-        itemsBody.addEventListener("focusin", async function (ev) {
-            if (ev.target && ev.target.classList.contains("qdo-desc")) {
-                await showItemSuggestions(ev.target);
-            }
-        });
-        itemsBody.addEventListener("change", async function (ev) {
-            var t = ev.target;
-            if (!t) return;
-            if (t.classList.contains("qdo-desc")) {
-                var txt = qdoClean(t.value);
-                if (!txt) return;
-                var cust = qdoSelectedCustomer || window.__qdoSelectedCustomer || window.currentCustomer || null;
-                var custProducts = await qdoLoadCustomerProducts(cust && cust.id ? cust.id : null, false);
-                var all = await qdoLoadProducts();
-                var resolved = await resolveItemPricing(txt, custProducts, all);
-                var row = t.closest("tr");
-                if (row) {
-                    if (resolved.price != null) {
-                        row.querySelector(".qdo-price").value = Number(resolved.price).toFixed(2);
-                    }
-                    if (resolved.discount != null) {
-                        row.querySelector(".qdo-disc").value = resolved.discount;
-                    }
-                    if (resolved.vat != null) {
-                        row.querySelector(".qdo-vat").value = qdoNormalizeVatRate(resolved.vat);
-                    }
-                    qdoRecalcTotals();
-                }
-            } else if (t.classList.contains("qdo-price") || t.classList.contains("qdo-disc")) {
-                var r = t.closest("tr");
-                if (r) {
-                    await qdoSyncRowPriceToCustomer(r);
-                }
-            }
-        });
-
-        document.getElementById("qdo_add_row_btn").addEventListener("click", qdoAddRow);
-        document.getElementById("qdo_close_btn").addEventListener("click", function () {
-            overlay.style.setProperty("display", "none", "important");
-        });
-        document.getElementById("qdo_cancel_btn").addEventListener("click", function () {
-            overlay.style.setProperty("display", "none", "important");
-        });
-
-        async function qdoInsertTransactionDynamic(sb, payload) {
-            var rowObj = Object.assign({}, payload);
-            var attempts = 0;
-            while (attempts < 20) {
-                attempts++;
-                var res = await sb.from("transactions").insert([rowObj]).select();
-                if (!res.error) return res;
-
-                var errMsg = String(res.error.message || "");
-                var colMatch = errMsg.match(/Could not find the '([^']+)' column/i) ||
-                               errMsg.match(/column "([^"]+)" of relation "transactions" does not exist/i);
-                if (colMatch && colMatch[1] && Object.prototype.hasOwnProperty.call(rowObj, colMatch[1])) {
-                    delete rowObj[colMatch[1]];
-                    continue;
-                }
-                return res;
-            }
-            return await sb.from("transactions").insert([rowObj]).select();
-        }
-
-        document.getElementById("qdo_save_btn").addEventListener("click", async function () {
-            var sb = qdoGetSb();
-            if (!sb) { alert("Δεν υπάρχει σύνδεση με τη βάση."); return; }
-
-            var custName = qdoClean(document.getElementById("qdo_cust_name").value);
-            if (!custName) { alert("Επιλέξτε ή γράψτε πελάτη."); return; }
-
-            var btn = document.getElementById("qdo_save_btn");
-            btn.disabled = true;
-            btn.textContent = "⏳ ΑΠΟΘΗΚΕΥΣΗ...";
-
-            try {
-                var tenantId = qdoGetTenantId();
-                var afmRaw = qdoClean(document.getElementById("qdo_cust_afm").value);
-                var m = afmRaw.match(/\b(\d{9})\b/);
-                var custAfm = m ? m[1] : qdoClean(qdoSelectedCustomer && qdoSelectedCustomer.afm);
-                var deliveryPlace = qdoClean(document.getElementById("qdo_delivery").value);
-                var distVal = qdoClean(document.getElementById("qdo_distribution").value);
-                var trVal = qdoClean(document.getElementById("qdo_transporter").value);
-                var notes = qdoClean(document.getElementById("qdo_notes").value);
-                var netVal = qdoNum(document.getElementById("qdo_sum_net").textContent, 0);
-                var vatVal = qdoNum(document.getElementById("qdo_sum_vat").textContent, 0);
-                var grandVal = qdoNum(document.getElementById("qdo_sum_grand").textContent, 0);
-
-                var itemsPayload = [];
-                document.querySelectorAll("#qdo_items_body tr").forEach(function (tr) {
-                    var desc = qdoClean(tr.querySelector(".qdo-desc").value);
-                    var qty = qdoNum(tr.querySelector(".qdo-qty").value, 0);
-                    var price = qdoNum(tr.querySelector(".qdo-price").value, 0);
-                    var disc = qdoNum(tr.querySelector(".qdo-disc").value, 0);
-                    var vat = qdoNormalizeVatRate(tr.querySelector(".qdo-vat").value);
-                    var tot = qty * price * (1 - disc / 100) * (1 + vat / 100);
-                    if (desc || qty > 0 || price > 0) {
-                        itemsPayload.push({
-                            product_name: desc,
-                            quantity: qty,
-                            price: price,
-                            discount: disc,
-                            vat: vat,
-                            total: Number(tot.toFixed(2))
-                        });
-                    }
-                });
-
-                var notesCombined = [
-                    notes,
-                    custAfm ? "ΑΦΜ: " + custAfm : "",
-                    deliveryPlace ? "Υποκατάστημα: " + deliveryPlace : "",
-                    distVal ? "Distribution: " + distVal : "",
-                    trVal ? "Transporter: " + trVal : ""
-                ].filter(Boolean).join(" | ");
-
-                var recordObj = {
-                    tenant_id: tenantId || null,
-                    customer_id: qdoSelectedCustomer ? qdoSelectedCustomer.id : (window.currentCustomerId || null),
-                    customer_name: custName,
-                    type: "ΠΡΟΣΧΕΔΙΟ",
-                    doc_type: "ΠΡΟΣΧΕΔΙΟ",
-                    status: "DRAFT_ORDER",
-                    branch_name: deliveryPlace || null,
-                    distribution: distVal || null,
-                    transport_company: trVal || null,
-                    transporter_name: trVal || null,
-                    description: "ΠΡΟΣΧΕΔΙΟ",
-                    notes: notesCombined || null,
-                    net_amount: Number(netVal.toFixed(2)),
-                    vat_amount: Number(vatVal.toFixed(2)),
-                    amount: Number(grandVal.toFixed(2)),
-                    total: Number(grandVal.toFixed(2)),
-                    grand_total: Number(grandVal.toFixed(2))
-                };
-
-                var ins = await qdoInsertTransactionDynamic(sb, recordObj);
-                if (ins.error) throw ins.error;
-
-                var createdTx = Array.isArray(ins.data) && ins.data[0] ? ins.data[0] : Object.assign({ id: Date.now(), created_at: new Date().toISOString() }, recordObj);
-                if (createdTx && createdTx.id && itemsPayload.length) {
-                    try {
-                        await sb.from("transaction_items").insert(itemsPayload.map(function (it) {
-                            return {
-                                transaction_id: createdTx.id,
-                                product_name: it.product_name,
-                                quantity: it.quantity,
-                                price: it.price,
-                                total: it.total
-                            };
-                        }));
-                    } catch (e) {}
-                }
-
-                try {
-                    var localKey = "triton_draft_orders_backup";
-                    var prevBackup = JSON.parse(localStorage.getItem(localKey) || "[]");
-                    prevBackup.unshift(Object.assign({}, createdTx, { items: itemsPayload }));
-                    localStorage.setItem(localKey, JSON.stringify(prevBackup.slice(0, 100)));
-                } catch (e) {}
-
-                alert("✅ Το προσχέδιο αποθηκεύτηκε!");
-                overlay.style.setProperty("display", "none", "important");
-            } catch (err) {
-                alert("Σφάλμα αποθήκευσης: " + (err && err.message ? err.message : err));
-            } finally {
-                btn.disabled = false;
-                btn.textContent = "💾 ΑΠΟΘΗΚΕΥΣΗ ΠΡΟΣΧΕΔΙΟΥ";
-            }
-        });
-
-        return overlay;
-    }
-
-    function qdoExtractAfmFromNotes(notesStr) {
-        var m = qdoClean(notesStr).match(/ΑΦΜ:\s*(\d{9})/i) || qdoClean(notesStr).match(/\b(\d{9})\b/);
-        return m ? m[1] : "";
-    }
-
-    function qdoExtractBranchFromNotes(notesStr) {
-        var m = qdoClean(notesStr).match(/Υποκατάστημα:\s*([^|]+)/i);
-        return m ? qdoClean(m[1]) : "";
-    }
-
-    async function qdoResolveCustomerForTx(tx) {
-        var sb = qdoGetSb();
-        var afmVal = qdoClean(tx.customer_afm || qdoExtractAfmFromNotes(tx.notes));
-        var custId = tx.customer_id || null;
-        var custName = qdoClean(tx.customer_name || tx.client_name || "");
-
-        if (sb) {
-            try {
-                var res = null;
-                if (custId) {
-                    res = await sb.from("customers").select("*").eq("id", custId).limit(1).maybeSingle();
-                }
-                if ((!res || res.error || !res.data) && afmVal) {
-                    res = await sb.from("customers").select("*").eq("afm", afmVal).limit(1).maybeSingle();
-                }
-                if ((!res || res.error || !res.data) && custName) {
-                    res = await sb.from("customers").select("*").ilike("name", "%" + custName + "%").limit(1).maybeSingle();
-                }
-                if (res && !res.error && res.data) {
-                    return res.data;
-                }
-            } catch (e) {}
-        }
-
-        return {
-            id: custId,
-            name: custName,
-            afm: afmVal,
-            doy: qdoClean(tx.customer_doy || ""),
-            address: qdoClean(tx.customer_address || "")
-        };
-    }
-
-    function qdoOpenModal(payload) {
-        if (qdoLockFormFromListClick) {
-            return;
-        }
-        var listModal = document.getElementById(LIST_MODAL_ID);
-        if (listModal) listModal.style.setProperty("display", "none", "important");
-
-        var overlay = qdoEnsureModal();
-        var p = (payload && typeof payload === "object") ? payload : null;
-        if (!p || !p._fromSavedOrder) {
-            qdoEditingSourceOrder = null;
-        }
-        var cust = (p && p.customer) || window.currentCustomer || null;
-
-        qdoSelectedCustomer = cust;
-        window.__qdoSelectedCustomer = cust;
-        qdoCustomerProductsCache = [];
-        qdoCustomerProductsCustId = null;
-        qdoSelectedBranch = null;
-        qdoSelectedTransporter = null;
-
-        var cName = qdoClean((p && p.customer && (p.customer.name || p.customer.company_name)) || (cust && (cust.name || cust.company_name)) || (document.getElementById("custName") && document.getElementById("custName").value) || (document.getElementById("invCustomer") && document.getElementById("invCustomer").value) || (document.getElementById("customerName") && document.getElementById("customerName").value));
-        var cAfm = qdoClean((p && p.customer && p.customer.afm) || (cust && cust.afm) || (document.getElementById("custAfm") && document.getElementById("custAfm").value) || (document.getElementById("custAfmDoy") && document.getElementById("custAfmDoy").value));
-        var cDoy = qdoClean((p && p.customer && p.customer.doy) || (cust && cust.doy));
-        var cAddr = qdoClean((p && p.customer && p.customer.address) || (cust && cust.address) || (document.getElementById("custAddress") && document.getElementById("custAddress").value));
-        var delPlace = qdoClean((p && p.deliveryPlace) || window.__tritonSelectedBranch || (document.getElementById("deliveryPoint") && document.getElementById("deliveryPoint").value) || (document.getElementById("deliveryPlace") && document.getElementById("deliveryPlace").value) || (document.getElementById("newCustDelivery") && document.getElementById("newCustDelivery").value));
-        var distInit = qdoClean((p && p.distribution) || (document.getElementById("tritonDistributionField") && document.getElementById("tritonDistributionField").value));
-        var trInit = qdoFormatTransporter((p && p.transporter) || window.currentTransportCompany || (document.getElementById("tritonTransportField") && document.getElementById("tritonTransportField").value));
-
-        document.getElementById("qdo_cust_name").value = cName;
-        document.getElementById("qdo_cust_afm").value = [cAfm, cDoy].filter(Boolean).join(" - ");
-        document.getElementById("qdo_cust_address").value = cAddr;
-        document.getElementById("qdo_delivery").value = delPlace;
-        document.getElementById("qdo_distribution").value = distInit;
-        document.getElementById("qdo_transporter").value = trInit;
-        document.getElementById("qdo_notes").value = "";
-
-        var tbody = document.getElementById("qdo_items_body");
-        tbody.innerHTML = "";
-
-        if (p && Array.isArray(p.items) && p.items.length) {
-            p.items.forEach(function (it, idx) {
-                qdoAddRow();
-                var tr = tbody.children[idx];
-                if (!tr) return;
-                tr.querySelector(".qdo-desc").value = qdoClean(it.product_name || it.name || it.description);
-                tr.querySelector(".qdo-qty").value = it.quantity != null ? it.quantity : 1;
-                tr.querySelector(".qdo-price").value = it.price != null ? Number(it.price).toFixed(2) : "0.00";
-                tr.querySelector(".qdo-disc").value = it.discount != null ? it.discount : 0;
-                tr.querySelector(".qdo-vat").value = it.vat != null ? qdoNormalizeVatRate(it.vat) : 13;
-            });
-        } else {
-            qdoAddRow();
-        }
-        qdoRecalcTotals();
-
-        overlay.style.setProperty("display", "flex", "important");
-        overlay.style.setProperty("visibility", "visible", "important");
-        overlay.style.setProperty("opacity", "1", "important");
-        overlay.style.setProperty("z-index", "2147483647", "important");
-
-        setTimeout(function () {
-            var nameEl = document.getElementById("qdo_cust_name");
-            if (nameEl) nameEl.focus();
-        }, 30);
-
-        qdoLoadCustomerProducts(cust && cust.id ? cust.id : null, true).then(function () {
-            qdoApplyBranchLogistics(null, distInit, trInit);
-        });
-    }
-
-    window.qdoOpenModal = qdoOpenModal;
-    window.openDraftOrderModal = qdoOpenModal;
-    window.saveAsDraft = function () {
-        qdoLockFormFromListClick = false;
-        qdoEditingSourceOrder = null;
-        qdoOpenModal(null);
-    };
-
-    window.addEventListener("triton:open-draft-order", function (ev) {
-        if (qdoLockFormFromListClick) return;
-        qdoOpenModal(ev && ev.detail ? ev.detail : null);
-    });
-
-    function ensureListModal() {
-        var existing = document.getElementById(LIST_MODAL_ID);
-        if (existing) {
-            if (existing.parentElement !== document.body) {
-                document.body.appendChild(existing);
-            }
-            return existing;
-        }
-
-        var wrap = document.createElement("div");
-        wrap.id = LIST_MODAL_ID;
-        wrap.style.cssText = "display:none;position:fixed;inset:0;background:rgba(0,45,92,0.55);z-index:2147483645;align-items:center;justify-content:center;padding:12px;";
-
-        wrap.innerHTML =
-            "<div style='background:#ffffff;width:96vw;max-width:1160px;max-height:90vh;overflow-y:auto;border-radius:14px;border:2px solid #002d5c;box-shadow:0 20px 50px rgba(0,45,92,0.35);font-family:inherit;'>" +
-                "<div style='background:linear-gradient(90deg,#002d5c,#023e8a);color:#ffffff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;'>" +
-                    "<div style='font-size:16px;font-weight:700;'>📂 ΑΠΟΘΗΚΕΥΜΕΝΕΣ ΠΑΡΑΓΓΕΛΙΕΣ</div>" +
-                    "<div style='display:flex;gap:8px;flex-wrap:wrap;'>" +
-                        "<button type='button' id='qdo_list_transform_selected' style='background:#002d5c;border:1px solid #00b4d8;color:#ffffff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700;'>🧾 ΜΕΤΑΣΧΗΜΑΤΙΣΜΟΣ</button>" +
-                        "<button type='button' id='qdo_list_transform_print_selected' style='background:#0284c7;border:1px solid #ffffff;color:#ffffff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700;'>🖨️ ΜΕΤΑΣΧΗΜΑΤΙΣΜΟΣ & ΕΚΤΥΠΩΣΗ</button>" +
-                        "<button type='button' id='qdo_new_draft_btn' style='background:#00b4d8;border:1px solid #ffffff;color:#002d5c;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700;'>+ ΝΕΟ ΠΡΟΣΧΕΔΙΟ</button>" +
-                        "<button type='button' id='qdo_list_close' style='background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.4);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700;'>✕ ΚΛΕΙΣΙΜΟ</button>" +
-                    "</div>" +
-                "</div>" +
-                "<div style='padding:18px 20px;'>" +
-                    "<input id='qdo_list_search' type='text' placeholder='Αναζήτηση πελάτη, ΑΦΜ ή υποκαταστήματος...' style='width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #00b4d8;border-radius:8px;margin-bottom:14px;font-size:13.5px;color:#002d5c;' />" +
-                    "<div style='border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;'>" +
-                        "<table style='width:100%;border-collapse:collapse;'>" +
-                            "<thead>" +
-                                "<tr style='background:#f0f9ff;color:#002d5c;font-size:12px;text-align:left;'>" +
-                                    "<th style='padding:9px;width:44px;text-align:center;'>ΕΠΙΛ.</th>" +
-                                    "<th style='padding:9px;'>ΗΜΕΡΟΜΗΝΙΑ</th>" +
-                                    "<th style='padding:9px;'>ΠΕΛΑΤΗΣ</th>" +
-                                    "<th style='padding:9px;'>ΥΠΟΚΑΤΑΣΤΗΜΑ</th>" +
-                                    "<th style='padding:9px;text-align:right;'>ΣΥΝΟΛΟ</th>" +
-                                    "<th style='padding:9px;text-align:center;'>ΕΝΕΡΓΕΙΕΣ</th>" +
-                                "</tr>" +
-                            "</thead>" +
-                            "<tbody id='qdo_saved_orders_body'></tbody>" +
-                        "</table>" +
-                    "</div>" +
-                "</div>" +
-            "</div>";
-
-        document.body.appendChild(wrap);
-
-        document.getElementById("qdo_list_transform_selected").addEventListener("click", async function () {
-            if (!qdoSelectedOrderFromList) {
-                alert("Επιλέξτε πρώτα μια αποθηκευμένη παραγγελία.");
-                return;
-            }
-            await qdoConvertSavedOrderToInvoice(qdoSelectedOrderFromList, false);
-        });
-
-        document.getElementById("qdo_list_transform_print_selected").addEventListener("click", async function () {
-            if (!qdoSelectedOrderFromList) {
-                alert("Επιλέξτε πρώτα μια αποθηκευμένη παραγγελία.");
-                return;
-            }
-            await qdoConvertSavedOrderToInvoice(qdoSelectedOrderFromList, true);
-        });
-
-        document.getElementById("qdo_new_draft_btn").addEventListener("click", function () {
-            wrap.style.setProperty("display", "none", "important");
-            qdoLockFormFromListClick = false;
-            qdoEditingSourceOrder = null;
-            qdoOpenModal(null);
-        });
-
-        document.getElementById("qdo_list_close").addEventListener("click", function () {
-            wrap.style.setProperty("display", "none", "important");
-            qdoLockFormFromListClick = false;
-        });
-
-        document.getElementById("qdo_list_search").addEventListener("input", function () {
-            var q = qdoNorm(this.value);
-            document.querySelectorAll("#qdo_saved_orders_body tr").forEach(function (tr) {
-                var txt = qdoNorm(tr.textContent);
-                tr.style.display = (!q || txt.indexOf(q) !== -1) ? "" : "none";
-            });
-        });
-
-        return wrap;
-    }
-
-    async function loadIntoDraftModal(tx) {
-        qdoLockFormFromListClick = false;
-        qdoEditingSourceOrder = tx;
-        var resolvedCust = await qdoResolveCustomerForTx(tx);
-        var items = await qdoResolveOrderItems(tx);
-
-        qdoOpenModal({
-            _fromSavedOrder: true,
-            customer: resolvedCust,
-            deliveryPlace: tx.branch_name || qdoExtractBranchFromNotes(tx.notes) || "",
-            distribution: tx.distribution || "",
-            transporter: tx.transport_company || tx.transporter_name || "",
-            items: items.length ? items : null
-        });
-
-        if (resolvedCust) {
-            qdoSelectedCustomer = resolvedCust;
-            window.__qdoSelectedCustomer = resolvedCust;
-            if (document.getElementById("qdo_cust_name")) {
-                document.getElementById("qdo_cust_name").value = qdoClean(resolvedCust.name || resolvedCust.company_name || tx.customer_name || "");
-            }
-            if (document.getElementById("qdo_cust_afm")) {
-                var afmText = [qdoClean(resolvedCust.afm || qdoExtractAfmFromNotes(tx.notes)), qdoClean(resolvedCust.doy)].filter(Boolean).join(" - ");
-                document.getElementById("qdo_cust_afm").value = afmText;
-            }
-            if (document.getElementById("qdo_cust_address")) {
-                document.getElementById("qdo_cust_address").value = qdoClean(resolvedCust.address || "");
-            }
-        }
-
-        if (document.getElementById("qdo_notes")) {
-            document.getElementById("qdo_notes").value = qdoClean(tx.notes);
-        }
-
-        var tbody = document.getElementById("qdo_items_body");
-        if (tbody && items.length) {
-            tbody.innerHTML = "";
-            items.forEach(function (it, idx) {
-                qdoAddRow();
-                var tr = tbody.children[idx];
-                if (!tr) return;
-                tr.querySelector(".qdo-desc").value = qdoClean(it.product_name || it.description || it.name);
-                tr.querySelector(".qdo-qty").value = it.quantity != null ? it.quantity : 1;
-                tr.querySelector(".qdo-price").value = it.price != null ? Number(it.price).toFixed(2) : "0.00";
-                tr.querySelector(".qdo-disc").value = it.discount != null ? it.discount : 0;
-                tr.querySelector(".qdo-vat").value = it.vat != null ? qdoNormalizeVatRate(it.vat) : 13;
-            });
-            qdoRecalcTotals();
-        }
-    }
-
-    window.openSavedDraftOrders = async function () {
-        qdoLockFormFromListClick = true;
-        qdoSelectedOrderFromList = null;
-        var draftModal = document.getElementById(QDO_MODAL_ID);
-        if (draftModal) draftModal.style.setProperty("display", "none", "important");
-
-        var modal = ensureListModal();
-        var sb = qdoGetSb();
-        var tbody = document.getElementById("qdo_saved_orders_body");
-        modal.style.setProperty("display", "flex", "important");
-        modal.style.setProperty("visibility", "visible", "important");
-        modal.style.setProperty("opacity", "1", "important");
-        modal.style.setProperty("z-index", "2147483647", "important");
-        tbody.innerHTML = "<tr><td colspan='6' style='padding:14px;text-align:center;color:#002d5c;'>Φόρτωση παραγγελιών...</td></tr>";
-
-        var combinedRows = [];
-
-        if (sb) {
-            try {
-                var res = await sb.from("transactions").select("*").limit(200);
-                if (!res.error && Array.isArray(res.data)) {
-                    res.data.forEach(function (tx) {
-                        var t = qdoNorm(tx.type || tx.doc_type || "");
-                        var d = qdoNorm(tx.description || "");
-                        var n = qdoNorm(tx.notes || "");
-                        if (t.indexOf("προσχεδ") !== -1 || t.indexOf("παραγγελ") !== -1 || t.indexOf("draft") !== -1 || d.indexOf("προσχεδ") !== -1 || d.indexOf("παραγγελ") !== -1 || n.indexOf("υποκαταστημα") !== -1) {
-                            combinedRows.push(tx);
+        if (transVal) window.currentTransportCompany = transVal;
+        window.activeInvoiceData = order;
+
+        setInputValue(["custName", "invCustomer", "customerName", "clientName", "[name='customer_name']", "[name='custName']"], custName);
+        setInputValue(["custAfm", "invCustomerAfm", "customerAfm", "[name='afm']"], custAfm);
+        setInputValue(["custAfmDoy", "afmDoy"], afmDoy);
+        setInputValue(["custAddress", "invCustomerAddress", "customerAddress", "[name='address']"], custAddress);
+        setInputValue(["deliveryPoint", "deliveryPlace", "newCustDelivery", "branchName", "[name='delivery_place']", "[name='branch_name']"], deliveryPlace);
+        setInputValue(["tritonDistributionField", "distributionField", "distribution", "[name='distribution']"], distVal);
+        setInputValue(["tritonTransportField", "transportField", "transporterField", "transporter", "[name='transporter']"], transVal);
+        setInputValue(["invNotes", "orderNotes", "notes", "remarks", "[name='notes']"], notesVal);
+
+        if (Array.isArray(order.items) && order.items.length) {
+            var container = document.getElementById("itemsContainer");
+            if (container && typeof window.addItemRow === "function") {
+                container.innerHTML = "";
+                order.items.forEach(function (it) {
+                    window.addItemRow();
+                    var row = container.lastElementChild;
+                    if (!row) return;
+
+                    var codeInp = row.querySelector(".row-code");
+                    var descInp = row.querySelector(".row-desc");
+                    var qtyInp = row.querySelector(".row-qty");
+                    var priceInp = row.querySelector(".row-price");
+                    var discInp = row.querySelector(".row-disc");
+
+                    var vatRaw = it.vat != null ? Number(it.vat) : 24;
+                    var vatPct = (vatRaw > 0 && vatRaw < 1) ? vatRaw * 100 : vatRaw;
+                    row.dataset.vat = String(isFinite(vatPct) ? vatPct : 24);
+
+                    if (codeInp) codeInp.value = cleanVal(it.code || "");
+                    if (descInp) descInp.value = cleanVal(it.product_name || it.description || it.name || "");
+                    if (qtyInp) qtyInp.value = it.quantity != null ? it.quantity : 1;
+                    if (priceInp) priceInp.value = Number(it.price != null ? it.price : 0).toFixed(2);
+                    if (discInp) discInp.value = it.discount != null ? it.discount : 0;
+
+                    [codeInp, descInp, qtyInp, priceInp, discInp].forEach(function (el) {
+                        if (el) {
+                            el.dispatchEvent(new Event("input", { bubbles: true }));
+                            el.dispatchEvent(new Event("change", { bubbles: true }));
                         }
                     });
+                });
+
+                ["calculateTotal", "calcInv", "recalcInvoice", "calculateTotals", "updateInvoiceTotals"].forEach(function (fnName) {
+                    if (typeof window[fnName] === "function") {
+                        try { window[fnName](); } catch (_) {}
+                    }
+                });
+            }
+        }
+
+        updateDispatchDisplay(distVal, transVal);
+    }
+
+    function readTransferredOrderFromSession() {
+        var keys = [
+            "triton_invoice_transfer",
+            "triton_transferred_order",
+            "triton_order_to_invoice",
+            "pendingInvoiceFromOrder"
+        ];
+        for (var i = 0; i < keys.length; i++) {
+            try {
+                var raw = sessionStorage.getItem(keys[i]);
+                if (!raw) continue;
+                var parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === "object") {
+                    sessionStorage.removeItem(keys[i]);
+                    return parsed;
                 }
-            } catch (err) {}
+            } catch (_) {}
         }
+        return null;
+    }
 
-        try {
-            var backup = JSON.parse(localStorage.getItem("triton_draft_orders_backup") || "[]");
-            if (Array.isArray(backup)) {
-                backup.forEach(function (bRow) {
-                    var exists = combinedRows.some(function (r) {
-                        return (r.id && bRow.id && String(r.id) === String(bRow.id)) ||
-                               (qdoClean(r.customer_name) === qdoClean(bRow.customer_name) && Number(r.total || r.amount || 0) === Number(bRow.total || bRow.amount || 0));
-                    });
-                    if (!exists) combinedRows.push(bRow);
-                });
-            }
-        } catch (e) {}
+    window.applyDispatchToBottomButtons = updateDispatchDisplay;
+    window.saveAsDraft = function () {};
+    window.openSavedDraftOrders = function () {};
 
-        combinedRows.sort(function (a, b) {
-            var da = new Date(a.created_at || a.date || 0).getTime() || 0;
-            var db = new Date(b.created_at || b.date || 0).getTime() || 0;
-            return db - da;
-        });
-
-        setTimeout(function () {
-            qdoLockFormFromListClick = false;
-        }, 300);
-
-        if (!combinedRows.length) {
-            tbody.innerHTML = "<tr><td colspan='6' style='padding:14px;text-align:center;color:#475569;'>Δεν υπάρχουν αποθηκευμένες παραγγελίες ακόμα.</td></tr>";
-            return;
+    document.addEventListener("DOMContentLoaded", function () {
+        var transferred = readTransferredOrderFromSession() || window.pendingInvoiceFromOrder || null;
+        if (transferred) {
+            applyTransferredOrder(transferred);
+        } else {
+            updateDispatchDisplay("", "");
         }
-
-        tbody.innerHTML = "";
-        combinedRows.forEach(function (tx, rowIdx) {
-            var tr = document.createElement("tr");
-            tr.style.borderBottom = "1px solid #e2e8f0";
-            if (rowIdx === 0) {
-                qdoSelectedOrderFromList = tx;
-                tr.style.background = "#f0f9ff";
-            }
-            var rawDate = tx.created_at || tx.date || "";
-            var dt = rawDate ? (new Date(rawDate).toLocaleString("el-GR") === "Invalid Date" ? qdoClean(rawDate) : new Date(rawDate).toLocaleString("el-GR")) : "-";
-            var amtNum = tx.total != null ? Number(tx.total) : (tx.amount != null ? Number(tx.amount) : 0);
-            var amt = isFinite(amtNum) ? amtNum.toFixed(2) : "0.00";
-            var branchStr = tx.branch_name || qdoExtractBranchFromNotes(tx.notes) || "-";
-            var dispCust = qdoClean(tx.customer_name || tx.client_name || ("ΑΦΜ: " + qdoExtractAfmFromNotes(tx.notes)));
-
-            tr.innerHTML =
-                "<td style='padding:8px;text-align:center;'><input type='radio' name='qdo_pick_order' class='qdo-pick-radio' " + (rowIdx === 0 ? "checked" : "") + " style='cursor:pointer;width:16px;height:16px;' /></td>" +
-                "<td style='padding:8px;font-size:12.5px;color:#334155;'>" + dt + "</td>" +
-                "<td style='padding:8px;font-size:13px;font-weight:700;color:#002d5c;'>" + dispCust + "</td>" +
-                "<td style='padding:8px;font-size:12.5px;color:#0077b6;'>" + qdoClean(branchStr) + "</td>" +
-                "<td style='padding:8px;font-size:13px;font-weight:700;text-align:right;color:#002d5c;'>" + amt + " €</td>" +
-                "<td style='padding:8px;text-align:center;white-space:nowrap;'>" +
-                    "<button type='button' class='qdo-reopen-btn' style='background:#0077b6;color:#fff;border:none;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:11.5px;font-weight:700;margin-right:4px;'>Άνοιγμα</button>" +
-                    "<button type='button' class='qdo-to-inv-btn' style='background:#002d5c;color:#fff;border:none;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:11.5px;font-weight:700;margin-right:4px;'>Μετασχηματισμός</button>" +
-                    "<button type='button' class='qdo-to-inv-print-btn' style='background:#0284c7;color:#fff;border:none;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:11.5px;font-weight:700;'>Μετασχηματισμός & Εκτύπωση</button>" +
-                "</td>";
-
-            function markRowSelected() {
-                qdoSelectedOrderFromList = tx;
-                tbody.querySelectorAll("tr").forEach(function (other) {
-                    other.style.background = "";
-                });
-                tr.style.background = "#f0f9ff";
-                var rInp = tr.querySelector(".qdo-pick-radio");
-                if (rInp) rInp.checked = true;
-            }
-
-            tr.addEventListener("click", function (ev) {
-                if (ev.target && ev.target.closest("button")) return;
-                markRowSelected();
-            });
-
-            tr.querySelector(".qdo-pick-radio").addEventListener("change", function () {
-                if (this.checked) markRowSelected();
-            });
-
-            tr.querySelector(".qdo-reopen-btn").addEventListener("click", async function () {
-                markRowSelected();
-                modal.style.setProperty("display", "none", "important");
-                await loadIntoDraftModal(tx);
-            });
-
-            tr.querySelector(".qdo-to-inv-btn").addEventListener("click", async function () {
-                markRowSelected();
-                await qdoConvertSavedOrderToInvoice(tx, false);
-            });
-
-            tr.querySelector(".qdo-to-inv-print-btn").addEventListener("click", async function () {
-                markRowSelected();
-                await qdoConvertSavedOrderToInvoice(tx, true);
-            });
-
-            tbody.appendChild(tr);
-        });
-    };
-
-    var origAlert = window.alert;
-    window.alert = function (msg) {
-        if (Date.now() - qdoDraftClickTimestamp < 2000 && qdoNorm(msg).indexOf("επιλεξετε πελατη") !== -1) {
-            if (!qdoLockFormFromListClick) qdoOpenModal(null);
-            return;
-        }
-        return origAlert.apply(window, arguments);
-    };
-
-    document.addEventListener("click", function (ev) {
-        var btn = ev.target && ev.target.closest("button, a, [role='button'], input[type='button'], input[type='submit']");
-        if (!btn) return;
-        if (btn.closest("#" + QDO_MODAL_ID) || btn.closest("#" + LIST_MODAL_ID)) return;
-
-        var btnId = qdoClean(btn.id);
-        var idAndCls = qdoNorm((btn.id || "") + " " + (btn.className || "") + " " + (btn.getAttribute("data-action") || "") + " " + (btn.getAttribute("onclick") || "") + " " + (btn.getAttribute("title") || ""));
-        var txt = qdoNorm(btn.textContent || btn.value || "");
-
-        if (btnId === "btnOpenDraftOrders" || txt.indexOf("παραγγελιες") !== -1) {
-            qdoDraftClickTimestamp = Date.now();
-            qdoLockFormFromListClick = true;
-            ev.preventDefault();
-            ev.stopImmediatePropagation();
-            var dm = document.getElementById(QDO_MODAL_ID);
-            if (dm) dm.style.setProperty("display", "none", "important");
-            window.openSavedDraftOrders();
-            return;
-        }
-
-        if (btnId === "btnSaveDraftInvoice" || txt.indexOf("προσχεδιο") !== -1 || idAndCls.indexOf("draft") !== -1 || idAndCls.indexOf("qdo") !== -1) {
-            qdoDraftClickTimestamp = Date.now();
-            qdoLockFormFromListClick = false;
-            ev.preventDefault();
-            ev.stopImmediatePropagation();
-            qdoOpenModal(null);
-        }
-    }, true);
+    });
 })();
 //]]>
-</script>
-        
+</script>             
      <script>
 (function () {
     function num(v, fallback) {
@@ -9820,7 +8127,7 @@ if (document.readyState === "loading") {
     setTimeout(hydrateInvoiceFromOrder, 140);
 }
 </script>
-       <script>
+      <script>
 (function () {
     function clean(v) {
         return String(v || "").replace(/\s+/g, " ").trim();
@@ -9857,33 +8164,10 @@ if (document.readyState === "loading") {
         return true;
     }
 
-    function closeDropdownOverlaysOnly() {
-        const active = document.activeElement;
-        if (active && active !== document.body && typeof active.blur === "function") {
-            active.blur();
-        }
-
-        document.querySelectorAll("div, ul").forEach(el => {
-            if (el.closest("form, table, .sheet, .modal, .draft-modal-overlay")) return;
-            const style = getComputedStyle(el);
-            const isFloating = style.position === "fixed" || style.position === "absolute";
-            const rect = el.getBoundingClientRect();
-            const txt = clean(el.textContent || "");
-
-            if (isFloating && rect.width > 0 && rect.height > 0 && rect.height < 420) {
-                if (/Αποτελέσματα:\s*0|Δεν βρέθηκε κάτι με|ΑΦΜ:|ΦΠΑ:\s*\d+%?/i.test(txt)) {
-                    el.style.display = "none";
-                }
-            }
-        });
-    }
-
     function findInputByLabelOrPlaceholder(patterns) {
         for (const p of patterns) {
-            if (typeof p === "string") {
-                const byId = document.getElementById(p);
-                if (byId) return byId;
-            }
+            const byId = document.getElementById(p);
+            if (byId) return byId;
         }
 
         const inputs = Array.from(document.querySelectorAll("input, textarea, select"));
@@ -9941,6 +8225,68 @@ if (document.readyState === "loading") {
         return null;
     }
 
+   function applyDispatchToBottomButtons(distributionText, transporterText) {
+        var draftBtn = document.getElementById("btnSaveDraftInvoice");
+        var ordersBtn = document.getElementById("btnOpenDraftOrders");
+
+        var allButtons = Array.from(document.querySelectorAll("button, a.btn, input[type='button'], input[type='submit']"));
+        var printBtn = allButtons.find(function (el) {
+            var txt = (el.textContent || el.value || "").trim().toUpperCase();
+            return txt.indexOf("ΟΛΟΚΛΗΡΩΣΗ") !== -1 || txt.indexOf("ΕΚΤΥΠΩΣΗ") !== -1;
+        });
+
+        var distVal = String(distributionText || "").trim();
+        var transVal = String(transporterText || "").trim();
+
+        if (draftBtn && distVal) {
+            if (!draftBtn.dataset.origHtml) {
+                draftBtn.dataset.origHtml = draftBtn.innerHTML;
+            }
+            draftBtn.innerHTML = "🚚 " + distVal;
+            draftBtn.title = "Διανομή: " + distVal;
+            draftBtn.style.whiteSpace = "nowrap";
+        }
+
+        if (ordersBtn && transVal) {
+            if (!ordersBtn.dataset.origHtml) {
+                ordersBtn.dataset.origHtml = ordersBtn.innerHTML;
+            }
+            ordersBtn.innerHTML = "🚛 " + transVal;
+            ordersBtn.title = "Μεταφορική: " + transVal;
+            ordersBtn.style.whiteSpace = "nowrap";
+            ordersBtn.style.maxWidth = "none";
+            ordersBtn.style.flex = "0 1 auto";
+        }
+
+        var bar = (draftBtn && draftBtn.parentElement) || (ordersBtn && ordersBtn.parentElement);
+        if (bar) {
+            bar.style.display = "flex";
+            bar.style.flexWrap = "wrap";
+            bar.style.alignItems = "center";
+            bar.style.gap = "10px";
+        }
+
+        if (printBtn) {
+            printBtn.style.marginLeft = "auto";
+            printBtn.style.whiteSpace = "nowrap";
+            printBtn.style.flexShrink = "0";
+        }
+    }
+        var bar = (draftBtn && draftBtn.parentElement) || (ordersBtn && ordersBtn.parentElement);
+        if (bar) {
+            bar.style.display = "flex";
+            bar.style.flexWrap = "wrap";
+            bar.style.alignItems = "center";
+            bar.style.gap = "10px";
+        }
+
+        if (printBtn) {
+            printBtn.style.marginLeft = "auto";
+            printBtn.style.whiteSpace = "nowrap";
+            printBtn.style.flexShrink = "0";
+        }
+    }
+
     function fillInvoiceFromPayload(order) {
         if (!order || typeof order !== "object") return false;
 
@@ -9981,12 +8327,7 @@ if (document.readyState === "loading") {
         setFieldValue(emailInp, email);
         setFieldValue(delInp, deliveryPlace);
 
-        const notesParts = [
-            clean(order.notes || ""),
-            clean(order.transporter || ""),
-            clean(order.distribution || "")
-        ].filter(Boolean);
-        const notesCombined = notesParts.join(" | ");
+        const notesCombined = clean(order.notes || "");
         const notesInp = findInputByLabelOrPlaceholder(["docNotes", "notes", /ΠΑΡΑΤΗΡΗΣΕΙΣ|ΣΗΜΕΙΩΣΕΙΣ/i]);
         if (notesInp && notesCombined) {
             setFieldValue(notesInp, notesCombined);
@@ -10044,7 +8385,7 @@ if (document.readyState === "loading") {
                 if (qtyInp) setFieldValue(qtyInp, qtyVal);
                 if (priceInp) setFieldValue(priceInp, priceVal.toFixed(2));
                 if (discInp) setFieldValue(discInp, discVal);
-                if (vatInp && vatInp.closest("tr")) setFieldValue(vatInp, vatVal);
+                if (vatInp && vatInputsExists(vatInp)) setFieldValue(vatInp, vatVal);
 
                 const lineNet = qtyVal * priceVal * (1 - discVal / 100);
                 const lineGross = lineNet * (1 + vatVal / 100);
@@ -10055,22 +8396,27 @@ if (document.readyState === "loading") {
             });
         }
 
-        setTimeout(closeDropdownOverlaysOnly, 120);
+        applyDispatchToBottomButtons(
+            order.distribution || order.delivery_route || "",
+            order.transporter || order.transport_company || order.agency || ""
+        );
+
+        try {
+            sessionStorage.removeItem("triton_order_for_invoice");
+        } catch (_) {}
+
         return true;
+    }
+
+    function vatInputsExists(el) {
+        return Boolean(el && el.closest("tr"));
     }
 
     function runImport() {
         const order = readTransferredOrder();
         if (!order) return;
         fillInvoiceFromPayload(order);
-        setTimeout(() => {
-            fillInvoiceFromPayload(order);
-            closeDropdownOverlaysOnly();
-        }, 300);
-        setTimeout(() => {
-            closeDropdownOverlaysOnly();
-            try { sessionStorage.removeItem("triton_order_for_invoice"); } catch (_) {}
-        }, 800);
+        setTimeout(() => fillInvoiceFromPayload(order), 250);
     }
 
     if (document.readyState === "loading") {
@@ -10083,4 +8429,3 @@ if (document.readyState === "loading") {
 </script>
 </body>
 </html>
-            

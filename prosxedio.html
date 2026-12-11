@@ -2093,7 +2093,7 @@ async function autoSuggestTransporterByCity() {
         }
     }
 
-    async function loadOrderIntoForm(orderId) {
+   async function loadOrderIntoForm(orderId) {
         const sb = getSb();
         if (!sb || !orderId) return;
 
@@ -2140,10 +2140,13 @@ async function autoSuggestTransporterByCity() {
             const distVal = rawDist === "Χωρίς Διανομή" ? "" : rawDist;
             const trVal = extractTransporter(order);
             const rawNotes = clean(order.notes);
+            const branchMatch = rawNotes.match(/(?:^|\|)\s*Branch:\s*([^|]+)/i);
+            const branchVal = clean(order.branch_name) || (branchMatch ? clean(branchMatch[1]) : "");
+
             const cleanNotesOnly = rawNotes
                 .split("|")
                 .map(p => p.trim())
-                .filter(p => p && !/^Distribution:/i.test(p) && !/^Transporter:/i.test(p))
+                .filter(p => p && !/^(Distribution|Transporter|Branch):/i.test(p))
                 .join(" | ");
 
             const docSeriesEl = document.getElementById("docSeries");
@@ -2158,12 +2161,41 @@ async function autoSuggestTransporterByCity() {
             if (window.TritonDraftBridge && typeof window.TritonDraftBridge.open === "function") {
                 await window.TritonDraftBridge.open({
                     customer: customerObj,
-                    deliveryPlace: order.branch_name || "",
+                    deliveryPlace: branchVal,
                     distribution: distVal,
                     transporter: trVal,
                     items: orderItems
                 });
             }
+
+            if (branchVal) {
+                window.__tritonSelectedBranch = branchVal;
+                const delInp = (typeof getDeliveryInput === "function")
+                    ? getDeliveryInput()
+                    : (document.getElementById("deliveryPlace") || document.getElementById("deliveryPoint"));
+                if (typeof setDeliveryBranchValue === "function") {
+                    setDeliveryBranchValue(branchVal, false);
+                } else if (delInp) {
+                    delInp.value = branchVal;
+                    delInp.dataset.selectedBranch = branchVal;
+                }
+                try {
+                    localStorage.setItem("triton_pending_invoice_branch", JSON.stringify({
+                        branch: branchVal,
+                        deliveryPlace: branchVal,
+                        customerId: order.customer_id || null,
+                        updatedAt: Date.now()
+                    }));
+                } catch (_) {}
+            }
+
+            try {
+                localStorage.setItem("triton_pending_invoice_route", JSON.stringify({
+                    distribution: distVal,
+                    transporter: trVal,
+                    updatedAt: Date.now()
+                }));
+            } catch (_) {}
 
             window.__editingOrderId = order.id;
 
@@ -2173,7 +2205,6 @@ async function autoSuggestTransporterByCity() {
             alert("Σφάλμα ανοίγματος παραγγελίας: " + (err.message || err));
         }
     }
-
     function dedupePipeText(text) {
         const raw = String(text || "").trim();
         if (!raw) return "";

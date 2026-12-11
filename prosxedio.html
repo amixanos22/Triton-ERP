@@ -1999,7 +1999,7 @@ async function autoSuggestTransporterByCity() {
         });
     }
 
-    async function loadSavedOrdersList() {
+   async function loadSavedOrdersList() {
         patchSupabaseTransactions();
         const sb = getSb();
         const contentEl = document.getElementById("tritonSavedOrdersContent");
@@ -2021,6 +2021,34 @@ async function autoSuggestTransporterByCity() {
                 const t = clean(r.type || r.doc_type).toUpperCase();
                 return t === "ΠΑΡΑΓΓΕΛΙΑ" || t === "ΠΡΟΣΧΕΔΙΟ" || t === "ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ";
             });
+
+            // Συμπλήρωση επωνυμίας / ΑΦΜ από τον πίνακα customers όταν λείπουν από τη transactions
+            const custIds = Array.from(new Set(
+                cachedOrders.map(o => o.customer_id).filter(Boolean)
+            ));
+            if (custIds.length) {
+                try {
+                    const { data: custRows } = await sb
+                        .from("customers")
+                        .select("id, name, afm")
+                        .in("id", custIds);
+
+                    if (Array.isArray(custRows) && custRows.length) {
+                        const custMap = new Map(custRows.map(c => [String(c.id), c]));
+                        cachedOrders = cachedOrders.map(o => {
+                            const c = o.customer_id ? custMap.get(String(o.customer_id)) : null;
+                            const notesStr = clean(o.notes);
+                            const branchMatch = notesStr.match(/(?:^|\|)\s*Branch:\s*([^|]+)/i);
+                            const parsedBranch = branchMatch ? clean(branchMatch[1]) : "";
+                            return Object.assign({}, o, {
+                                customer_name: clean(o.customer_name) || (c ? clean(c.name) : ""),
+                                customer_afm: clean(o.customer_afm) || (c ? clean(c.afm) : ""),
+                                branch_name: clean(o.branch_name) || parsedBranch
+                            });
+                        });
+                    }
+                } catch (_) {}
+            }
 
             const routesSet = new Set();
             const routeSel = document.getElementById("draftRouteSelect");
@@ -2046,7 +2074,6 @@ async function autoSuggestTransporterByCity() {
             contentEl.innerHTML = `<div style="padding:20px;text-align:center;color:#b91c1c;">Σφάλμα φόρτωσης: ${err.message || err}</div>`;
         }
     }
-
     function openSavedOrdersModal() {
         selectedDistributionName = null;
         ensureSavedOrdersModal().style.display = "flex";

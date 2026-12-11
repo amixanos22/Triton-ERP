@@ -1,4 +1,4 @@
-      <!DOCTYPE html>
+       <!DOCTYPE html>
 <html lang="el">
 <head>
   <meta charset="UTF-8">
@@ -9505,133 +9505,71 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
 function hideUnwantedBottomButtonsAndAddRouteFields(orderData) {
-        const printBtn = Array.from(document.querySelectorAll("button")).find(b =>
-            /ΟΛΟΚΛΗΡΩΣΗ\s*&\s*ΕΚΤΥΠΩΣΗ/i.test(b.textContent || "")
-        );
-        const anchorContainer = printBtn ? (printBtn.closest("div.flex, div.row, form, section") || printBtn.parentElement) : null;
+    const printBtn = Array.from(document.querySelectorAll("button")).find(b =>
+        /ΟΛΟΚΛΗΡΩΣΗ\s*&\s*ΕΚΤΥΠΩΣΗ/i.test(b.textContent || "")
+    );
 
-        if (anchorContainer) {
-            const candidateBtns = Array.from(anchorContainer.querySelectorAll("button, a")).filter(el => {
-                if (el === printBtn || el.contains(printBtn)) return false;
-                if (el.closest("#tritonInvoiceRouteBar")) return false;
-                if (/ΟΛΟΚΛΗΡΩΣΗ|ΕΚΤΥΠΩΣΗ|ΤΙΜΟΛΟΓΙΟ|MYDATA|QR/i.test(el.textContent || "")) return false;
-                const rect = el.getBoundingClientRect();
-                return rect.height > 0 && rect.height < 90;
-            });
-
-            candidateBtns.slice(0, 2).forEach(btn => {
-                btn.style.setProperty("display", "none", "important");
-            });
-
-            const csCont = window.getComputedStyle(anchorContainer);
-            if (csCont.display === "flex" || csCont.display === "grid") {
-                anchorContainer.style.setProperty("display", "flex", "important");
-                anchorContainer.style.setProperty("flex-wrap", "nowrap", "important");
-                anchorContainer.style.setProperty("align-items", "center", "important");
-                anchorContainer.style.setProperty("gap", "12px", "important");
-            }
-        }
-
-        if (printBtn) {
-            printBtn.style.setProperty("height", "56px", "important");
-            printBtn.style.setProperty("min-height", "56px", "important");
-            printBtn.style.setProperty("max-height", "56px", "important");
-            printBtn.style.setProperty("padding", "0 18px", "important");
-            printBtn.style.setProperty("font-size", "13px", "important");
-            printBtn.style.setProperty("white-space", "nowrap", "important");
-            printBtn.style.setProperty("display", "inline-flex", "important");
-            printBtn.style.setProperty("align-items", "center", "important");
-            printBtn.style.setProperty("justify-content", "center", "important");
-            printBtn.style.setProperty("border-radius", "10px", "important");
-            printBtn.style.setProperty("margin-left", "auto", "important");
-            printBtn.style.setProperty("flex-shrink", "0", "important");
-        }
-
-        let bar = document.getElementById("tritonInvoiceRouteBar");
-        if (!bar) {
-            bar = document.createElement("div");
-            bar.id = "tritonInvoiceRouteBar";
-            bar.style.cssText = "display:flex;flex-wrap:nowrap;gap:10px;align-items:center;height:56px;flex:1 1 auto;min-width:0;max-width:none;box-sizing:border-box;margin:0;padding:6px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;";
-
-            bar.innerHTML = `
-                <div style="display:flex;flex-direction:column;justify-content:center;gap:2px;flex:0 0 100px;min-width:95px;">
-                    <label for="tritonInvDistribution" style="font-size:10px;font-weight:800;color:#002d5c;line-height:1;">🚚 ΔΙΑΝΟΜΗ</label>
-                    <input id="tritonInvDistribution" type="text" placeholder="π.χ. ΛΙΟΣΙΑ" style="width:100%;height:30px;padding:4px 8px;border:1px solid #94a3b8;border-radius:7px;font-size:12px;font-weight:700;color:#0f172a;background:#fff;box-sizing:border-box;" />
-                </div>
-                <div id="tritonInvAgencyWrap" style="display:flex;flex-direction:column;justify-content:center;gap:2px;flex:1 1 auto;min-width:280px;">
-                    <label for="tritonInvAgency" style="font-size:10px;font-weight:800;color:#002d5c;line-height:1;">🏢 ΜΕΤΑΦΟΡΙΚΗ / ΠΡΑΚΤΟΡΕΙΟ</label>
-                    <input id="tritonInvAgency" type="text" placeholder="Στοιχεία μεταφορικής / πρακτορείου..." style="width:100%;height:30px;padding:4px 10px;border:1px solid #94a3b8;border-radius:7px;font-size:12px;font-weight:600;color:#0f172a;background:#fff;box-sizing:border-box;" />
-                </div>
-            `;
-
-            if (printBtn && printBtn.parentElement) {
-                printBtn.parentElement.insertBefore(bar, printBtn);
-            } else {
-                document.body.appendChild(bar);
-            }
-        } else {
-            bar.style.setProperty("max-width", "none", "important");
-            bar.style.setProperty("flex", "1 1 auto", "important");
-        }
-
-        const distInp = document.getElementById("tritonInvDistribution");
-        const agencyInp = document.getElementById("tritonInvAgency");
-        const agencyWrap = document.getElementById("tritonInvAgencyWrap");
-
-        if (agencyWrap) {
-            agencyWrap.style.display = "flex";
-            agencyWrap.style.flex = "1 1 auto";
-        }
-
-        if (orderData) {
-            const notes = clean(orderData.notes || "");
-            const distVal = clean(orderData.distribution || "") || extractFromNotes(notes, /^Distribution:\s*/i);
-            let agencyVal = clean(orderData.transporter || "") || extractFromNotes(notes, /^Transporter:\s*/i);
-
-            if (agencyVal && notes && !agencyVal.toLowerCase().includes(notes.toLowerCase())) {
-                agencyVal = agencyVal + " (" + notes + ")";
-            }
-
-            if (distInp && distVal) {
-                distInp.value = distVal;
-                distInp.dispatchEvent(new Event("input", { bubbles: true }));
-                distInp.dispatchEvent(new Event("change", { bubbles: true }));
-            }
-            if (agencyInp && agencyVal) {
-                agencyInp.value = agencyVal;
-                agencyInp.title = agencyVal;
-                agencyInp.dispatchEvent(new Event("input", { bubbles: true }));
-                agencyInp.dispatchEvent(new Event("change", { bubbles: true }));
-            }
-        }
-    }
-    function clickCustomerSuggestionCard(customerName) {
-        const target = clean(customerName).toLowerCase();
-        if (!target) return;
-
-        let attempts = 0;
-        const timer = setInterval(() => {
-            attempts++;
-            const cards = Array.from(document.querySelectorAll("div, li, button, tr")).filter(el => {
-                if (el.id === "tritonInvoiceRouteBar" || el.closest("#tritonInvoiceRouteBar")) return false;
-                if (el.children.length > 5) return false;
-                const txt = clean(el.textContent || "");
-                const r = el.getBoundingClientRect();
-                return r.width > 80 && r.height > 28 && r.height < 140 &&
-                       txt.toLowerCase().includes(target) &&
-                       (/αφμ/i.test(txt) || /μεταμορφωση/i.test(txt));
-            });
-
-            if (cards.length) {
-                cards[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-                cards[0].click();
-                clearInterval(timer);
-            } else if (attempts >= 15) {
-                clearInterval(timer);
-            }
-        }, 120);
+    if (printBtn) {
+        printBtn.style.setProperty("margin-left", "48px", "important");
+        printBtn.style.setProperty("white-space", "nowrap", "important");
+        printBtn.style.setProperty("flex", "0 0 auto", "important");
+        printBtn.style.setProperty("flex-shrink", "0", "important");
     }
 
+    if (!orderData) return;
+
+    const distEl = document.getElementById("invDistributionText");
+    const transEl = document.getElementById("invTransporterText");
+    const transBadge = document.getElementById("invTransporterBadge");
+
+    const notes = typeof clean === "function" ? clean(orderData.notes || "") : String(orderData.notes || "").trim();
+    const distVal = (typeof clean === "function" ? clean(orderData.distribution || "") : String(orderData.distribution || "").trim())
+        || (typeof extractFromNotes === "function" ? extractFromNotes(notes, /^Distribution:\s*/i) : "");
+    let agencyVal = (typeof clean === "function" ? clean(orderData.transporter || orderData.transport_company || "") : String(orderData.transporter || orderData.transport_company || "").trim())
+        || (typeof extractFromNotes === "function" ? extractFromNotes(notes, /^Transporter:\s*/i) : "");
+
+    if (agencyVal && notes && !agencyVal.toLowerCase().includes(notes.toLowerCase())) {
+        agencyVal = agencyVal + " (" + notes + ")";
+    }
+
+    if (distEl && distVal) {
+        distEl.textContent = distVal;
+    }
+    if (transEl && agencyVal) {
+        transEl.textContent = agencyVal;
+        transEl.title = agencyVal;
+    }
+    if (transBadge && agencyVal) {
+        transBadge.title = agencyVal;
+    }
+}
+
+function clickCustomerSuggestionCard(customerName) {
+    const target = typeof clean === "function" ? clean(customerName).toLowerCase() : String(customerName || "").trim().toLowerCase();
+    if (!target) return;
+
+    let attempts = 0;
+    const timer = setInterval(() => {
+        attempts++;
+        const cards = Array.from(document.querySelectorAll("div, li, button, tr")).filter(el => {
+            if (el.id === "tritonInvoiceRouteBar" || el.closest("#tritonInvoiceRouteBar")) return false;
+            if (el.children.length > 5) return false;
+            const txt = typeof clean === "function" ? clean(el.textContent || "") : String(el.textContent || "").trim();
+            const r = el.getBoundingClientRect();
+            return r.width > 80 && r.height > 28 && r.height < 140 &&
+                   txt.toLowerCase().includes(target) &&
+                   (/αφμ/i.test(txt) || /μεταμορφωση/i.test(txt));
+        });
+
+        if (cards.length) {
+            cards[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+            cards[0].click();
+            clearInterval(timer);
+        } else if (attempts >= 15) {
+            clearInterval(timer);
+        }
+    }, 120);
+}
     function fillCustomerDetailsIfPresent(cust) {
         if (!cust || typeof cust !== "object") return;
         setFieldByIds(["custAfm", "customerAfm", "invCustAfm", "afm"], cust.afm || cust.vat_number || "");
@@ -10082,4 +10020,3 @@ if (document.readyState === "loading") {
 </body>
 </html>
             
- 

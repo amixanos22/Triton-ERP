@@ -9620,53 +9620,98 @@ function getInvoiceBranchField() {
     return candidates[0] || null;
 }
 
-function setDeliveryPointClean(deliveryPlace, branchObj) {
-    const branchEl = getInvoiceBranchField();
-    if (!branchEl) return;
+function readPendingInvoiceOrderPayload() {
+    let orderData = null;
 
-    const cleanVal = clean(deliveryPlace);
-    const val =
-        cleanVal ||
-        (branchObj && typeof branchText === "function" ? clean(branchText(branchObj)) : "") ||
-        "ΕΔΡΑ";
+    try {
+        const rawSession = sessionStorage.getItem("triton_order_for_invoice");
+        if (rawSession) {
+            orderData = JSON.parse(rawSession);
+            sessionStorage.removeItem("triton_order_for_invoice");
+        }
+    } catch (_) {}
 
-    branchEl.value = val;
-    branchEl.dataset.selectedBranch = val;
-    window.__tritonSelectedBranch = val;
-    if (branchObj && typeof branchObj === "object") {
-        window.currentBranch = branchObj;
+    if (!orderData || typeof orderData !== "object") {
+        try {
+            const rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
+            if (rawBackup) {
+                const parsedBackup = JSON.parse(rawBackup);
+                const candidate = parsedBackup && parsedBackup.data ? parsedBackup.data : parsedBackup;
+                const ts = parsedBackup && parsedBackup.ts ? Number(parsedBackup.ts) : 0;
+                if (candidate && typeof candidate === "object" && (!ts || (Date.now() - ts) < 1000 * 60 * 15)) {
+                    orderData = candidate;
+                }
+            }
+        } catch (_) {}
     }
 
-    branchEl.dispatchEvent(new Event("input", { bubbles: true }));
-    branchEl.dispatchEvent(new Event("change", { bubbles: true }));
+    let pendingRoute = null;
+    try {
+        const rawRoute = localStorage.getItem("triton_pending_invoice_route");
+        if (rawRoute) {
+            const parsedRoute = JSON.parse(rawRoute);
+            pendingRoute = parsedRoute && parsedRoute.data ? parsedRoute.data : parsedRoute;
+        }
+    } catch (_) {}
 
-    if (typeof closeDeliveryPopup === "function") {
-        closeDeliveryPopup();
+    let pendingBranch = null;
+    try {
+        const rawBranch = localStorage.getItem("triton_pending_invoice_branch");
+        if (rawBranch) {
+            const parsedBranch = JSON.parse(rawBranch);
+            pendingBranch = parsedBranch && parsedBranch.data ? parsedBranch.data : parsedBranch;
+        }
+    } catch (_) {}
+
+    if (!orderData && (pendingRoute || pendingBranch)) {
+        orderData = {};
+    }
+
+    if (orderData && pendingRoute && typeof pendingRoute === "object") {
+        if (!clean(orderData.distribution) && clean(pendingRoute.distribution)) {
+            orderData.distribution = clean(pendingRoute.distribution);
+        }
+        if (!clean(orderData.transporter) && clean(pendingRoute.transporter)) {
+            orderData.transporter = clean(pendingRoute.transporter);
+        }
+    }
+
+    if (orderData && pendingBranch && typeof pendingBranch === "object") {
+        const bVal = clean(pendingBranch.branch || pendingBranch.deliveryPlace || pendingBranch.branchName || "");
+        if (bVal && !clean(orderData.deliveryPlace) && !clean(orderData.branchName)) {
+            orderData.deliveryPlace = bVal;
+            orderData.branchName = bVal;
+        }
+    }
+
+    return orderData;
+}
+
+function applyRouteFieldsWithRetry(orderData) {
+    if (!orderData || typeof hideUnwantedBottomButtonsAndAddRouteFields !== "function") return;
+    hideUnwantedBottomButtonsAndAddRouteFields(orderData);
+    [250, 700, 1400].forEach(delay => {
         setTimeout(() => {
-            closeDeliveryPopup();
-            branchEl.blur();
-        }, 180);
-    }
+            const distEl = document.getElementById("invDistributionText");
+            const transEl = document.getElementById("invTransporterText");
+            const hasDist = !!(distEl && clean(distEl.textContent) && !/^ΔΙΑΝΟΜΗ$/i.test(clean(distEl.textContent)));
+            const hasTrans = !!(transEl && clean(transEl.textContent) && !/^ΜΕΤΑΦΟΡΙΚΗ$/i.test(clean(transEl.textContent)));
+            if ((!hasDist && clean(orderData.distribution)) || (!hasTrans && clean(orderData.transporter || orderData.transport_company || orderData.notes))) {
+                hideUnwantedBottomButtonsAndAddRouteFields(orderData);
+            }
+        }, delay);
+    });
 }
 
 async function hydrateInvoiceFromOrder() {
-    let raw = null;
-    try {
-        raw = sessionStorage.getItem("triton_order_for_invoice");
-    } catch (_) {}
-
-    let orderData = null;
-    if (raw) {
-        try {
-            orderData = JSON.parse(raw);
-            sessionStorage.removeItem("triton_order_for_invoice");
-        } catch (_) {}
-    }
+    const orderData = readPendingInvoiceOrderPayload();
 
     if (typeof hideUnwantedBottomButtonsAndAddRouteFields === "function") {
         hideUnwantedBottomButtonsAndAddRouteFields(orderData);
     }
     if (!orderData) return;
+
+    applyRouteFieldsWithRetry(orderData);
 
     const targetBranch = clean(
         orderData.deliveryPlace ||
@@ -9746,14 +9791,6 @@ async function hydrateInvoiceFromOrder() {
     if (typeof window.calculateTotal === "function") {
         window.calculateTotal();
     }
-}
-
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-        setTimeout(hydrateInvoiceFromOrder, 140);
-    });
-} else {
-    setTimeout(hydrateInvoiceFromOrder, 140);
 }
 </script>
     <script>

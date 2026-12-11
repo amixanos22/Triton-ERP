@@ -2414,57 +2414,116 @@ function enrichInvoicePayloadWithRoute(payload) {
         bindSavedOrdersButton();
     };
 })();
-  (function ensureTritonFinalizeBridge() {
+ (function ensureTritonFinalizeBridge() {
+    const safeClean = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+    const safeNum = (v, fb = 0) => {
+        const n = parseFloat(String(v == null ? "" : v).replace(",", ".").replace(/[^\d.-]/g, ""));
+        return Number.isFinite(n) ? n : fb;
+    };
+    const safeNotes = () => {
+        const el = document.getElementById("docNotes") || document.querySelector("textarea");
+        return el ? safeClean(el.value) : "";
+    };
+
+    function buildDirectFallbackPayload() {
+        const custName = safeClean((document.getElementById("custName") || {}).value);
+        const deliveryPlace = safeClean((document.getElementById("deliveryPlace") || {}).value);
+        const distVal = safeClean((document.getElementById("tritonDistributionField") || {}).value);
+        const rawTrVal = safeClean((document.getElementById("tritonTransportField") || {}).value);
+        const notes = safeNotes();
+
+        let fullTransporter = rawTrVal;
+        if (rawTrVal && notes && !fullTransporter.toLowerCase().includes(notes.toLowerCase())) {
+            fullTransporter = fullTransporter + " — " + notes;
+        }
+
+        const items = [];
+        document.querySelectorAll("#itemsBody tr").forEach(r => {
+            const desc = safeClean((r.querySelector(".item-desc") || {}).value);
+            const qty = safeNum((r.querySelector(".item-qty") || {}).value, 1);
+            const price = safeNum((r.querySelector(".item-price") || {}).value, 0);
+            const disc = safeNum((r.querySelector(".item-disc") || {}).value, 0);
+            const vat = safeNum((r.querySelector(".item-vat") || {}).value, 13);
+            if (desc || qty > 0 || price > 0) {
+                items.push({ description: desc, product_name: desc, quantity: qty || 1, price, discount: disc, vat });
+            }
+        });
+
+        return {
+            sourceOrderId: window.__editingOrderId || null,
+            customer: Object.assign({}, window.currentCustomer || {}, { name: custName }),
+            customerName: custName,
+            deliveryPlace,
+            branchName: deliveryPlace,
+            distribution: distVal,
+            transporter: fullTransporter,
+            purpose: "Πώληση",
+            reason: safeClean((document.getElementById("creditReason") || {}).value) || "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ",
+            notes,
+            items
+        };
+    }
+
     function runBridge() {
         if (typeof window.attachBridge === "function") {
-            try {
-                window.attachBridge();
-            } catch (err) {
-                console.error("Σφάλμα στην attachBridge:", err);
-            }
+            try { window.attachBridge(); } catch (err) { console.error("attachBridge:", err); }
         }
 
         const btn = document.getElementById("btnFinalizePrint");
-        if (btn && !btn.dataset.tritonDirectBridgeBound) {
-            btn.dataset.tritonDirectBridgeBound = "1";
-            btn.addEventListener("click", function (ev) {
-                ev.preventDefault();
-                ev.stopImmediatePropagation();
+        if (!btn) return;
 
-                let payload = {};
-                try {
-                    if (typeof collectOrderDataForInvoice === "function") {
-                        payload = collectOrderDataForInvoice() || {};
-                    }
-                } catch (err) {
-                    console.error("Σφάλμα στη collectOrderDataForInvoice:", err);
+        // Καθαρίζουμε παλιό listener αν υπήρχε, βάζοντας ένα flag για ανανέωση
+        if (btn.dataset.tritonDirectBridgeBound === "2") return;
+        btn.dataset.tritonDirectBridgeBound = "2";
+
+        btn.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+
+            let payload = null;
+            try {
+                if (typeof collectOrderDataForInvoice === "function") {
+                    payload = collectOrderDataForInvoice();
                 }
+            } catch (err) {
+                console.warn("Χρήση fallback payload λόγω σφάλματος στη collectOrderDataForInvoice:", err);
+            }
 
-                try {
-                    if (typeof enrichInvoicePayloadWithRoute === "function") {
-                        payload = enrichInvoicePayloadWithRoute(payload);
-                    }
-                } catch (err) {
-                    console.error("Σφάλμα στην enrichInvoicePayloadWithRoute:", err);
-                }
+            if (!payload || typeof payload !== "object") {
+                payload = buildDirectFallbackPayload();
+            }
 
-                window.__tritonOrderForInvoice = payload;
-                try {
-                    const serialized = JSON.stringify(payload);
-                    sessionStorage.setItem("triton_order_for_invoice", serialized);
-                    localStorage.setItem(
-                        "triton_order_for_invoice_backup",
-                        JSON.stringify({ ts: Date.now(), data: payload })
-                    );
-                } catch (err) {
-                    console.error("Σφάλμα αποθήκευσης στο storage:", err);
-                }
+            const distVal = safeClean((document.getElementById("tritonDistributionField") || {}).value) || safeClean(payload.distribution);
+            const rawTrVal = safeClean((document.getElementById("tritonTransportField") || {}).value);
+            const notes = safeClean(payload.notes) || safeNotes();
 
-                const targetUrl =
-                    typeof getInvoicePageUrl === "function" ? getInvoicePageUrl() : "invoice.html";
-                window.location.href = targetUrl;
-            }, true);
-        }
+            let fullTransporter = rawTrVal || safeClean(payload.transporter);
+            if (rawTrVal && notes && !fullTransporter.toLowerCase().includes(notes.toLowerCase())) {
+                fullTransporter = rawTrVal + " — " + notes;
+            }
+
+            if (distVal) payload.distribution = distVal;
+            if (fullTransporter) payload.transporter = fullTransporter;
+            if (notes && !payload.notes) payload.notes = notes;
+
+            window.__tritonOrderForInvoice = payload;
+            try {
+                const serialized = JSON.stringify(payload);
+                sessionStorage.setItem("triton_order_for_invoice", serialized);
+                localStorage.setItem("triton_order_for_invoice_backup", JSON.stringify({ ts: Date.now(), data: payload }));
+                localStorage.setItem("triton_pending_invoice_route", JSON.stringify({
+                    distribution: payload.distribution || "",
+                    transporter: payload.transporter || "",
+                    notes: payload.notes || "",
+                    updatedAt: Date.now()
+                }));
+            } catch (err) {
+                console.error("Σφάλμα αποθήκευσης στο storage:", err);
+            }
+
+            const targetUrl = typeof getInvoicePageUrl === "function" ? getInvoicePageUrl() : "invoice.html";
+            window.location.href = targetUrl;
+        }, true);
     }
 
     if (document.readyState === "loading") {

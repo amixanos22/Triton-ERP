@@ -9506,7 +9506,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
 
-   function hideUnwantedBottomButtonsAndAddRouteFields(orderData) {
+function hideUnwantedBottomButtonsAndAddRouteFields(orderData) {
         const printBtn = Array.from(document.querySelectorAll("button")).find(b =>
             /ΟΛΟΚΛΗΡΩΣΗ\s*&\s*ΕΚΤΥΠΩΣΗ/i.test(b.textContent || "")
         );
@@ -9527,37 +9527,42 @@ document.addEventListener('DOMContentLoaded', async function() {
 
             const csCont = window.getComputedStyle(anchorContainer);
             if (csCont.display === "flex" || csCont.display === "grid") {
-                anchorContainer.style.setProperty("align-items", "stretch", "important");
+                anchorContainer.style.setProperty("display", "flex", "important");
+                anchorContainer.style.setProperty("flex-wrap", "nowrap", "important");
+                anchorContainer.style.setProperty("align-items", "center", "important");
+                anchorContainer.style.setProperty("gap", "12px", "important");
             }
         }
 
         if (printBtn) {
-            printBtn.style.setProperty("height", "64px", "important");
-            printBtn.style.setProperty("min-height", "64px", "important");
-            printBtn.style.setProperty("max-height", "64px", "important");
-            printBtn.style.setProperty("padding", "0 22px", "important");
-            printBtn.style.setProperty("font-size", "14px", "important");
+            printBtn.style.setProperty("height", "56px", "important");
+            printBtn.style.setProperty("min-height", "56px", "important");
+            printBtn.style.setProperty("max-height", "56px", "important");
+            printBtn.style.setProperty("padding", "0 18px", "important");
+            printBtn.style.setProperty("font-size", "13px", "important");
+            printBtn.style.setProperty("white-space", "nowrap", "important");
             printBtn.style.setProperty("display", "inline-flex", "important");
             printBtn.style.setProperty("align-items", "center", "important");
             printBtn.style.setProperty("justify-content", "center", "important");
-            printBtn.style.setProperty("align-self", "flex-end", "important");
             printBtn.style.setProperty("border-radius", "10px", "important");
+            printBtn.style.setProperty("margin-left", "auto", "important");
+            printBtn.style.setProperty("flex-shrink", "0", "important");
         }
 
         let bar = document.getElementById("tritonInvoiceRouteBar");
         if (!bar) {
             bar = document.createElement("div");
             bar.id = "tritonInvoiceRouteBar";
-            bar.style.cssText = "display:flex;flex-wrap:wrap;gap:12px;align-items:center;height:64px;box-sizing:border-box;margin:0;padding:8px 14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;";
+            bar.style.cssText = "display:flex;flex-wrap:nowrap;gap:10px;align-items:center;height:56px;flex:1 1 auto;min-width:0;max-width:none;box-sizing:border-box;margin:0;padding:6px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;";
 
             bar.innerHTML = `
-                <div style="display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:175px;flex:1;">
+                <div style="display:flex;flex-direction:column;justify-content:center;gap:2px;flex:0 0 100px;min-width:95px;">
                     <label for="tritonInvDistribution" style="font-size:10px;font-weight:800;color:#002d5c;line-height:1;">🚚 ΔΙΑΝΟΜΗ</label>
-                    <input id="tritonInvDistribution" type="text" placeholder="π.χ. ΛΙΟΣΙΑ" style="height:32px;padding:4px 9px;border:1px solid #94a3b8;border-radius:7px;font-size:12px;font-weight:700;color:#0f172a;background:#fff;box-sizing:border-box;" />
+                    <input id="tritonInvDistribution" type="text" placeholder="π.χ. ΛΙΟΣΙΑ" style="width:100%;height:30px;padding:4px 8px;border:1px solid #94a3b8;border-radius:7px;font-size:12px;font-weight:700;color:#0f172a;background:#fff;box-sizing:border-box;" />
                 </div>
-                <div id="tritonInvAgencyWrap" style="display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:220px;flex:1.5;">
+                <div id="tritonInvAgencyWrap" style="display:flex;flex-direction:column;justify-content:center;gap:2px;flex:1 1 auto;min-width:280px;">
                     <label for="tritonInvAgency" style="font-size:10px;font-weight:800;color:#002d5c;line-height:1;">🏢 ΜΕΤΑΦΟΡΙΚΗ / ΠΡΑΚΤΟΡΕΙΟ</label>
-                    <input id="tritonInvAgency" type="text" placeholder="Στοιχεία μεταφορικής / πρακτορείου..." style="height:32px;padding:4px 9px;border:1px solid #94a3b8;border-radius:7px;font-size:12px;font-weight:600;color:#0f172a;background:#fff;box-sizing:border-box;" />
+                    <input id="tritonInvAgency" type="text" placeholder="Στοιχεία μεταφορικής / πρακτορείου..." style="width:100%;height:30px;padding:4px 10px;border:1px solid #94a3b8;border-radius:7px;font-size:12px;font-weight:600;color:#0f172a;background:#fff;box-sizing:border-box;" />
                 </div>
             `;
 
@@ -9566,6 +9571,9 @@ document.addEventListener('DOMContentLoaded', async function() {
             } else {
                 document.body.appendChild(bar);
             }
+        } else {
+            bar.style.setProperty("max-width", "none", "important");
+            bar.style.setProperty("flex", "1 1 auto", "important");
         }
 
         const distInp = document.getElementById("tritonInvDistribution");
@@ -9574,12 +9582,17 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         if (agencyWrap) {
             agencyWrap.style.display = "flex";
+            agencyWrap.style.flex = "1 1 auto";
         }
 
         if (orderData) {
-            const notes = orderData.notes || "";
+            const notes = clean(orderData.notes || "");
             const distVal = clean(orderData.distribution || "") || extractFromNotes(notes, /^Distribution:\s*/i);
-            const agencyVal = clean(orderData.transporter || "") || extractFromNotes(notes, /^Transporter:\s*/i);
+            let agencyVal = clean(orderData.transporter || "") || extractFromNotes(notes, /^Transporter:\s*/i);
+
+            if (agencyVal && notes && !agencyVal.toLowerCase().includes(notes.toLowerCase())) {
+                agencyVal = agencyVal + " (" + notes + ")";
+            }
 
             if (distInp && distVal) {
                 distInp.value = distVal;
@@ -9588,6 +9601,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
             if (agencyInp && agencyVal) {
                 agencyInp.value = agencyVal;
+                agencyInp.title = agencyVal;
                 agencyInp.dispatchEvent(new Event("input", { bubbles: true }));
                 agencyInp.dispatchEvent(new Event("change", { bubbles: true }));
             }
@@ -9632,104 +9646,179 @@ document.addEventListener('DOMContentLoaded', async function() {
         setFieldByIds(["custJob", "customerJob", "invCustJob", "job"], cust.job || "");
     }
 
-    function setDeliveryPointClean(deliveryPlace) {
-        const branchEl = document.getElementById("deliveryPoint") || document.getElementById("deliveryPlace");
-        if (!branchEl) return;
+   function findInvoiceBranchInput() {
+    const direct = document.getElementById("deliveryPoint") || document.getElementById("deliveryPlace");
+    if (direct) return direct;
 
-        const val = clean(deliveryPlace) || "ΕΔΡΑ";
-        branchEl.value = val;
-        branchEl.dispatchEvent(new Event("input", { bubbles: true }));
-        branchEl.dispatchEvent(new Event("change", { bubbles: true }));
+    const candidates = Array.from(document.querySelectorAll("input, select")).filter(el => {
+        if (el.closest("textarea")) return false;
+        const ph = (el.getAttribute("placeholder") || "").toLowerCase();
+        const val = (el.value || "").toLowerCase();
+        if (ph.includes("αναζήτηση") || val === "αναζήτηση") return false;
 
+        const label = el.id ? document.querySelector(`label[for="${el.id}"]`) : null;
+        const parentText = (el.parentElement && el.parentElement.textContent) || "";
+        const ctx = ((label && label.textContent) || "") + " " + parentText;
+        return /ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ|ΠΑΡΑΔΟΣΗ/i.test(ctx);
+    });
+
+    return candidates[0] || null;
+}
+
+function getInvoiceBranchField() {
+    const direct = document.getElementById("deliveryPoint") || document.getElementById("deliveryPlace");
+    if (direct) return direct;
+
+    const candidates = Array.from(document.querySelectorAll("input, select")).filter(el => {
+        if (el.closest("textarea")) return false;
+        const ph = (el.getAttribute("placeholder") || "").toLowerCase();
+        const val = (el.value || "").toLowerCase();
+        if (ph.includes("αναζήτηση") || val === "αναζήτηση") return false;
+
+        const label = el.id ? document.querySelector(`label[for="${el.id}"]`) : null;
+        const parentText = (el.parentElement && el.parentElement.textContent) || "";
+        const ctx = ((label && label.textContent) || "") + " " + parentText;
+        return /ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ|ΠΑΡΑΔΟΣΗ/i.test(ctx);
+    });
+
+    return candidates[0] || null;
+}
+
+function setDeliveryPointClean(deliveryPlace, branchObj) {
+    const branchEl = getInvoiceBranchField();
+    if (!branchEl) return;
+
+    const cleanVal = clean(deliveryPlace);
+    const val =
+        cleanVal ||
+        (branchObj && typeof branchText === "function" ? clean(branchText(branchObj)) : "") ||
+        "ΕΔΡΑ";
+
+    branchEl.value = val;
+    branchEl.dataset.selectedBranch = val;
+    window.__tritonSelectedBranch = val;
+    if (branchObj && typeof branchObj === "object") {
+        window.currentBranch = branchObj;
+    }
+
+    branchEl.dispatchEvent(new Event("input", { bubbles: true }));
+    branchEl.dispatchEvent(new Event("change", { bubbles: true }));
+
+    if (typeof closeDeliveryPopup === "function") {
         closeDeliveryPopup();
         setTimeout(() => {
             closeDeliveryPopup();
             branchEl.blur();
         }, 180);
     }
+}
 
-    async function hydrateInvoiceFromOrder() {
-        let raw = null;
+async function hydrateInvoiceFromOrder() {
+    let raw = null;
+    try {
+        raw = sessionStorage.getItem("triton_order_for_invoice");
+    } catch (_) {}
+
+    let orderData = null;
+    if (raw) {
         try {
-            raw = sessionStorage.getItem("triton_order_for_invoice");
+            orderData = JSON.parse(raw);
+            sessionStorage.removeItem("triton_order_for_invoice");
         } catch (_) {}
+    }
 
-        let orderData = null;
-        if (raw) {
-            try {
-                orderData = JSON.parse(raw);
-                sessionStorage.removeItem("triton_order_for_invoice");
-            } catch (_) {}
-        }
-
+    if (typeof hideUnwantedBottomButtonsAndAddRouteFields === "function") {
         hideUnwantedBottomButtonsAndAddRouteFields(orderData);
-        if (!orderData) return;
+    }
+    if (!orderData) return;
 
-        const custEl = document.getElementById("invCustomer") || document.getElementById("custName");
-        if (custEl && orderData.customerName) {
-            custEl.value = orderData.customerName;
-            custEl.dispatchEvent(new Event("input", { bubbles: true }));
-            custEl.dispatchEvent(new Event("change", { bubbles: true }));
+    const targetBranch = clean(
+        orderData.deliveryPlace ||
+        orderData.branchName ||
+        (orderData.branch && typeof branchText === "function" ? branchText(orderData.branch) : "") ||
+        ""
+    ) || "ΕΔΡΑ";
+
+    const custEl = document.getElementById("invCustomer") || document.getElementById("custName");
+    if (custEl && orderData.customerName) {
+        custEl.value = orderData.customerName;
+        custEl.dispatchEvent(new Event("input", { bubbles: true }));
+        custEl.dispatchEvent(new Event("change", { bubbles: true }));
+        if (typeof clickCustomerSuggestionCard === "function") {
             clickCustomerSuggestionCard(orderData.customerName);
         }
+    }
 
+    if (typeof fillCustomerDetailsIfPresent === "function") {
         fillCustomerDetailsIfPresent(orderData.customer);
+    }
 
-        if (orderData.customer && (orderData.customer.id || orderData.customer.afm || orderData.customerName)) {
-            window.currentCustomer = orderData.customer;
-            if (orderData.customer.id) {
-                window.currentCustomerId = orderData.customer.id;
-            }
-            if (typeof window.applyCustomerPricingContext === "function") {
-                await window.applyCustomerPricingContext(orderData.customer);
-            }
+    if (orderData.customer && (orderData.customer.id || orderData.customer.afm || orderData.customerName)) {
+        window.currentCustomer = orderData.customer;
+        if (orderData.customer.id) {
+            window.currentCustomerId = orderData.customer.id;
         }
+        if (typeof window.applyCustomerPricingContext === "function") {
+            await window.applyCustomerPricingContext(orderData.customer);
+        }
+    }
 
-        setDeliveryPointClean(orderData.deliveryPlace || orderData.branchName || "ΕΔΡΑ");
+    setDeliveryPointClean(targetBranch, orderData.branch || null);
 
-        const itemsContainer = document.getElementById("itemsList") || document.getElementById("itemsContainer");
-        if (itemsContainer && typeof window.addNewRowWithData === "function") {
-            itemsContainer.innerHTML = "";
-            const rows = Array.isArray(orderData.items) && orderData.items.length
-                ? orderData.items
-                : [{ description: "", quantity: 1, price: 0, vat: 24, discount: 0 }];
+    // Επαναφορά αν κάποιο async script του τιμολογίου γράψει "ΕΔΡΑ", κενό ή άλλη τιμή μετά τη φόρτωση
+    [250, 700, 1400].forEach(delay => {
+        setTimeout(() => {
+            const el = getInvoiceBranchField();
+            if (!el) return;
+            const cur = clean(el.value);
+            if (!cur || (cur === "ΕΔΡΑ" && targetBranch !== "ΕΔΡΑ") || cur !== targetBranch) {
+                setDeliveryPointClean(targetBranch, orderData.branch || null);
+            }
+        }, delay);
+    });
 
-            for (const item of rows) {
-                const rawVat = num(item.vat, 24);
-                const vatRate = rawVat > 1 ? rawVat / 100 : rawVat;
-                window.addNewRowWithData(
-                    item.description || item.product_name || "",
-                    num(item.quantity, 1),
-                    num(item.price, 0),
-                    vatRate
-                );
+    const itemsContainer = document.getElementById("itemsList") || document.getElementById("itemsContainer");
+    if (itemsContainer && typeof window.addNewRowWithData === "function") {
+        itemsContainer.innerHTML = "";
+        const rows = Array.isArray(orderData.items) && orderData.items.length
+            ? orderData.items
+            : [{ description: "", quantity: 1, price: 0, vat: 24, discount: 0 }];
 
-                const lastRow = itemsContainer.lastElementChild;
-                const discVal = num(item.discount, 0);
-                if (lastRow && discVal > 0) {
-                    const discInp = lastRow.querySelector(".row-disc");
-                    if (discInp) {
-                        discInp.value = discVal;
-                        discInp.dispatchEvent(new Event("input", { bubbles: true }));
-                        discInp.dispatchEvent(new Event("change", { bubbles: true }));
-                    }
+        for (const item of rows) {
+            const rawVat = num(item.vat, 24);
+            const vatRate = rawVat > 1 ? rawVat / 100 : rawVat;
+            window.addNewRowWithData(
+                item.description || item.product_name || "",
+                num(item.quantity, 1),
+                num(item.price, 0),
+                vatRate
+            );
+
+            const lastRow = itemsContainer.lastElementChild;
+            const discVal = num(item.discount, 0);
+            if (lastRow && discVal > 0) {
+                const discInp = lastRow.querySelector(".row-disc");
+                if (discInp) {
+                    discInp.value = discVal;
+                    discInp.dispatchEvent(new Event("input", { bubbles: true }));
+                    discInp.dispatchEvent(new Event("change", { bubbles: true }));
                 }
             }
         }
-
-        if (typeof window.calculateTotal === "function") {
-            window.calculateTotal();
-        }
     }
 
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", () => {
-            setTimeout(hydrateInvoiceFromOrder, 140);
-        });
-    } else {
+    if (typeof window.calculateTotal === "function") {
+        window.calculateTotal();
+    }
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
         setTimeout(hydrateInvoiceFromOrder, 140);
-    }
-})();
+    });
+} else {
+    setTimeout(hydrateInvoiceFromOrder, 140);
+}
 </script>
 </body>
 </html>

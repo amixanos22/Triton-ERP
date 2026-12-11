@@ -9687,31 +9687,138 @@ function readPendingInvoiceOrderPayload() {
     return orderData;
 }
 
-function applyRouteFieldsWithRetry(orderData) {
-    if (!orderData || typeof hideUnwantedBottomButtonsAndAddRouteFields !== "function") return;
-    hideUnwantedBottomButtonsAndAddRouteFields(orderData);
-    [250, 700, 1400].forEach(delay => {
-        setTimeout(() => {
-            const distEl = document.getElementById("invDistributionText");
-            const transEl = document.getElementById("invTransporterText");
-            const hasDist = !!(distEl && clean(distEl.textContent) && !/^ΔΙΑΝΟΜΗ$/i.test(clean(distEl.textContent)));
-            const hasTrans = !!(transEl && clean(transEl.textContent) && !/^ΜΕΤΑΦΟΡΙΚΗ$/i.test(clean(transEl.textContent)));
-            if ((!hasDist && clean(orderData.distribution)) || (!hasTrans && clean(orderData.transporter || orderData.transport_company || orderData.notes))) {
-                hideUnwantedBottomButtonsAndAddRouteFields(orderData);
+function readRouteFallbackFromStorage() {
+    let dist = "";
+    let trans = "";
+    let notes = "";
+    let branch = "";
+
+    const keys = [
+        "triton_order_for_invoice",
+        "triton_order_for_invoice_backup",
+        "triton_pending_invoice_route",
+        "triton_pending_invoice_branch"
+    ];
+
+    for (const k of keys) {
+        try {
+            const store = k === "triton_order_for_invoice" ? sessionStorage : localStorage;
+            const raw = store.getItem(k);
+            if (!raw) continue;
+            const parsed = JSON.parse(raw);
+            const obj = parsed && parsed.data ? parsed.data : parsed;
+            if (!obj || typeof obj !== "object") continue;
+
+            if (!dist) dist = clean(obj.distribution || "");
+            if (!trans) trans = clean(obj.transporter || obj.transport_company || "");
+            if (!notes) notes = clean(obj.notes || "");
+            if (!branch) branch = clean(obj.deliveryPlace || obj.branchName || obj.branch || "");
+        } catch (_) {}
+    }
+
+    return { distribution: dist, transporter: trans, notes, branch };
+}
+
+function hideUnwantedBottomButtonsAndAddRouteFields(orderData) {
+    const printBtn = Array.from(document.querySelectorAll("button")).find(b =>
+        /ΟΛΟΚΛΗΡΩΣΗ\s*&\s*ΕΚΤΥΠΩΣΗ/i.test(b.textContent || "")
+    );
+
+    if (printBtn) {
+        printBtn.style.setProperty("margin-left", "48px", "important");
+        printBtn.style.setProperty("white-space", "nowrap", "important");
+        printBtn.style.setProperty("flex", "0 0 auto", "important");
+        printBtn.style.setProperty("flex-shrink", "0", "important");
+    }
+
+    const fb = readRouteFallbackFromStorage();
+    const src = (orderData && typeof orderData === "object") ? orderData : {};
+
+    const distEl = document.getElementById("invDistributionText");
+    const transEl = document.getElementById("invTransporterText");
+    const transBadge = document.getElementById("invTransporterBadge");
+
+    const notes = clean(src.notes || fb.notes || "");
+    const distVal = clean(src.distribution || "")
+        || (typeof extractFromNotes === "function" ? extractFromNotes(notes, /^Distribution:\s*/i) : "")
+        || fb.distribution;
+
+    let agencyVal = clean(src.transporter || src.transport_company || "")
+        || (typeof extractFromNotes === "function" ? extractFromNotes(notes, /^Transporter:\s*/i) : "")
+        || fb.transporter;
+
+    if (agencyVal && notes && !agencyVal.toLowerCase().includes(notes.toLowerCase())) {
+        agencyVal = agencyVal + " (" + notes + ")";
+    }
+
+    if (distEl && distVal) {
+        distEl.textContent = "ΔΙΑΝΟΜΗ: " + distVal;
+    }
+    if (transEl && agencyVal) {
+        transEl.textContent = "ΜΕΤΑΦΟΡΙΚΗ: " + agencyVal;
+        transEl.title = agencyVal;
+    }
+    if (transBadge && agencyVal) {
+        transBadge.title = agencyVal;
+    }
+}
+
+function readPendingInvoiceOrderPayload() {
+    let orderData = null;
+
+    try {
+        const rawSession = sessionStorage.getItem("triton_order_for_invoice");
+        if (rawSession) {
+            orderData = JSON.parse(rawSession);
+            sessionStorage.removeItem("triton_order_for_invoice");
+        }
+    } catch (_) {}
+
+    if (!orderData || typeof orderData !== "object") {
+        try {
+            const rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
+            if (rawBackup) {
+                const parsedBackup = JSON.parse(rawBackup);
+                const candidate = parsedBackup && parsedBackup.data ? parsedBackup.data : parsedBackup;
+                const ts = parsedBackup && parsedBackup.ts ? Number(parsedBackup.ts) : 0;
+                if (candidate && typeof candidate === "object" && (!ts || (Date.now() - ts) < 1000 * 60 * 30)) {
+                    orderData = candidate;
+                }
             }
+        } catch (_) {}
+    }
+
+    const fb = readRouteFallbackFromStorage();
+    if (!orderData && (fb.distribution || fb.transporter || fb.branch)) {
+        orderData = {};
+    }
+
+    if (orderData) {
+        if (!clean(orderData.distribution) && fb.distribution) orderData.distribution = fb.distribution;
+        if (!clean(orderData.transporter) && fb.transporter) orderData.transporter = fb.transporter;
+        if (!clean(orderData.notes) && fb.notes) orderData.notes = fb.notes;
+        if (!clean(orderData.deliveryPlace) && !clean(orderData.branchName) && fb.branch) {
+            orderData.deliveryPlace = fb.branch;
+            orderData.branchName = fb.branch;
+        }
+    }
+
+    return orderData;
+}
+
+function applyRouteFieldsWithRetry(orderData) {
+    hideUnwantedBottomButtonsAndAddRouteFields(orderData);
+    [200, 600, 1200].forEach(delay => {
+        setTimeout(() => {
+            hideUnwantedBottomButtonsAndAddRouteFields(orderData);
         }, delay);
     });
 }
 
 async function hydrateInvoiceFromOrder() {
     const orderData = readPendingInvoiceOrderPayload();
-
-    if (typeof hideUnwantedBottomButtonsAndAddRouteFields === "function") {
-        hideUnwantedBottomButtonsAndAddRouteFields(orderData);
-    }
-    if (!orderData) return;
-
     applyRouteFieldsWithRetry(orderData);
+    if (!orderData) return;
 
     const targetBranch = clean(
         orderData.deliveryPlace ||
@@ -9746,7 +9853,6 @@ async function hydrateInvoiceFromOrder() {
 
     setDeliveryPointClean(targetBranch, orderData.branch || null);
 
-    // Επαναφορά αν κάποιο async script του τιμολογίου γράψει "ΕΔΡΑ", κενό ή άλλη τιμή μετά τη φόρτωση
     [250, 700, 1400].forEach(delay => {
         setTimeout(() => {
             const el = getInvoiceBranchField();

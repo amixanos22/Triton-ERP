@@ -1332,7 +1332,17 @@
                 .map(function (b) { return { label: branchText(b), sub: "Υποκατάστημα", raw: b }; })
                 .filter(function (x) { return !q || x.label.toLowerCase().indexOf(q) !== -1; });
         }, function (chosen) {
+            var chosenText = branchText(chosen.raw) || clean(delInp.value);
             window.currentBranch = chosen.raw;
+            window.__tritonSelectedBranch = chosenText;
+            try {
+                localStorage.setItem("triton_pending_invoice_branch", JSON.stringify({
+                    branch: chosen.raw || null,
+                    deliveryPlace: chosenText,
+                    customerId: window.currentCustomerId || null,
+                    updatedAt: Date.now()
+                }));
+            } catch (_) {}
             autoSuggestTransporterByCity();
         });
 
@@ -2477,64 +2487,80 @@
     }
 
     function collectOrderDataForInvoice() {
-        const cust = window.currentCustomer || {};
-        const custName = clean((document.getElementById("custName") || {}).value || cust.name || "");
-        const deliveryPlace = clean(
-            (document.getElementById("deliveryPlace") || {}).value ||
-            findValueNearLabel(/ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ/i) ||
-            ""
-        );
-        const distVal = clean(
-            (document.getElementById("tritonDistributionField") || {}).value ||
-            findValueNearLabel(/ΔΙΑΝΟΜΗ/i) ||
-            ""
-        );
-        const trVal = clean(
-            (document.getElementById("tritonTransportField") || {}).value ||
-            findValueNearLabel(/ΜΕΤΑΦΟΡΙΚΗ|ΠΡΑΚΤΟΡΕΙΟ/i) ||
-            ""
-        );
-        const reason = clean(
-            (document.getElementById("creditReason") || {}).value ||
-            findValueNearLabel(/ΑΙΤΙΟΛΟΓΙΑ ΠΡΟΣΧΕΔΙΟΥ/i) ||
-            "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ"
-        );
-        const notes = clean((document.querySelector("textarea") || {}).value || "");
+    const cust = window.currentCustomer || {};
+    const custName = clean((document.getElementById("custName") || {}).value || cust.name || "");
 
-        const items = [];
-        document.querySelectorAll("#itemsBody tr").forEach(r => {
-            const desc = clean((r.querySelector(".item-desc") || {}).value);
-            const qty = num((r.querySelector(".item-qty") || {}).value);
-            const price = num((r.querySelector(".item-price") || {}).value);
-            const disc = num((r.querySelector(".item-disc") || {}).value);
-            const vat = num((r.querySelector(".item-vat") || {}).value, 13);
-            if (desc || qty > 0 || price > 0) {
-                items.push({
-                    description: desc,
-                    product_name: desc,
-                    quantity: qty || 1,
-                    price: price,
-                    discount: disc,
-                    vat: vat
-                });
-            }
-        });
+    let storedBranchPayload = null;
+    try {
+        const rawPending = localStorage.getItem("triton_pending_invoice_branch");
+        if (rawPending) storedBranchPayload = JSON.parse(rawPending);
+    } catch (_) {}
 
-        return {
-            sourceOrderId: window.__editingOrderId || null,
-            customer: Object.assign({}, cust, { name: custName }),
-            customerName: custName,
-            deliveryPlace,
-            branchName: deliveryPlace,
-            distribution: distVal,
-            transporter: trVal,
-            purpose: "Πώληση",
-            reason,
-            notes,
-            items
-        };
-    }
+    const activeBranchObj = window.currentBranch || (storedBranchPayload && storedBranchPayload.branch) || null;
+    const activeBranchText = activeBranchObj && typeof branchText === "function"
+        ? clean(branchText(activeBranchObj))
+        : "";
 
+    const deliveryPlace = clean(
+        (document.getElementById("deliveryPlace") || {}).value ||
+        findValueNearLabel(/ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ/i) ||
+        window.__tritonSelectedBranch ||
+        activeBranchText ||
+        (storedBranchPayload && storedBranchPayload.deliveryPlace) ||
+        ""
+    );
+
+    const distVal = clean(
+        (document.getElementById("tritonDistributionField") || {}).value ||
+        findValueNearLabel(/ΔΙΑΝΟΜΗ/i) ||
+        ""
+    );
+    const trVal = clean(
+        (document.getElementById("tritonTransportField") || {}).value ||
+        findValueNearLabel(/ΜΕΤΑΦΟΡΙΚΗ|ΠΡΑΚΤΟΡΕΙΟ/i) ||
+        ""
+    );
+    const reason = clean(
+        (document.getElementById("creditReason") || {}).value ||
+        findValueNearLabel(/ΑΙΤΙΟΛΟΓΙΑ ΠΡΟΣΧΕΔΙΟΥ/i) ||
+        "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ"
+    );
+    const notes = clean((document.querySelector("textarea") || {}).value || "");
+
+    const items = [];
+    document.querySelectorAll("#itemsBody tr").forEach(r => {
+        const desc = clean((r.querySelector(".item-desc") || {}).value);
+        const qty = num((r.querySelector(".item-qty") || {}).value);
+        const price = num((r.querySelector(".item-price") || {}).value);
+        const disc = num((r.querySelector(".item-disc") || {}).value);
+        const vat = num((r.querySelector(".item-vat") || {}).value, 13);
+        if (desc || qty > 0 || price > 0) {
+            items.push({
+                description: desc,
+                product_name: desc,
+                quantity: qty || 1,
+                price: price,
+                discount: disc,
+                vat: vat
+            });
+        }
+    });
+
+    return {
+        sourceOrderId: window.__editingOrderId || null,
+        customer: Object.assign({}, cust, { name: custName }),
+        customerName: custName,
+        branch: activeBranchObj,
+        deliveryPlace,
+        branchName: deliveryPlace,
+        distribution: distVal,
+        transporter: trVal,
+        purpose: "Πώληση",
+        reason,
+        notes,
+        items
+    };
+}
     function getInvoicePageUrl() {
         const loc = window.location;
         const path = loc.pathname || "/";
@@ -2542,49 +2568,30 @@
         return loc.origin + baseDir + "invoice.html";
     }
 
-    function goToInvoiceWithOrder(orderData) {
-        if (!orderData) return false;
-        window.__tritonOrderForInvoice = orderData;
-        try {
-            sessionStorage.setItem("triton_order_for_invoice", JSON.stringify(orderData));
-        } catch (_) {}
-        window.location.href = getInvoicePageUrl();
-        return true;
-    }
+   function goToInvoiceWithOrder(orderData) {
+    if (!orderData) return false;
 
-    function attachBridge() {
-        applyDraftDefaults(peekDraftNumber(), false);
+    const branchTextVal = clean(
+        orderData.deliveryPlace ||
+        orderData.branchName ||
+        (orderData.branch && typeof branchText === "function" ? branchText(orderData.branch) : "") ||
+        window.__tritonSelectedBranch ||
+        ""
+    );
 
-        const btns = Array.from(document.querySelectorAll("button")).filter(el => {
-            if (el.closest("#tritonCustomerLedgerModal, #tritonSavedOrdersModal")) return false;
-            return /ΟΡΙΣΤΙΚΟΠΟΙΗΣΗ|ΕΚΤΥΠΩΣΗ|ΑΠΟΘΗΚΕΥΣΗ|ΚΑΤΑΧΩΡΗΣΗ/i.test(el.textContent || "") || el.id === "finalizeBtn";
-        });
+    const normalizedOrder = Object.assign({}, orderData, {
+        deliveryPlace: branchTextVal,
+        branchName: branchTextVal
+    });
 
-        btns.forEach(btn => {
-            const txt = clean(btn.textContent || "");
-            const isPrintOrFinalize = /ΟΡΙΣΤΙΚΟΠΟΙΗΣΗ|ΕΚΤΥΠΩΣΗ/i.test(txt) || btn.id === "finalizeBtn";
+    window.__tritonOrderForInvoice = normalizedOrder;
+    try {
+        sessionStorage.setItem("triton_order_for_invoice", JSON.stringify(normalizedOrder));
+    } catch (_) {}
 
-            if (isPrintOrFinalize && !btn.dataset.tritonInvoiceBridgeBound) {
-                btn.dataset.tritonInvoiceBridgeBound = "1";
-                btn.addEventListener("click", function (ev) {
-                    const payload = collectOrderDataForInvoice();
-                    const hasOrderContext = Boolean(window.__editingOrderId || payload.customerName || (payload.items && payload.items.length));
-                    if (!hasOrderContext) return;
-
-                    ev.preventDefault();
-                    ev.stopImmediatePropagation();
-                    incrementDraftNumber();
-                    goToInvoiceWithOrder(payload);
-                }, true);
-            } else if (!isPrintOrFinalize && !btn.dataset.tritonDraftSeqBound) {
-                btn.dataset.tritonDraftSeqBound = "1";
-                btn.addEventListener("click", function () {
-                    const nextNum = incrementDraftNumber();
-                    setTimeout(() => applyDraftDefaults(nextNum, true), 100);
-                });
-            }
-        });
-    }
+    window.location.href = getInvoicePageUrl();
+    return true;
+}
 
     function runSync() {
         attachBridge();

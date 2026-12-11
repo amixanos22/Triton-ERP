@@ -1,4 +1,4 @@
-  <!DOCTYPE html>
+    <!DOCTYPE html>
 <html lang="el">
 <head>
   <meta charset="UTF-8" />
@@ -893,43 +893,40 @@
         if (sumGrandEl) sumGrandEl.textContent = fmtEur(grandSum);
     }
 
-    function ensureDispatchUI() {
-        var delInp = document.getElementById("deliveryPlace");
-        var anchorBox = delInp ? (delInp.closest("div[style*='border'], .box, .card, .panel") || delInp.parentElement) : null;
-
-        if (anchorBox && !document.getElementById("tritonDispatchRow")) {
-            var wrap = document.createElement("div");
-            wrap.id = "tritonDispatchRow";
-            wrap.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;position:relative;";
-
-            var distCol = document.createElement("div");
-            distCol.style.cssText = "position:relative;grid-column:1 / -1;";
-            distCol.innerHTML =
-                "<label for='tritonDistributionField' style='display:block;font-size:11px;font-weight:700;color:#002d5c;margin-bottom:4px;'>ΔΙΑΝΟΜΗ (DISTRIBUTION)</label>" +
-                "<input id='tritonDistributionField' name='distribution' type='text' placeholder='Επιλογή διανομής...' autocomplete='off' style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;color:#002d5c;background:#fff;' />";
-
-            var trCol = document.createElement("div");
-            trCol.style.cssText = "position:relative;grid-column:1 / -1;";
-            trCol.innerHTML =
-                "<label for='tritonTransportField' style='display:block;font-size:11px;font-weight:700;color:#002d5c;margin-bottom:4px;'>ΜΕΤΑΦΟΡΙΚΗ (TRANSPORT COMPANIES)</label>" +
-                "<input id='tritonTransportField' name='transport_company' type='text' placeholder='Επιλογή μεταφορικής...' autocomplete='off' style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px;color:#002d5c;background:#fff;' />";
-
-            wrap.appendChild(distCol);
-            wrap.appendChild(trCol);
-            anchorBox.appendChild(wrap);
-        }
-
+ function ensureDispatchUI() {
+        var notesBox = document.querySelector(".notes-box");
         var totalsBox = document.querySelector(".totals-box");
         var finalizeBtn = Array.from(document.querySelectorAll("button")).find(function (b) {
             return /ΟΡΙΣΤΙΚΟΠΟΙΗΣΗ|ΕΚΤΥΠΩΣΗ|F10/i.test(b.textContent || "");
         });
+
+        var bar = document.getElementById("tritonDispatchBar");
+        if (!bar) {
+            bar = document.createElement("div");
+            bar.id = "tritonDispatchBar";
+            bar.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px;width:100%;";
+
+            bar.innerHTML =
+                "<div style='display:flex;align-items:center;gap:6px;background:#f0f9ff;border:1px solid #00b4d8;border-radius:7px;padding:6px 10px;min-width:170px;flex:0 1 220px;'>" +
+                    "<span style='font-size:11px;font-weight:800;color:#002d5c;white-space:nowrap;'>🚚 ΔΙΑΝΟΜΗ:</span>" +
+                    "<input id='tritonDistributionField' name='distribution' type='text' placeholder='Διανομή...' autocomplete='off' style='width:100%;min-width:85px;border:none;background:transparent;font-size:12.5px;font-weight:700;color:#002d5c;outline:none;' />" +
+                "</div>" +
+                "<div style='display:flex;align-items:center;gap:6px;background:#f0f9ff;border:1px solid #0077b6;border-radius:7px;padding:6px 10px;min-width:240px;flex:1 1 320px;'>" +
+                    "<span style='font-size:11px;font-weight:800;color:#002d5c;white-space:nowrap;'>🚛 ΜΕΤΑΦΟΡΙΚΗ:</span>" +
+                    "<input id='tritonTransportField' name='transport_company' type='text' placeholder='Μεταφορική...' autocomplete='off' style='width:100%;min-width:140px;border:none;background:transparent;font-size:12.5px;font-weight:700;color:#002d5c;outline:none;' />" +
+                "</div>";
+        }
+
+        if (notesBox && !notesBox.contains(bar)) {
+            notesBox.appendChild(bar);
+        }
 
         if (!document.getElementById("tritonSaveOrderBtn")) {
             var saveBtn = document.createElement("button");
             saveBtn.id = "tritonSaveOrderBtn";
             saveBtn.type = "button";
             saveBtn.textContent = "ΑΠΟΘΗΚΕΥΣΗ ΠΑΡΑΓΓΕΛΙΑΣ";
-            saveBtn.style.cssText = "margin-top:10px;width:100%;padding:12px 16px;border:1px solid #00b4d8;border-radius:8px;background:#0077b6;color:#ffffff;font-weight:700;font-size:13px;cursor:pointer;letter-spacing:0.3px;";
+            saveBtn.style.cssText = "margin-top:10px;width:100%;height:42px;border:1px solid #00b4d8;border-radius:8px;background:#0077b6;color:#ffffff;font-weight:700;font-size:13px;cursor:pointer;";
 
             if (finalizeBtn && finalizeBtn.parentElement) {
                 finalizeBtn.insertAdjacentElement("beforebegin", saveBtn);
@@ -938,7 +935,6 @@
             }
         }
     }
-
     async function autoSuggestTransporterByCity() {
         var trInp = document.getElementById("tritonTransportField");
         var delInp = document.getElementById("deliveryPlace");

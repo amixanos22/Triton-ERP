@@ -894,31 +894,43 @@
     }
 
  function ensureDispatchUI() {
-        var notesBox = document.querySelector(".notes-box");
+        var reasonSelect = Array.from(document.querySelectorAll("select")).find(function (s) {
+            return Array.from(s.options).some(function (o) {
+                return /ΔΙΑΦΟΡΑ ΤΙΜΗΣ|ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ|ΑΙΤΙΟΛΟΓΙΑ/i.test(o.textContent || "");
+            });
+        });
+        var deliveryBox = reasonSelect
+            ? (reasonSelect.closest(".card, .box, .panel, div[class*='box']") || reasonSelect.parentElement)
+            : null;
+
         var totalsBox = document.querySelector(".totals-box");
         var finalizeBtn = Array.from(document.querySelectorAll("button")).find(function (b) {
             return /ΟΡΙΣΤΙΚΟΠΟΙΗΣΗ|ΕΚΤΥΠΩΣΗ|F10/i.test(b.textContent || "");
         });
 
-        var bar = document.getElementById("tritonDispatchBar");
-        if (!bar) {
-            bar = document.createElement("div");
-            bar.id = "tritonDispatchBar";
-            bar.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px;width:100%;";
+        var dispatchGroup = document.getElementById("tritonDeliveryDispatchGroup");
+        if (!dispatchGroup) {
+            dispatchGroup = document.createElement("div");
+            dispatchGroup.id = "tritonDeliveryDispatchGroup";
+            dispatchGroup.style.cssText = "margin-top:10px;display:flex;flex-direction:column;gap:8px;";
 
-            bar.innerHTML =
-                "<div style='display:flex;align-items:center;gap:6px;background:#f0f9ff;border:1px solid #00b4d8;border-radius:7px;padding:6px 10px;min-width:170px;flex:0 1 220px;'>" +
-                    "<span style='font-size:11px;font-weight:800;color:#002d5c;white-space:nowrap;'>🚚 ΔΙΑΝΟΜΗ:</span>" +
-                    "<input id='tritonDistributionField' name='distribution' type='text' placeholder='Διανομή...' autocomplete='off' style='width:100%;min-width:85px;border:none;background:transparent;font-size:12.5px;font-weight:700;color:#002d5c;outline:none;' />" +
+            dispatchGroup.innerHTML =
+                "<div>" +
+                    "<div style='font-size:11px;font-weight:800;color:#002d5c;margin-bottom:4px;letter-spacing:0.3px;'>🚚 ΔΙΑΝΟΜΗ</div>" +
+                    "<input id='tritonDistributionField' name='distribution' type='text' placeholder='Διανομή...' autocomplete='off' " +
+                    "style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #00b4d8;border-radius:7px;background:#f0f9ff;font-size:12.5px;font-weight:700;color:#002d5c;outline:none;' />" +
                 "</div>" +
-                "<div style='display:flex;align-items:center;gap:6px;background:#f0f9ff;border:1px solid #0077b6;border-radius:7px;padding:6px 10px;min-width:240px;flex:1 1 320px;'>" +
-                    "<span style='font-size:11px;font-weight:800;color:#002d5c;white-space:nowrap;'>🚛 ΜΕΤΑΦΟΡΙΚΗ:</span>" +
-                    "<input id='tritonTransportField' name='transport_company' type='text' placeholder='Μεταφορική...' autocomplete='off' style='width:100%;min-width:140px;border:none;background:transparent;font-size:12.5px;font-weight:700;color:#002d5c;outline:none;' />" +
+                "<div>" +
+                    "<div style='font-size:11px;font-weight:800;color:#002d5c;margin-bottom:4px;letter-spacing:0.3px;'>🚛 ΜΕΤΑΦΟΡΙΚΗ</div>" +
+                    "<input id='tritonTransportField' name='transport_company' type='text' placeholder='Μεταφορική...' autocomplete='off' " +
+                    "style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #0077b6;border-radius:7px;background:#f0f9ff;font-size:12.5px;font-weight:700;color:#002d5c;outline:none;' />" +
                 "</div>";
         }
 
-        if (notesBox && !notesBox.contains(bar)) {
-            notesBox.appendChild(bar);
+        if (reasonSelect && reasonSelect.parentElement && !reasonSelect.parentElement.contains(dispatchGroup)) {
+            reasonSelect.insertAdjacentElement("afterend", dispatchGroup);
+        } else if (deliveryBox && !deliveryBox.contains(dispatchGroup)) {
+            deliveryBox.appendChild(dispatchGroup);
         }
 
         if (!document.getElementById("tritonSaveOrderBtn")) {

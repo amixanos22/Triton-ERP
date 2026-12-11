@@ -7552,8 +7552,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 })();
 //]]>
-</script> 
- <script>
+</script>
+<script>
 //<![CDATA[
 (function () {
     var QDO_MODAL_ID = "qdo_draft_order_modal";
@@ -9456,6 +9456,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 })();
 //]]>
 </script>
+        
      <script>
 (function () {
     function num(v, fallback) {
@@ -9917,68 +9918,6 @@ if (document.readyState === "loading") {
         return null;
     }
 
-   function applyDispatchToBottomButtons(distributionText, transporterText) {
-        var draftBtn = document.getElementById("btnSaveDraftInvoice");
-        var ordersBtn = document.getElementById("btnOpenDraftOrders");
-
-        var allButtons = Array.from(document.querySelectorAll("button, a.btn, input[type='button'], input[type='submit']"));
-        var printBtn = allButtons.find(function (el) {
-            var txt = (el.textContent || el.value || "").trim().toUpperCase();
-            return txt.indexOf("ΟΛΟΚΛΗΡΩΣΗ") !== -1 || txt.indexOf("ΕΚΤΥΠΩΣΗ") !== -1;
-        });
-
-        var distVal = String(distributionText || "").trim();
-        var transVal = String(transporterText || "").trim();
-
-        if (draftBtn && distVal) {
-            if (!draftBtn.dataset.origHtml) {
-                draftBtn.dataset.origHtml = draftBtn.innerHTML;
-            }
-            draftBtn.innerHTML = "🚚 " + distVal;
-            draftBtn.title = "Διανομή: " + distVal;
-            draftBtn.style.whiteSpace = "nowrap";
-        }
-
-        if (ordersBtn && transVal) {
-            if (!ordersBtn.dataset.origHtml) {
-                ordersBtn.dataset.origHtml = ordersBtn.innerHTML;
-            }
-            ordersBtn.innerHTML = "🚛 " + transVal;
-            ordersBtn.title = "Μεταφορική: " + transVal;
-            ordersBtn.style.whiteSpace = "nowrap";
-            ordersBtn.style.maxWidth = "none";
-            ordersBtn.style.flex = "0 1 auto";
-        }
-
-        var bar = (draftBtn && draftBtn.parentElement) || (ordersBtn && ordersBtn.parentElement);
-        if (bar) {
-            bar.style.display = "flex";
-            bar.style.flexWrap = "wrap";
-            bar.style.alignItems = "center";
-            bar.style.gap = "10px";
-        }
-
-        if (printBtn) {
-            printBtn.style.marginLeft = "auto";
-            printBtn.style.whiteSpace = "nowrap";
-            printBtn.style.flexShrink = "0";
-        }
-    }
-        var bar = (draftBtn && draftBtn.parentElement) || (ordersBtn && ordersBtn.parentElement);
-        if (bar) {
-            bar.style.display = "flex";
-            bar.style.flexWrap = "wrap";
-            bar.style.alignItems = "center";
-            bar.style.gap = "10px";
-        }
-
-        if (printBtn) {
-            printBtn.style.marginLeft = "auto";
-            printBtn.style.whiteSpace = "nowrap";
-            printBtn.style.flexShrink = "0";
-        }
-    }
-
     function fillInvoiceFromPayload(order) {
         if (!order || typeof order !== "object") return false;
 
@@ -10019,7 +9958,12 @@ if (document.readyState === "loading") {
         setFieldValue(emailInp, email);
         setFieldValue(delInp, deliveryPlace);
 
-        const notesCombined = clean(order.notes || "");
+        const notesParts = [
+            clean(order.notes || ""),
+            clean(order.transporter || ""),
+            clean(order.distribution || "")
+        ].filter(Boolean);
+        const notesCombined = notesParts.join(" | ");
         const notesInp = findInputByLabelOrPlaceholder(["docNotes", "notes", /ΠΑΡΑΤΗΡΗΣΕΙΣ|ΣΗΜΕΙΩΣΕΙΣ/i]);
         if (notesInp && notesCombined) {
             setFieldValue(notesInp, notesCombined);
@@ -10088,11 +10032,6 @@ if (document.readyState === "loading") {
             });
         }
 
-        applyDispatchToBottomButtons(
-            order.distribution || order.delivery_route || "",
-            order.transporter || order.transport_company || order.agency || ""
-        );
-
         try {
             sessionStorage.removeItem("triton_order_for_invoice");
         } catch (_) {}
@@ -10121,3 +10060,4 @@ if (document.readyState === "loading") {
 </script>
 </body>
 </html>
+            

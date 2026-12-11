@@ -9820,7 +9820,7 @@ if (document.readyState === "loading") {
     setTimeout(hydrateInvoiceFromOrder, 140);
 }
 </script>
-         <script>
+        <script>
 (function () {
     function clean(v) {
         return String(v || "").replace(/\s+/g, " ").trim();
@@ -9832,7 +9832,7 @@ if (document.readyState === "loading") {
         return Number.isFinite(n) ? n : (fallback ?? 0);
     }
 
-    function setFieldValue(el, val) {
+    function setFieldQuietly(el, val) {
         if (!el || val === undefined || val === null) return false;
         const strVal = String(val).trim();
         if (!strVal) return false;
@@ -9844,7 +9844,6 @@ if (document.readyState === "loading") {
             });
             if (match) {
                 el.value = match.value;
-                el.dispatchEvent(new Event("input", { bubbles: true }));
                 el.dispatchEvent(new Event("change", { bubbles: true }));
                 return true;
             }
@@ -9852,15 +9851,57 @@ if (document.readyState === "loading") {
         }
 
         el.value = strVal;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
         return true;
+    }
+
+    function dismissPopupsAndSelectMatches() {
+        const active = document.activeElement;
+        if (active && typeof active.blur === "function") {
+            active.blur();
+        }
+
+        const custDropdown = Array.from(document.querySelectorAll("div, ul")).find(el => {
+            if (el.children.length === 0) return false;
+            const rect = el.getBoundingClientRect();
+            const txt = clean(el.textContent || "");
+            return rect.width > 0 && rect.height > 0 && /ΑΦΜ:/i.test(txt) && !el.closest(".sheet");
+        });
+        if (custDropdown) {
+            const firstItem = custDropdown.querySelector("[data-id], [data-index], li, div");
+            if (firstItem && !/ΑΦΜ:/i.test(clean(firstItem.textContent || "")) === false) {
+                custDropdown.style.display = "none";
+            }
+        }
+
+        document.querySelectorAll("div, span, p").forEach(el => {
+            const txt = clean(el.textContent || "");
+            if (/Αποτελέσματα:\s*0|Δεν βρέθηκε κάτι με/i.test(txt)) {
+                const box = el.closest("div[style*='position'], div[class*='dropdown'], div[class*='result'], div[class*='popup']") || el.parentElement;
+                if (box) box.style.display = "none";
+            }
+        });
+
+        document.querySelectorAll("tbody tr, .item-row").forEach(row => {
+            const descInp = row.querySelector("input[placeholder*='Περιγραφ' i], input[placeholder*='Είδος' i], .item-desc");
+            if (!descInp || !clean(descInp.value)) return;
+
+            const rowBox = Array.from(document.querySelectorAll("div, ul")).find(el => {
+                const rect = el.getBoundingClientRect();
+                const txt = clean(el.textContent || "");
+                return rect.width > 0 && rect.height > 0 && /ΦΠΑ:\s*\d+%?/i.test(txt) && txt.toLowerCase().includes(clean(descInp.value).toLowerCase().slice(0, 12));
+            });
+            if (rowBox) {
+                rowBox.style.display = "none";
+            }
+        });
     }
 
     function findInputByLabelOrPlaceholder(patterns) {
         for (const p of patterns) {
-            const byId = document.getElementById(p);
-            if (byId) return byId;
+            if (typeof p === "string") {
+                const byId = document.getElementById(p);
+                if (byId) return byId;
+            }
         }
 
         const inputs = Array.from(document.querySelectorAll("input, textarea, select"));
@@ -9948,15 +9989,15 @@ if (document.readyState === "loading") {
         const emailInp = findInputByLabelOrPlaceholder(["custEmail", /EMAIL/i]);
         const delInp = findInputByLabelOrPlaceholder(["deliveryPlace", "deliveryPoint", /ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ/i]);
 
-        setFieldValue(nameInp, custName);
-        setFieldValue(afmInp, afm);
-        setFieldValue(doyInp, doy);
-        setFieldValue(cityInp, city);
-        setFieldValue(zipInp, zip);
-        setFieldValue(addrInp, address);
-        setFieldValue(phoneInp, phone);
-        setFieldValue(emailInp, email);
-        setFieldValue(delInp, deliveryPlace);
+        setFieldQuietly(nameInp, custName);
+        setFieldQuietly(afmInp, afm);
+        setFieldQuietly(doyInp, doy);
+        setFieldQuietly(cityInp, city);
+        setFieldQuietly(zipInp, zip);
+        setFieldQuietly(addrInp, address);
+        setFieldQuietly(phoneInp, phone);
+        setFieldQuietly(emailInp, email);
+        setFieldQuietly(delInp, deliveryPlace);
 
         const notesParts = [
             clean(order.notes || ""),
@@ -9966,7 +10007,7 @@ if (document.readyState === "loading") {
         const notesCombined = notesParts.join(" | ");
         const notesInp = findInputByLabelOrPlaceholder(["docNotes", "notes", /ΠΑΡΑΤΗΡΗΣΕΙΣ|ΣΗΜΕΙΩΣΕΙΣ/i]);
         if (notesInp && notesCombined) {
-            setFieldValue(notesInp, notesCombined);
+            setFieldQuietly(notesInp, notesCombined);
         }
 
         const items = Array.isArray(order.items) ? order.items.filter(it => {
@@ -10016,12 +10057,12 @@ if (document.readyState === "loading") {
                 const discVal = num(it.discount, 0);
                 const vatVal = num(it.vat, 13);
 
-                if (codeInp && codeVal) setFieldValue(codeInp, codeVal);
-                if (descInp && descVal) setFieldValue(descInp, descVal);
-                if (qtyInp) setFieldValue(qtyInp, qtyVal);
-                if (priceInp) setFieldValue(priceInp, priceVal.toFixed(2));
-                if (discInp) setFieldValue(discInp, discVal);
-                if (vatInp && vatInputsExists(vatInp)) setFieldValue(vatInp, vatVal);
+                if (codeInp && codeVal) setFieldQuietly(codeInp, codeVal);
+                if (descInp && descVal) setFieldQuietly(descInp, descVal);
+                if (qtyInp) setFieldQuietly(qtyInp, qtyVal);
+                if (priceInp) setFieldQuietly(priceInp, priceVal.toFixed(2));
+                if (discInp) setFieldQuietly(discInp, discVal);
+                if (vatInp && vatInp.closest("tr")) setFieldQuietly(vatInp, vatVal);
 
                 const lineNet = qtyVal * priceVal * (1 - discVal / 100);
                 const lineGross = lineNet * (1 + vatVal / 100);
@@ -10032,22 +10073,22 @@ if (document.readyState === "loading") {
             });
         }
 
-        try {
-            sessionStorage.removeItem("triton_order_for_invoice");
-        } catch (_) {}
-
+        dismissPopupsAndSelectMatches();
         return true;
-    }
-
-    function vatInputsExists(el) {
-        return Boolean(el && el.closest("tr"));
     }
 
     function runImport() {
         const order = readTransferredOrder();
         if (!order) return;
         fillInvoiceFromPayload(order);
-        setTimeout(() => fillInvoiceFromPayload(order), 250);
+        setTimeout(() => {
+            fillInvoiceFromPayload(order);
+            dismissPopupsAndSelectMatches();
+        }, 200);
+        setTimeout(() => {
+            dismissPopupsAndSelectMatches();
+            try { sessionStorage.removeItem("triton_order_for_invoice"); } catch (_) {}
+        }, 600);
     }
 
     if (document.readyState === "loading") {

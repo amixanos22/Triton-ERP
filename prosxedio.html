@@ -1,4 +1,4 @@
-    <!DOCTYPE html>
+      <!DOCTYPE html>
 <html lang="el">
 <head>
   <meta charset="UTF-8" />
@@ -893,95 +893,127 @@
         if (sumGrandEl) sumGrandEl.textContent = fmtEur(grandSum);
     }
 
- function ensureDispatchUI() {
-        var reasonSelect = Array.from(document.querySelectorAll("select")).find(function (s) {
-            return Array.from(s.options).some(function (o) {
-                return /ΔΙΑΦΟΡΑ ΤΙΜΗΣ|ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ|ΑΙΤΙΟΛΟΓΙΑ/i.test(o.textContent || "");
-            });
+function ensureDispatchUI() {
+    var reasonSelect = Array.from(document.querySelectorAll("select")).find(function (s) {
+        return Array.from(s.options).some(function (o) {
+            return /ΔΙΑΦΟΡΑ ΤΙΜΗΣ|ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ|ΑΙΤΙΟΛΟΓΙΑ/i.test(o.textContent || "");
         });
-        var deliveryBox = reasonSelect
-            ? (reasonSelect.closest(".card, .box, .panel, div[class*='box']") || reasonSelect.parentElement)
-            : null;
+    });
+    var deliveryBox = reasonSelect
+        ? (reasonSelect.closest(".card, .box, .panel, div[class*='box']") || reasonSelect.parentElement)
+        : null;
 
-        var totalsBox = document.querySelector(".totals-box");
-        var finalizeBtn = Array.from(document.querySelectorAll("button")).find(function (b) {
-            return /ΟΡΙΣΤΙΚΟΠΟΙΗΣΗ|ΕΚΤΥΠΩΣΗ|F10/i.test(b.textContent || "");
-        });
+    var totalsBox = document.querySelector(".totals-box");
+    var finalizeBtn = Array.from(document.querySelectorAll("button")).find(function (b) {
+        return /ΟΡΙΣΤΙΚΟΠΟΙΗΣΗ|ΕΚΤΥΠΩΣΗ|F10/i.test(b.textContent || "");
+    });
 
-        var dispatchGroup = document.getElementById("tritonDeliveryDispatchGroup");
-        if (!dispatchGroup) {
-            dispatchGroup = document.createElement("div");
-            dispatchGroup.id = "tritonDeliveryDispatchGroup";
-            dispatchGroup.style.cssText = "margin-top:10px;display:flex;flex-direction:column;gap:8px;";
+    var dispatchGroup = document.getElementById("tritonDeliveryDispatchGroup");
+    if (!dispatchGroup) {
+        dispatchGroup = document.createElement("div");
+        dispatchGroup.id = "tritonDeliveryDispatchGroup";
+        dispatchGroup.style.cssText = "margin-top:10px;display:flex;flex-direction:column;gap:8px;";
 
-            dispatchGroup.innerHTML =
-                "<div>" +
-                    "<div style='font-size:11px;font-weight:800;color:#002d5c;margin-bottom:4px;letter-spacing:0.3px;'>🚚 ΔΙΑΝΟΜΗ</div>" +
-                    "<input id='tritonDistributionField' name='distribution' type='text' placeholder='Διανομή...' autocomplete='off' " +
-                    "style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #00b4d8;border-radius:7px;background:#f0f9ff;font-size:12.5px;font-weight:700;color:#002d5c;outline:none;' />" +
-                "</div>" +
-                "<div>" +
-                    "<div style='font-size:11px;font-weight:800;color:#002d5c;margin-bottom:4px;letter-spacing:0.3px;'>🚛 ΜΕΤΑΦΟΡΙΚΗ</div>" +
-                    "<input id='tritonTransportField' name='transport_company' type='text' placeholder='Μεταφορική...' autocomplete='off' " +
-                    "style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #0077b6;border-radius:7px;background:#f0f9ff;font-size:12.5px;font-weight:700;color:#002d5c;outline:none;' />" +
-                "</div>";
-        }
-
-        if (reasonSelect && reasonSelect.parentElement && !reasonSelect.parentElement.contains(dispatchGroup)) {
-            reasonSelect.insertAdjacentElement("afterend", dispatchGroup);
-        } else if (deliveryBox && !deliveryBox.contains(dispatchGroup)) {
-            deliveryBox.appendChild(dispatchGroup);
-        }
-
-        if (!document.getElementById("tritonSaveOrderBtn")) {
-            var saveBtn = document.createElement("button");
-            saveBtn.id = "tritonSaveOrderBtn";
-            saveBtn.type = "button";
-            saveBtn.textContent = "ΑΠΟΘΗΚΕΥΣΗ ΠΑΡΑΓΓΕΛΙΑΣ";
-            saveBtn.style.cssText = "margin-top:10px;width:100%;height:42px;border:1px solid #00b4d8;border-radius:8px;background:#0077b6;color:#ffffff;font-weight:700;font-size:13px;cursor:pointer;";
-
-            if (finalizeBtn && finalizeBtn.parentElement) {
-                finalizeBtn.insertAdjacentElement("beforebegin", saveBtn);
-            } else if (totalsBox) {
-                totalsBox.appendChild(saveBtn);
-            }
-        }
+        dispatchGroup.innerHTML =
+            "<div>" +
+                "<div style='font-size:11px;font-weight:800;color:#002d5c;margin-bottom:4px;letter-spacing:0.3px;'>🚚 ΔΙΑΝΟΜΗ</div>" +
+                "<input id='tritonDistributionField' name='distribution' type='text' placeholder='Διανομή...' autocomplete='off' " +
+                "style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #00b4d8;border-radius:7px;background:#f0f9ff;font-size:12.5px;font-weight:700;color:#002d5c;outline:none;' />" +
+            "</div>" +
+            "<div>" +
+                "<div style='font-size:11px;font-weight:800;color:#002d5c;margin-bottom:4px;letter-spacing:0.3px;'>🚛 ΜΕΤΑΦΟΡΙΚΗ</div>" +
+                "<input id='tritonTransportField' name='transport_company' type='text' placeholder='Μεταφορική...' autocomplete='off' " +
+                "style='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #0077b6;border-radius:7px;background:#f0f9ff;font-size:12.5px;font-weight:700;color:#002d5c;outline:none;' />" +
+            "</div>";
     }
-    async function autoSuggestTransporterByCity() {
-        var trInp = document.getElementById("tritonTransportField");
-        var delInp = document.getElementById("deliveryPlace");
-        var addrInp = document.getElementById("custAddress");
-        if (!trInp) return;
 
-        var data = await loadTransportersData();
-        if (!data.rules.length || !data.transporters.length) return;
+    if (reasonSelect && reasonSelect.parentElement && !reasonSelect.parentElement.contains(dispatchGroup)) {
+        reasonSelect.insertAdjacentElement("afterend", dispatchGroup);
+    } else if (deliveryBox && !deliveryBox.contains(dispatchGroup)) {
+        deliveryBox.appendChild(dispatchGroup);
+    }
 
-        var contextText = [
-            clean(delInp && delInp.value),
-            clean(addrInp && addrInp.value),
-            clean(window.currentBranch && (window.currentBranch.city || window.currentBranch.area || window.currentBranch.address))
-        ].join(" ").toUpperCase();
+    if (!document.getElementById("tritonSaveOrderBtn")) {
+        var saveBtn = document.createElement("button");
+        saveBtn.id = "tritonSaveOrderBtn";
+        saveBtn.type = "button";
+        saveBtn.textContent = "ΑΠΟΘΗΚΕΥΣΗ ΠΑΡΑΓΓΕΛΙΑΣ";
+        saveBtn.style.cssText = "margin-top:10px;width:100%;height:42px;border:1px solid #00b4d8;border-radius:8px;background:#0077b6;color:#ffffff;font-weight:700;font-size:13px;cursor:pointer;";
 
-        if (!contextText) return;
-
-        var matchedRule = data.rules.find(function (rule) {
-            var city = clean(rule.city_name).toUpperCase();
-            return city && contextText.indexOf(city) !== -1;
-        });
-
-        if (matchedRule) {
-            var tr = data.transporters.find(function (t) {
-                return String(t.id) === String(matchedRule.transporter_id);
-            });
-            if (tr && tr.name) {
-                var fullTxt = formatTransporterFull(tr);
-                trInp.value = fullTxt;
-                trInp.title = fullTxt;
-                window.currentTransportCompany = tr;
-            }
+        if (finalizeBtn && finalizeBtn.parentElement) {
+            finalizeBtn.insertAdjacentElement("beforebegin", saveBtn);
+        } else if (totalsBox) {
+            totalsBox.appendChild(saveBtn);
         }
     }
 
+    var distInp = document.getElementById("tritonDistributionField");
+    var trInp = document.getElementById("tritonTransportField");
+
+    function persistRouteDraft() {
+        try {
+            localStorage.setItem("triton_pending_invoice_route", JSON.stringify({
+                distribution: clean(distInp && distInp.value),
+                transporter: clean(trInp && trInp.value),
+                updatedAt: Date.now()
+            }));
+        } catch (_) {}
+    }
+
+    if (distInp && !distInp.dataset.routePersistBound) {
+        distInp.dataset.routePersistBound = "1";
+        distInp.addEventListener("input", persistRouteDraft);
+        distInp.addEventListener("change", persistRouteDraft);
+    }
+    if (trInp && !trInp.dataset.routePersistBound) {
+        trInp.dataset.routePersistBound = "1";
+        trInp.addEventListener("input", persistRouteDraft);
+        trInp.addEventListener("change", persistRouteDraft);
+    }
+}
+
+async function autoSuggestTransporterByCity() {
+    var trInp = document.getElementById("tritonTransportField");
+    var delInp = document.getElementById("deliveryPlace");
+    var addrInp = document.getElementById("custAddress");
+    if (!trInp) return;
+
+    var data = await loadTransportersData();
+    if (!data.rules.length || !data.transporters.length) return;
+
+    var contextText = [
+        clean(delInp && delInp.value),
+        clean(addrInp && addrInp.value),
+        clean(window.currentBranch && (window.currentBranch.city || window.currentBranch.area || window.currentBranch.address))
+    ].join(" ").toUpperCase();
+
+    if (!contextText) return;
+
+    var matchedRule = data.rules.find(function (rule) {
+        var city = clean(rule.city_name).toUpperCase();
+        return city && contextText.indexOf(city) !== -1;
+    });
+
+    if (matchedRule) {
+        var tr = data.transporters.find(function (t) {
+            return String(t.id) === String(matchedRule.transporter_id);
+        });
+        if (tr && tr.name) {
+            var fullTxt = formatTransporterFull(tr);
+            trInp.value = fullTxt;
+            trInp.title = fullTxt;
+            window.currentTransportCompany = tr;
+            try {
+                var distInp = document.getElementById("tritonDistributionField");
+                localStorage.setItem("triton_pending_invoice_route", JSON.stringify({
+                    distribution: clean(distInp && distInp.value),
+                    transporter: clean(fullTxt),
+                    updatedAt: Date.now()
+                }));
+            } catch (_) {}
+        }
+    }
+}
     function attachSimpleDropdown(inp, getItemsFn, onSelectFn) {
         if (!inp || inp.dataset.tritonBound) return;
         inp.dataset.tritonBound = "1";
@@ -1880,6 +1912,28 @@
         });
     }
 
+  function formatBranchDisplay(order) {
+        const rawBranch = clean(
+            (order && (order.branch_name || order.branch)) ||
+            (typeof extractBranchFromNotes === "function" ? extractBranchFromNotes(order) : "")
+        );
+        const code = clean(order && (order.branch_code || order.code || ""));
+
+        if (!rawBranch && !code) return "-";
+
+        // Αν υπάρχει ήδη κωδικός στην αρχή (π.χ. "008 ΜΕΣΟΛΟΓΓΙΟΥ...")
+        const leadingCodeMatch = rawBranch.match(/^([A-Za-zΑ-Ωα-ω0-9_-]{1,12})\s+(.+)$/);
+        if (leadingCodeMatch) {
+            return `<span style="font-weight:800;color:#0077b6;">${clean(leadingCodeMatch[1])}</span> — ${clean(leadingCodeMatch[2])}`;
+        }
+
+        if (code && rawBranch) {
+            return `<span style="font-weight:800;color:#0077b6;">${code}</span> — ${rawBranch}`;
+        }
+
+        return code ? `<span style="font-weight:800;color:#0077b6;">${code}</span>` : rawBranch;
+    }
+
     function renderOrdersInDistribution(distName) {
         const headingEl = document.getElementById("tritonModalHeading");
         const backBtn = document.getElementById("tritonBackToRoutesBtn");
@@ -1914,15 +1968,16 @@
                     ${filtered.map(o => {
                         const dt = o.created_at ? new Date(o.created_at).toLocaleString("el-GR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "-";
                         const total = num(o.grand_total ?? o.total ?? o.amount).toFixed(2) + " €";
+                        const custDisplay = clean(o.customer_name) || (o.customer_id ? `Πελάτης #${o.customer_id}` : "Χωρίς επωνυμία");
                         return `
                             <tr style="border-bottom:1px solid #e0f2fe;transition:background 0.15s;" onmouseover="this.style.background='#f0f9ff'" onmouseout="this.style.background='#ffffff'">
                                 <td style="padding:10px 12px;color:#475569;white-space:nowrap;">${dt}</td>
                                 <td style="padding:10px 12px;font-weight:700;color:#002d5c;">${clean(o.doc_series) || "-"}</td>
                                 <td style="padding:10px 12px;">
-                                    <div style="font-weight:700;color:#002d5c;">${clean(o.customer_name) || "Χωρίς επωνυμία"}</div>
+                                    <div style="font-weight:700;color:#002d5c;">${custDisplay}</div>
                                     ${o.customer_afm ? `<div style="font-size:11px;color:#0077b6;">ΑΦΜ: ${clean(o.customer_afm)}</div>` : ""}
                                 </td>
-                                <td style="padding:10px 12px;color:#334155;">${clean(o.branch_name) || "-"}</td>
+                                <td style="padding:10px 12px;color:#334155;">${formatBranchDisplay(o)}</td>
                                 <td style="padding:10px 12px;text-align:right;font-weight:800;color:#0077b6;white-space:nowrap;">${total}</td>
                                 <td style="padding:10px 12px;text-align:right;white-space:nowrap;">
                                     <button type="button" data-open-order="${o.id}" style="background:#0077b6;color:#ffffff;border:1px solid #00b4d8;padding:6px 12px;border-radius:6px;font-weight:700;cursor:pointer;margin-right:6px;">✏️ Επεξεργασία</button>

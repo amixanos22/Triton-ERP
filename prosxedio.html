@@ -1,4 +1,4 @@
-    <!DOCTYPE html>
+  <!DOCTYPE html>
 <html lang="el">
 <head>
   <meta charset="UTF-8" />
@@ -79,7 +79,7 @@
     }
     .btn-cyan:hover { background: #c5eff5; }
 
-  .header-grid {
+    .header-grid {
       display: grid;
       grid-template-columns: 200px 1fr 140px;
       gap: 20px;
@@ -422,7 +422,6 @@
       body { background: #ffffff; padding: 0; }
       .sheet { box-shadow: none; border: none; padding: 10px; }
     }
-  
   </style>
 </head>
 <body>
@@ -439,11 +438,11 @@
 
   <div class="header-grid">
     <div class="logo-card">
-     <img
-  id="elatiLogoImg"
-  alt="Elati Logo"
-  src="https://i.postimg.cc/25LpnBZy/1.jpg"
-/>
+      <img
+        id="elatiLogoImg"
+        alt="Elati Logo"
+        src="https://i.postimg.cc/25LpnBZy/1.jpg"
+      />
     </div>
 
     <div class="company-info">
@@ -526,6 +525,7 @@
       </div>
     </div>
   </div>
+
   <div class="items-section">
     <table class="items-table" id="itemsTable">
       <thead>
@@ -601,9 +601,10 @@
           </div>
         </div>
 
-       <div class="draft-grid-2">
+        <div class="draft-grid-2">
           <div class="draft-field" style="position:relative;">
             <label for="draftCustomerInput">ΠΕΛΑΤΗΣ</label>
+            <input type="text" id="draftCustomerInput" placeholder="Αναζήτηση πελάτη..." autocomplete="off" />
             <div id="draftCustomerResults" style="display:none;position:relative;z-index:20;margin-top:4px;border:1px solid #00b4d8;border-radius:7px;background:#ffffff;max-height:180px;overflow:auto;box-shadow:0 8px 20px rgba(0,45,92,0.12);"></div>
           </div>
           <div class="draft-field">
@@ -632,7 +633,8 @@
     </div>
   </div>
 </div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- 1. ΠΡΩΤΟ SCRIPT (tritonMasterOrderModule) -->
 <script>
 //<![CDATA[
 (function () {
@@ -1031,7 +1033,7 @@
         });
     }
 
-   async function saveOrderDraft() {
+    async function saveOrderDraft() {
         var sb = getSb();
         if (!sb) {
             alert("Δεν υπάρχει σύνδεση με τη βάση.");
@@ -1120,6 +1122,7 @@
             if (btn) { btn.disabled = false; btn.textContent = "ΑΠΟΘΗΚΕΥΣΗ ΠΑΡΑΓΓΕΛΙΑΣ"; }
         }
     }
+
     function setupVelvetReadyBridge() {
         if (window.TritonDraftBridge) return;
 
@@ -1488,6 +1491,8 @@
 })();
 //]]>
 </script>
+
+<!-- 2. ΔΕΥΤΕΡΟ SCRIPT -->
 <script>
 //<![CDATA[
 (function () {
@@ -2255,8 +2260,11 @@
         bindFinalizeToInvoiceButton();
         bindSavedOrdersButton();
     };
+})();
 //]]>
 </script>
+
+<!-- 3. ΤΡΙΤΟ SCRIPT -->
 <script>
 (function () {
     const DRAFT_SEQ_KEY = "triton_draft_order_seq_v1";
@@ -2778,5 +2786,6 @@
     watchNotesClean();
 })();
 </script>
+
 </body>
 </html>

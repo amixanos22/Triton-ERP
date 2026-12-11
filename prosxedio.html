@@ -2414,6 +2414,66 @@ function enrichInvoicePayloadWithRoute(payload) {
         bindSavedOrdersButton();
     };
 })();
+  (function ensureTritonFinalizeBridge() {
+    function runBridge() {
+        if (typeof window.attachBridge === "function") {
+            try {
+                window.attachBridge();
+            } catch (err) {
+                console.error("Σφάλμα στην attachBridge:", err);
+            }
+        }
+
+        const btn = document.getElementById("btnFinalizePrint");
+        if (btn && !btn.dataset.tritonDirectBridgeBound) {
+            btn.dataset.tritonDirectBridgeBound = "1";
+            btn.addEventListener("click", function (ev) {
+                ev.preventDefault();
+                ev.stopImmediatePropagation();
+
+                let payload = {};
+                try {
+                    if (typeof collectOrderDataForInvoice === "function") {
+                        payload = collectOrderDataForInvoice() || {};
+                    }
+                } catch (err) {
+                    console.error("Σφάλμα στη collectOrderDataForInvoice:", err);
+                }
+
+                try {
+                    if (typeof enrichInvoicePayloadWithRoute === "function") {
+                        payload = enrichInvoicePayloadWithRoute(payload);
+                    }
+                } catch (err) {
+                    console.error("Σφάλμα στην enrichInvoicePayloadWithRoute:", err);
+                }
+
+                window.__tritonOrderForInvoice = payload;
+                try {
+                    const serialized = JSON.stringify(payload);
+                    sessionStorage.setItem("triton_order_for_invoice", serialized);
+                    localStorage.setItem(
+                        "triton_order_for_invoice_backup",
+                        JSON.stringify({ ts: Date.now(), data: payload })
+                    );
+                } catch (err) {
+                    console.error("Σφάλμα αποθήκευσης στο storage:", err);
+                }
+
+                const targetUrl =
+                    typeof getInvoicePageUrl === "function" ? getInvoicePageUrl() : "invoice.html";
+                window.location.href = targetUrl;
+            }, true);
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => setTimeout(runBridge, 50));
+    } else {
+        setTimeout(runBridge, 50);
+    }
+    window.addEventListener("load", () => setTimeout(runBridge, 150));
+})();
 //]]>
 </script>
 

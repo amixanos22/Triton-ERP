@@ -1031,7 +1031,7 @@
         });
     }
 
-    async function saveOrderDraft() {
+   async function saveOrderDraft() {
         var sb = getSb();
         if (!sb) {
             alert("Δεν υπάρχει σύνδεση με τη βάση.");
@@ -1042,19 +1042,11 @@
 
         try {
             var cust = window.currentCustomer || {};
-            var custName = clean((document.getElementById("custName") || {}).value || cust.name || "");
-            var afmDoy = clean((document.getElementById("custAfmDoy") || {}).value || "");
-            var m = afmDoy.match(/\b(\d{9})\b/);
-            var custAfm = m ? m[1] : clean(cust.afm || "");
             var deliveryPlace = clean((document.getElementById("deliveryPlace") || {}).value || "");
             var distVal = clean((document.getElementById("tritonDistributionField") || {}).value || "");
             var trVal = clean((document.getElementById("tritonTransportField") || {}).value || "");
-            var docSeries = clean((document.getElementById("docSeries") || {}).value || "");
             var reason = clean((document.getElementById("creditReason") || {}).value || "ΠΑΡΑΓΓΕΛΙΑ");
             var notes = clean((document.querySelector("textarea") || {}).value || "");
-
-            var netVal = num((document.getElementById("sumNet") || {}).textContent);
-            var vatVal = num((document.getElementById("sumVat") || {}).textContent);
             var grandVal = num((document.getElementById("sumGrand") || {}).textContent);
 
             var lineRows = Array.from(document.querySelectorAll("tr, .item-row, .draft-row, .row")).filter(function (r) {
@@ -1084,44 +1076,26 @@
 
             var notesCombined = [
                 notes,
+                deliveryPlace ? "Branch: " + deliveryPlace : "",
                 distVal ? "Distribution: " + distVal : "",
                 trVal ? "Transporter: " + trVal : ""
             ].filter(Boolean).join(" | ");
 
-            var fullPayload = {
+            var payload = {
                 customer_id: cust.id || null,
-                customer_name: custName,
-                customer_afm: custAfm,
-                doc_series: docSeries || null,
                 type: "ΠΑΡΑΓΓΕΛΙΑ",
-                doc_type: "ΠΑΡΑΓΓΕΛΙΑ",
-                status: "DRAFT_ORDER",
-                branch_name: deliveryPlace || null,
-                distribution: distVal || null,
-                transport_company: trVal || null,
-                transporter_name: trVal || null,
                 description: reason,
                 notes: notesCombined || null,
-                net_amount: Number(netVal.toFixed(2)),
-                vat_amount: Number(vatVal.toFixed(2)),
-                amount: Number(grandVal.toFixed(2)),
-                total: Number(grandVal.toFixed(2)),
-                grand_total: Number(grandVal.toFixed(2))
+                amount: Number(grandVal.toFixed(2))
             };
 
-            var ins = await sb.from("transactions").insert([fullPayload]).select();
+            var ins = await sb.from("transactions").insert([payload]).select();
             if (ins.error) {
                 ins = await sb.from("transactions").insert([{
                     customer_id: cust.id || null,
-                    customer_name: custName,
-                    customer_afm: custAfm,
-                    doc_series: docSeries || null,
                     type: "ΠΑΡΑΓΓΕΛΙΑ",
-                    branch_name: deliveryPlace || null,
-                    description: reason,
                     notes: notesCombined || null,
-                    amount: Number(grandVal.toFixed(2)),
-                    total: Number(grandVal.toFixed(2))
+                    amount: Number(grandVal.toFixed(2))
                 }]).select();
             }
             if (ins.error) throw ins.error;
@@ -1146,137 +1120,137 @@
             if (btn) { btn.disabled = false; btn.textContent = "ΑΠΟΘΗΚΕΥΣΗ ΠΑΡΑΓΓΕΛΙΑΣ"; }
         }
     }
-
     function setupVelvetReadyBridge() {
-    if (window.TritonDraftBridge) return;
+        if (window.TritonDraftBridge) return;
 
-    window.TritonDraftBridge = {
-        open: async function (payload) {
-            payload = payload || {};
-            ensureDispatchUI();
-            await loadProducts();
-            await loadTransportersData();
+        window.TritonDraftBridge = {
+            open: async function (payload) {
+                payload = payload || {};
+                ensureDispatchUI();
+                await loadProducts();
+                await loadTransportersData();
 
-            var autoBranchObj = null;
-            var autoBranchText = "";
+                var autoBranchObj = null;
+                var autoBranchText = "";
 
-            if (payload.customer) {
-                var c = payload.customer;
-                window.currentCustomer = c;
-                window.currentCustomerId = c.id || null;
-                window.currentCustomerBranches = parseBranches(c.branches);
+                if (payload.customer) {
+                    var c = payload.customer;
+                    window.currentCustomer = c;
+                    window.currentCustomerId = c.id || null;
+                    window.currentCustomerBranches = parseBranches(c.branches);
 
-                var cInp = document.getElementById("custName");
-                var afmInp = document.getElementById("custAfmDoy");
-                var addrInp = document.getElementById("custAddress");
-                if (cInp && c.name) cInp.value = clean(c.name);
-                if (afmInp) afmInp.value = [clean(c.afm), clean(c.doy)].filter(Boolean).join(" - ");
-                if (addrInp && c.address) addrInp.value = clean(c.address);
+                    var cInp = document.getElementById("custName");
+                    var afmInp = document.getElementById("custAfmDoy");
+                    var addrInp = document.getElementById("custAddress");
+                    if (cInp && c.name) cInp.value = clean(c.name);
+                    if (afmInp) afmInp.value = [clean(c.afm), clean(c.doy)].filter(Boolean).join(" - ");
+                    if (addrInp && c.address) addrInp.value = clean(c.address);
 
-                if (Array.isArray(window.currentCustomerBranches) && window.currentCustomerBranches.length > 0) {
-                    var custAddrUpper = clean((addrInp && addrInp.value) || c.address || "").toUpperCase();
-                    autoBranchObj = window.currentCustomerBranches.find(function (b) {
-                        var bt = branchText(b).toUpperCase();
-                        return custAddrUpper && bt && (bt.indexOf(custAddrUpper) !== -1 || custAddrUpper.indexOf(bt) !== -1);
-                    }) || window.currentCustomerBranches[0];
-                    autoBranchText = branchText(autoBranchObj);
+                    if (Array.isArray(window.currentCustomerBranches) && window.currentCustomerBranches.length > 0) {
+                        var custAddrUpper = clean((addrInp && addrInp.value) || c.address || "").toUpperCase();
+                        autoBranchObj = window.currentCustomerBranches.find(function (b) {
+                            var bt = branchText(b).toUpperCase();
+                            return custAddrUpper && bt && (bt.indexOf(custAddrUpper) !== -1 || custAddrUpper.indexOf(bt) !== -1);
+                        }) || window.currentCustomerBranches[0];
+                        autoBranchText = branchText(autoBranchObj);
+                    }
                 }
-            }
 
-            if (payload.deliveryPlace || payload.branch || autoBranchText) {
-                var delInp = (typeof getDeliveryInput === "function")
+                if (payload.deliveryPlace || payload.branch || autoBranchText) {
+                    var delInp = (typeof getDeliveryInput === "function")
+                        ? getDeliveryInput()
+                        : (document.getElementById("deliveryPlace") || document.getElementById("deliveryPoint"));
+
+                    var chosenBranch = payload.branch || autoBranchObj || null;
+                    var txt = typeof chosenBranch === "object" && chosenBranch !== null
+                        ? branchText(chosenBranch)
+                        : clean(payload.deliveryPlace || payload.branch || autoBranchText);
+
+                    if (txt) {
+                        window.__tritonSelectedBranch = txt;
+                        if (typeof setDeliveryBranchValue === "function") {
+                            setDeliveryBranchValue(txt, false);
+                        } else if (delInp) {
+                            delInp.value = txt;
+                            delInp.dataset.selectedBranch = txt;
+                        }
+                    }
+                    if (chosenBranch && typeof chosenBranch === "object") {
+                        window.currentBranch = chosenBranch;
+                    }
+                }
+
+                if (payload.distribution) {
+                    var distInp = document.getElementById("tritonDistributionField");
+                    if (distInp) distInp.value = clean(payload.distribution);
+                }
+
+                if (payload.transporter) {
+                    var trInp = document.getElementById("tritonTransportField");
+                    var fullT = typeof payload.transporter === "object"
+                        ? formatTransporterFull(payload.transporter)
+                        : clean(payload.transporter);
+                    if (trInp && fullT) {
+                        trInp.value = fullT;
+                        trInp.title = fullT;
+                    }
+                    if (typeof payload.transporter === "object") {
+                        window.currentTransportCompany = payload.transporter;
+                    }
+                } else {
+                    await autoSuggestTransporterByCity();
+                }
+
+                if (Array.isArray(payload.items) && payload.items.length) {
+                    var rows = Array.from(document.querySelectorAll("tr, .item-row, .draft-row, .row")).filter(function (r) {
+                        return Boolean(r.querySelector(".item-desc"));
+                    });
+                    payload.items.forEach(function (it, idx) {
+                        var r = rows[idx];
+                        if (!r) return;
+                        var descEl = r.querySelector(".item-desc");
+                        var qtyEl = r.querySelector(".item-qty");
+                        var priceEl = r.querySelector(".item-price");
+                        var discEl = r.querySelector(".item-disc");
+                        var vatEl = r.querySelector(".item-vat");
+
+                        if (descEl && (it.product_name || it.name || it.description)) {
+                            descEl.value = clean(it.product_name || it.name || it.description);
+                        }
+                        if (qtyEl && it.quantity != null) qtyEl.value = num(it.quantity);
+                        if (priceEl && it.price != null) priceEl.value = num(it.price).toFixed(2);
+                        if (discEl && it.discount != null) discEl.value = num(it.discount);
+                        if (vatEl && it.vat != null) vatEl.value = num(it.vat);
+                        updateLineAndTotals(r);
+                    });
+                }
+
+                updateLineAndTotals(null);
+                return true;
+            },
+            save: saveOrderDraft,
+            getState: function () {
+                var delEl = (typeof getDeliveryInput === "function")
                     ? getDeliveryInput()
                     : (document.getElementById("deliveryPlace") || document.getElementById("deliveryPoint"));
-
-                var chosenBranch = payload.branch || autoBranchObj || null;
-                var txt = typeof chosenBranch === "object" && chosenBranch !== null
-                    ? branchText(chosenBranch)
-                    : clean(payload.deliveryPlace || payload.branch || autoBranchText);
-
-                if (txt) {
-                    window.__tritonSelectedBranch = txt;
-                    if (typeof setDeliveryBranchValue === "function") {
-                        setDeliveryBranchValue(txt, false);
-                    } else if (delInp) {
-                        delInp.value = txt;
-                        delInp.dataset.selectedBranch = txt;
-                    }
-                }
-                if (chosenBranch && typeof chosenBranch === "object") {
-                    window.currentBranch = chosenBranch;
-                }
+                return {
+                    customer: window.currentCustomer || null,
+                    branch: window.currentBranch || null,
+                    deliveryPlace: clean((delEl || {}).value || window.__tritonSelectedBranch || ""),
+                    distribution: clean((document.getElementById("tritonDistributionField") || {}).value),
+                    transport: clean((document.getElementById("tritonTransportField") || {}).value),
+                    transportRecord: window.currentTransportCompany || null
+                };
             }
+        };
 
-            if (payload.distribution) {
-                var distInp = document.getElementById("tritonDistributionField");
-                if (distInp) distInp.value = clean(payload.distribution);
+        window.addEventListener("triton:open-draft-order", function (ev) {
+            if (ev && ev.detail && window.TritonDraftBridge && typeof window.TritonDraftBridge.open === "function") {
+                window.TritonDraftBridge.open(ev.detail);
             }
+        });
+    }
 
-            if (payload.transporter) {
-                var trInp = document.getElementById("tritonTransportField");
-                var fullT = typeof payload.transporter === "object"
-                    ? formatTransporterFull(payload.transporter)
-                    : clean(payload.transporter);
-                if (trInp && fullT) {
-                    trInp.value = fullT;
-                    trInp.title = fullT;
-                }
-                if (typeof payload.transporter === "object") {
-                    window.currentTransportCompany = payload.transporter;
-                }
-            } else {
-                await autoSuggestTransporterByCity();
-            }
-
-            if (Array.isArray(payload.items) && payload.items.length) {
-                var rows = Array.from(document.querySelectorAll("tr, .item-row, .draft-row, .row")).filter(function (r) {
-                    return Boolean(r.querySelector(".item-desc"));
-                });
-                payload.items.forEach(function (it, idx) {
-                    var r = rows[idx];
-                    if (!r) return;
-                    var descEl = r.querySelector(".item-desc");
-                    var qtyEl = r.querySelector(".item-qty");
-                    var priceEl = r.querySelector(".item-price");
-                    var discEl = r.querySelector(".item-disc");
-                    var vatEl = r.querySelector(".item-vat");
-
-                    if (descEl && (it.product_name || it.name || it.description)) {
-                        descEl.value = clean(it.product_name || it.name || it.description);
-                    }
-                    if (qtyEl && it.quantity != null) qtyEl.value = num(it.quantity);
-                    if (priceEl && it.price != null) priceEl.value = num(it.price).toFixed(2);
-                    if (discEl && it.discount != null) discEl.value = num(it.discount);
-                    if (vatEl && it.vat != null) vatEl.value = num(it.vat);
-                    updateLineAndTotals(r);
-                });
-            }
-
-            updateLineAndTotals(null);
-            return true;
-        },
-        save: saveOrderDraft,
-        getState: function () {
-            var delEl = (typeof getDeliveryInput === "function")
-                ? getDeliveryInput()
-                : (document.getElementById("deliveryPlace") || document.getElementById("deliveryPoint"));
-            return {
-                customer: window.currentCustomer || null,
-                branch: window.currentBranch || null,
-                deliveryPlace: clean((delEl || {}).value || window.__tritonSelectedBranch || ""),
-                distribution: clean((document.getElementById("tritonDistributionField") || {}).value),
-                transport: clean((document.getElementById("tritonTransportField") || {}).value),
-                transportRecord: window.currentTransportCompany || null
-            };
-        }
-    };
-
-    window.addEventListener("triton:open-draft-order", function (ev) {
-        if (ev && ev.detail && window.TritonDraftBridge && typeof window.TritonDraftBridge.open === "function") {
-            window.TritonDraftBridge.open(ev.detail);
-        }
-    });
-}
     async function consumeSessionDraftPayloadIfAny() {
         try {
             var raw = sessionStorage.getItem("triton_velvet_draft_payload");
@@ -1534,16 +1508,13 @@
         return String(v || "").replace(/\s+/g, " ").trim();
     }
 
-    function num(v) {
-        if (typeof v === "number") return isFinite(v) ? v : 0;
-        const s = String(v || "").replace(/[€\s]/g, "").replace(",", ".");
+    function num(v, fallback) {
+        if (v === undefined || v === null || v === "") return fallback ?? 0;
+        const s = String(v).replace(/[€\s]/g, "").replace(",", ".").trim();
         const n = parseFloat(s);
-        return isNaN(n) ? 0 : n;
+        return Number.isFinite(n) ? n : (fallback ?? 0);
     }
 
-    // =========================================================
-    // 1. ΑΥΤΟΜΑΤΟΣ ΚΑΘΑΡΙΣΜΟΣ ΑΓΝΩΣΤΩΝ ΣΤΗΛΩΝ ΣΤΟ TRANSACTIONS
-    // =========================================================
     const BAD_TX_COLS = new Set([
         "customer_afm",
         "customer_name",
@@ -1604,9 +1575,6 @@
         };
     }
 
-    // =========================================================
-    // 2. ENTER & ΓΡΑΜΜΕΣ ΕΙΔΩΝ (#itemsBody)
-    // =========================================================
     let lastSelectedRow = null;
 
     function createNewItemRow() {
@@ -1713,9 +1681,6 @@
         }
     }, true);
 
-    // =========================================================
-    // 3. ΔΙΑΝΟΜΕΣ & ΑΠΟΘΗΚΕΥΜΕΝΕΣ ΠΑΡΑΓΓΕΛΙΕΣ
-    // =========================================================
     let cachedOrders = [];
     let knownRouteNames = [];
     let selectedDistributionName = null;
@@ -2114,17 +2079,13 @@
         }
     }
 
-   // =========================================================
-    // 4. ΑΜΕΣΟ ΑΝΟΙΓΜΑ invoice.html ΜΕ ΤΑ ΣΤΟΙΧΕΙΑ ΠΑΡΑΓΓΕΛΙΑΣ
-    // =========================================================
-   function dedupePipeText(text) {
+    function dedupePipeText(text) {
         const raw = String(text || "").trim();
         if (!raw) return "";
         const parts = raw.split("|").map(p => clean(p)).filter(Boolean);
         const seen = new Set();
         const unique = [];
 
-        // Πιάνουμε ζεύγη "Τηλ: ..." + "ΑΓ. ΑΝΝΗΣ..." αν επαναλαμβάνονται
         for (let i = 0; i < parts.length; i++) {
             const cur = parts[i];
             const next = parts[i + 1];
@@ -2155,36 +2116,35 @@
     }
 
     function collectOrderDataForInvoice() {
+        const safeLookup = typeof window.findValueNearLabel === "function" ? window.findValueNearLabel : () => "";
         const cust = window.currentCustomer || {};
         const custName = clean((document.getElementById("custName") || {}).value || cust.name || "");
         const deliveryPlace = clean(
             (document.getElementById("deliveryPlace") || {}).value ||
-            findValueNearLabel(/ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ ΠΑΡΑΔΟΣΗΣ/i) ||
+            safeLookup(/ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ ΠΑΡΑΔΟΣΗΣ/i) ||
             ""
         );
         const distVal = clean(
             (document.getElementById("tritonDistributionField") || {}).value ||
-            findValueNearLabel(/ΔΙΑΝΟΜΗ/i) ||
+            safeLookup(/ΔΙΑΝΟΜΗ/i) ||
             ""
         );
         const rawTrVal = clean(
             (document.getElementById("tritonTransportField") || {}).value ||
-            findValueNearLabel(/ΜΕΤΑΦΟΡΙΚΗ|ΠΡΑΚΤΟΡΕΙΟ/i) ||
+            safeLookup(/ΜΕΤΑΦΟΡΙΚΗ|ΠΡΑΚΤΟΡΕΙΟ/i) ||
             ""
         );
         const reason = clean(
             (document.getElementById("creditReason") || {}).value ||
-            findValueNearLabel(/ΑΙΤΙΟΛΟΓΙΑ ΠΡΟΣΧΕΔΙΟΥ/i) ||
+            safeLookup(/ΑΙΤΙΟΛΟΓΙΑ ΠΡΟΣΧΕΔΙΟΥ/i) ||
             "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ"
         );
         const notes = normalizeNotesTextarea();
 
-        // Αν η μεταφορική είναι σκέτο όνομα (π.χ. ΟΜΟΝΟΙΑ) και στις παρατηρήσεις υπάρχουν τηλέφωνο/διεύθυνση, τα ενώνουμε για τον οδηγό
         let fullTransporter = rawTrVal;
         if (rawTrVal && notes && !notes.toLowerCase().includes(rawTrVal.toLowerCase())) {
             fullTransporter = rawTrVal + " — " + notes;
         } else if (rawTrVal && notes && notes.length > rawTrVal.length) {
-            // Κρατάμε το όνομα μεταφορικής μπροστά αν δεν ξεκινάει ήδη με αυτό
             if (!notes.toLowerCase().startsWith(rawTrVal.toLowerCase())) {
                 fullTransporter = rawTrVal + " — " + notes;
             }
@@ -2223,6 +2183,7 @@
             items
         };
     }
+
     function getInvoicePageUrl() {
         const loc = window.location;
         const path = loc.pathname || "/";
@@ -2234,7 +2195,12 @@
         if (!orderData) return false;
         window.__tritonOrderForInvoice = orderData;
         try {
-            sessionStorage.setItem("triton_order_for_invoice", JSON.stringify(orderData));
+            const payloadStr = JSON.stringify(orderData);
+            sessionStorage.setItem("triton_order_for_invoice", payloadStr);
+            localStorage.setItem(
+                "triton_order_for_invoice_backup",
+                JSON.stringify({ ts: Date.now(), data: orderData })
+            );
         } catch (_) {}
 
         window.location.href = getInvoicePageUrl();
@@ -2256,33 +2222,41 @@
             btn.dataset.tritonInvoiceBridgeBound = "1";
 
             btn.addEventListener("click", function (ev) {
-                const payload = collectOrderDataForInvoice();
-                const hasOrderContext = Boolean(window.__editingOrderId || payload.customerName || (payload.items && payload.items.length));
-                if (!hasOrderContext) return;
-
                 ev.preventDefault();
                 ev.stopImmediatePropagation();
 
-                goToInvoiceWithOrder(payload);
+                let payload = {};
+                try {
+                    if (typeof collectOrderDataForInvoice === "function") {
+                        payload = collectOrderDataForInvoice() || {};
+                    }
+                } catch (err) {
+                    console.error("Σφάλμα στη collectOrderDataForInvoice:", err);
+                }
+
+                window.__tritonOrderForInvoice = payload;
+                try {
+                    const payloadStr = JSON.stringify(payload);
+                    sessionStorage.setItem("triton_order_for_invoice", payloadStr);
+                    localStorage.setItem(
+                        "triton_order_for_invoice_backup",
+                        JSON.stringify({ ts: Date.now(), data: payload })
+                    );
+                } catch (_) {}
+
+                const targetUrl =
+                    typeof getInvoicePageUrl === "function" ? getInvoicePageUrl() : "invoice.html";
+                window.location.href = targetUrl;
             }, true);
         });
     }
-    function initAll() {
-        patchSupabaseTransactions();
-        bindSavedOrdersButton();
-        bindFinalizeToInvoiceButton();
-    }
 
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initAll);
-    } else {
-        initAll();
-    }
-    setTimeout(initAll, 500);
-    setTimeout(initAll, 1500);
-})();
+    window.attachBridge = function attachBridge() {
+        bindFinalizeToInvoiceButton();
+        bindSavedOrdersButton();
+    };
 //]]>
-  </script>
+</script>
 <script>
 (function () {
     const DRAFT_SEQ_KEY = "triton_draft_order_seq_v1";
@@ -2485,82 +2459,97 @@
         }
         return "";
     }
+    window.findValueNearLabel = findValueNearLabel;
+
+    function tritonBranchLabel(b) {
+        if (!b) return "";
+        if (typeof b === "string") return b.replace(/📍/g, " ").replace(/\s+/g, " ").trim();
+        return [
+            b.code || b.branch_code || "",
+            b.name || b.title || b.branch_name || b.label || "",
+            b.address || b.addr || b.street || "",
+            b.city || b.area || "",
+            b.zip || ""
+        ]
+            .map(v => String(v || "").replace(/📍/g, " ").replace(/\s+/g, " ").trim())
+            .filter(Boolean)
+            .join(" ");
+    }
 
     function collectOrderDataForInvoice() {
-    const cust = window.currentCustomer || {};
-    const custName = clean((document.getElementById("custName") || {}).value || cust.name || "");
+        const cust = window.currentCustomer || {};
+        const custName = clean((document.getElementById("custName") || {}).value || cust.name || "");
 
-    let storedBranchPayload = null;
-    try {
-        const rawPending = localStorage.getItem("triton_pending_invoice_branch");
-        if (rawPending) storedBranchPayload = JSON.parse(rawPending);
-    } catch (_) {}
+        let storedBranchPayload = null;
+        try {
+            const rawPending = localStorage.getItem("triton_pending_invoice_branch");
+            if (rawPending) storedBranchPayload = JSON.parse(rawPending);
+        } catch (_) {}
 
-    const activeBranchObj = window.currentBranch || (storedBranchPayload && storedBranchPayload.branch) || null;
-    const activeBranchText = activeBranchObj && typeof branchText === "function"
-        ? clean(branchText(activeBranchObj))
-        : "";
+        const activeBranchObj = window.currentBranch || (storedBranchPayload && storedBranchPayload.branch) || null;
+        const activeBranchText = activeBranchObj ? clean(tritonBranchLabel(activeBranchObj)) : "";
 
-    const deliveryPlace = clean(
-        (document.getElementById("deliveryPlace") || {}).value ||
-        findValueNearLabel(/ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ/i) ||
-        window.__tritonSelectedBranch ||
-        activeBranchText ||
-        (storedBranchPayload && storedBranchPayload.deliveryPlace) ||
-        ""
-    );
+        const deliveryPlace = clean(
+            (document.getElementById("deliveryPlace") || {}).value ||
+            findValueNearLabel(/ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ/i) ||
+            window.__tritonSelectedBranch ||
+            activeBranchText ||
+            (storedBranchPayload && storedBranchPayload.deliveryPlace) ||
+            ""
+        );
 
-    const distVal = clean(
-        (document.getElementById("tritonDistributionField") || {}).value ||
-        findValueNearLabel(/ΔΙΑΝΟΜΗ/i) ||
-        ""
-    );
-    const trVal = clean(
-        (document.getElementById("tritonTransportField") || {}).value ||
-        findValueNearLabel(/ΜΕΤΑΦΟΡΙΚΗ|ΠΡΑΚΤΟΡΕΙΟ/i) ||
-        ""
-    );
-    const reason = clean(
-        (document.getElementById("creditReason") || {}).value ||
-        findValueNearLabel(/ΑΙΤΙΟΛΟΓΙΑ ΠΡΟΣΧΕΔΙΟΥ/i) ||
-        "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ"
-    );
-    const notes = clean((document.querySelector("textarea") || {}).value || "");
+        const distVal = clean(
+            (document.getElementById("tritonDistributionField") || {}).value ||
+            findValueNearLabel(/ΔΙΑΝΟΜΗ/i) ||
+            ""
+        );
+        const trVal = clean(
+            (document.getElementById("tritonTransportField") || {}).value ||
+            findValueNearLabel(/ΜΕΤΑΦΟΡΙΚΗ|ΠΡΑΚΤΟΡΕΙΟ/i) ||
+            ""
+        );
+        const reason = clean(
+            (document.getElementById("creditReason") || {}).value ||
+            findValueNearLabel(/ΑΙΤΙΟΛΟΓΙΑ ΠΡΟΣΧΕΔΙΟΥ/i) ||
+            "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ"
+        );
+        const notes = clean((document.querySelector("textarea") || {}).value || "");
 
-    const items = [];
-    document.querySelectorAll("#itemsBody tr").forEach(r => {
-        const desc = clean((r.querySelector(".item-desc") || {}).value);
-        const qty = num((r.querySelector(".item-qty") || {}).value);
-        const price = num((r.querySelector(".item-price") || {}).value);
-        const disc = num((r.querySelector(".item-disc") || {}).value);
-        const vat = num((r.querySelector(".item-vat") || {}).value, 13);
-        if (desc || qty > 0 || price > 0) {
-            items.push({
-                description: desc,
-                product_name: desc,
-                quantity: qty || 1,
-                price: price,
-                discount: disc,
-                vat: vat
-            });
-        }
-    });
+        const items = [];
+        document.querySelectorAll("#itemsBody tr").forEach(r => {
+            const desc = clean((r.querySelector(".item-desc") || {}).value);
+            const qty = num((r.querySelector(".item-qty") || {}).value);
+            const price = num((r.querySelector(".item-price") || {}).value);
+            const disc = num((r.querySelector(".item-disc") || {}).value);
+            const vat = num((r.querySelector(".item-vat") || {}).value, 13);
+            if (desc || qty > 0 || price > 0) {
+                items.push({
+                    description: desc,
+                    product_name: desc,
+                    quantity: qty || 1,
+                    price: price,
+                    discount: disc,
+                    vat: vat
+                });
+            }
+        });
 
-    return {
-        sourceOrderId: window.__editingOrderId || null,
-        customer: Object.assign({}, cust, { name: custName }),
-        customerName: custName,
-        branch: activeBranchObj,
-        deliveryPlace,
-        branchName: deliveryPlace,
-        distribution: distVal,
-        transporter: trVal,
-        purpose: "Πώληση",
-        reason,
-        notes,
-        items
-    };
-}
+        return {
+            sourceOrderId: window.__editingOrderId || null,
+            customer: Object.assign({}, cust, { name: custName }),
+            customerName: custName,
+            branch: activeBranchObj,
+            deliveryPlace,
+            branchName: deliveryPlace,
+            distribution: distVal,
+            transporter: trVal,
+            purpose: "Πώληση",
+            reason,
+            notes,
+            items
+        };
+    }
+
     function getInvoicePageUrl() {
         const loc = window.location;
         const path = loc.pathname || "/";
@@ -2568,33 +2557,40 @@
         return loc.origin + baseDir + "invoice.html";
     }
 
-   function goToInvoiceWithOrder(orderData) {
-    if (!orderData) return false;
+    function goToInvoiceWithOrder(orderData) {
+        if (!orderData) return false;
 
-    const branchTextVal = clean(
-        orderData.deliveryPlace ||
-        orderData.branchName ||
-        (orderData.branch && typeof branchText === "function" ? branchText(orderData.branch) : "") ||
-        window.__tritonSelectedBranch ||
-        ""
-    );
+        const branchTextVal = clean(
+            orderData.deliveryPlace ||
+            orderData.branchName ||
+            (orderData.branch ? tritonBranchLabel(orderData.branch) : "") ||
+            window.__tritonSelectedBranch ||
+            ""
+        );
 
-    const normalizedOrder = Object.assign({}, orderData, {
-        deliveryPlace: branchTextVal,
-        branchName: branchTextVal
-    });
+        const normalizedOrder = Object.assign({}, orderData, {
+            deliveryPlace: branchTextVal,
+            branchName: branchTextVal
+        });
 
-    window.__tritonOrderForInvoice = normalizedOrder;
-    try {
-        sessionStorage.setItem("triton_order_for_invoice", JSON.stringify(normalizedOrder));
-    } catch (_) {}
+        window.__tritonOrderForInvoice = normalizedOrder;
+        try {
+            const payloadStr = JSON.stringify(normalizedOrder);
+            sessionStorage.setItem("triton_order_for_invoice", payloadStr);
+            localStorage.setItem(
+                "triton_order_for_invoice_backup",
+                JSON.stringify({ ts: Date.now(), data: normalizedOrder })
+            );
+        } catch (_) {}
 
-    window.location.href = getInvoicePageUrl();
-    return true;
-}
+        window.location.href = getInvoicePageUrl();
+        return true;
+    }
 
     function runSync() {
-        attachBridge();
+        if (typeof window.attachBridge === "function") {
+            window.attachBridge();
+        }
         applyDraftDefaults(peekDraftNumber(), false);
     }
 
@@ -2614,14 +2610,13 @@
         runSync();
         observer.disconnect();
     }, 3000);
-})();
-  function cleanNotesField() {
+
+    function cleanNotesField() {
         const ta = document.querySelector("textarea");
         if (!ta) return "";
         const raw = String(ta.value || "").trim();
         if (!raw) return "";
 
-        // Αν επαναλαμβάνεται το ίδιο μοτίβο/τμήμα ξανά και ξανά, κρατάμε μόνο τις μοναδικές επαναλήψεις
         const parts = raw.split("|").map(p => clean(p)).filter(Boolean);
         const result = [];
         const seen = new Set();
@@ -2664,137 +2659,124 @@
             if (ticks >= 15) clearInterval(iv);
         }, 250);
     }
-function widenTritonSavedOrdersModal() {
-  const modal = document.getElementById("tritonSavedOrdersModal");
-  if (!modal) return;
 
-  const card = modal.firstElementChild;
-  if (!card) return;
+    function widenTritonSavedOrdersModal() {
+        const modal = document.getElementById("tritonSavedOrdersModal");
+        if (!modal) return;
 
-  card.style.setProperty("width", "96vw", "important");
-  card.style.setProperty("max-width", "1280px", "important");
-  card.style.setProperty("min-width", "900px", "important");
-  card.style.setProperty("overflow-x", "auto", "important");
+        const card = modal.firstElementChild;
+        if (!card) return;
 
-  card.querySelectorAll("div, section, article").forEach(el => {
-    const cs = getComputedStyle(el);
-    if (cs.maxWidth && cs.maxWidth !== "none") {
-      el.style.setProperty("max-width", "100%", "important");
-    }
-    if (cs.overflowX === "hidden") {
-      el.style.setProperty("overflow-x", "auto", "important");
-    }
-  });
+        card.style.setProperty("width", "96vw", "important");
+        card.style.setProperty("max-width", "1280px", "important");
+        card.style.setProperty("min-width", "900px", "important");
+        card.style.setProperty("overflow-x", "auto", "important");
 
-  card.querySelectorAll("table").forEach(tbl => {
-    tbl.style.setProperty("width", "100%", "important");
-    tbl.style.setProperty("min-width", "900px", "important");
-  });
-}
-
-(function watchSavedOrdersModal() {
-  const modal = document.getElementById("tritonSavedOrdersModal");
-  if (!modal) {
-    setTimeout(watchSavedOrdersModal, 300);
-    return;
-  }
-
-  widenTritonSavedOrdersModal();
-
-  const obs = new MutationObserver(() => {
-    widenTritonSavedOrdersModal();
-  });
-  obs.observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
-})();
-  function clearTritonDraftForm() {
-  const sheet = document.querySelector(".sheet");
-  if (!sheet) return;
-
-  // Καθαρίζει όλα τα απλά πεδία κειμένου, αριθμών και ημερομηνιών μέσα στη φόρμα
-  sheet.querySelectorAll("input, textarea").forEach(el => {
-    if (el.type === "checkbox" || el.type === "radio") {
-      el.checked = false;
-    } else if (el.type === "number") {
-      // Αν πρόκειται για ποσότητα, τιμή, έκπτωση ή ΦΠΑ, μηδενίζουμε ή βάζουμε τις βασικές τιμές
-      const nameOrPh = ((el.name || "") + " " + (el.placeholder || "")).toLowerCase();
-      if (nameOrPh.includes("φπα") || nameOrPh.includes("vat")) {
-        el.value = "13";
-      } else {
-        el.value = "";
-      }
-    } else {
-      el.value = "";
-    }
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-
-  // Επαναφέρει τα select στην πρώτη επιλογή ή κενό
-  sheet.querySelectorAll("select").forEach(sel => {
-    if (sel.options.length > 0) {
-      sel.selectedIndex = 0;
-      sel.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-  });
-
-  // Κρατάει μόνο μία κενή γραμμή είδους αν υπάρχει πίνακας ειδών και σβήνει τις υπόλοιπες
-  sheet.querySelectorAll("table tbody").forEach(tbody => {
-    const rows = Array.from(tbody.querySelectorAll("tr"));
-    rows.forEach((tr, idx) => {
-      if (idx === 0) {
-        tr.querySelectorAll("input").forEach(inp => {
-          inp.value = "";
-          inp.dispatchEvent(new Event("input", { bubbles: true }));
+        card.querySelectorAll("div, section, article").forEach(el => {
+            const cs = getComputedStyle(el);
+            if (cs.maxWidth && cs.maxWidth !== "none") {
+                el.style.setProperty("max-width", "100%", "important");
+            }
+            if (cs.overflowX === "hidden") {
+                el.style.setProperty("overflow-x", "auto", "important");
+            }
         });
-      } else {
-        tr.remove();
-      }
-    });
-  });
-}
-  function tritonBranchLabel(b) {
-  if (!b) return "";
-  if (typeof b === "string") return b.replace(/📍/g, " ").replace(/\s+/g, " ").trim();
-  return [
-    b.code || b.branch_code || "",
-    b.name || b.title || b.branch_name || b.label || "",
-    b.address || b.addr || b.street || "",
-    b.city || b.area || "",
-    b.zip || ""
-  ]
-    .map(v => String(v || "").replace(/📍/g, " ").replace(/\s+/g, " ").trim())
-    .filter(Boolean)
-    .join(" ");
-}
 
-function tritonAutoFillBranch(force = false) {
-  const inp = document.getElementById("deliveryPlace") || document.getElementById("deliveryPoint");
-  if (!inp) return "";
-  if (!force && String(inp.value || "").trim()) return inp.value;
+        card.querySelectorAll("table").forEach(tbl => {
+            tbl.style.setProperty("width", "100%", "important");
+            tbl.style.setProperty("min-width", "900px", "important");
+        });
+    }
 
-  const list = Array.isArray(window.currentCustomerBranches) ? window.currentCustomerBranches : [];
-  if (!list.length) return "";
+    (function watchSavedOrdersModal() {
+        const modal = document.getElementById("tritonSavedOrdersModal");
+        if (!modal) {
+            setTimeout(watchSavedOrdersModal, 300);
+            return;
+        }
 
-  const addrEl = document.getElementById("custAddress");
-  const addrUpper = String((addrEl && addrEl.value) || "").toUpperCase().trim();
+        widenTritonSavedOrdersModal();
 
-  const matched =
-    list.find(b => {
-      const txt = tritonBranchLabel(b).toUpperCase();
-      return addrUpper && txt && (txt.includes(addrUpper) || addrUpper.includes(txt));
-    }) || list[0];
+        const obs = new MutationObserver(() => {
+            widenTritonSavedOrdersModal();
+        });
+        obs.observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+    })();
 
-  const chosen = tritonBranchLabel(matched);
-  if (!chosen) return "";
+    function clearTritonDraftForm() {
+        const sheet = document.querySelector(".sheet");
+        if (!sheet) return;
 
-  window.currentBranch = matched;
-  window.__tritonSelectedBranch = chosen;
-  inp.value = chosen;
-  inp.dataset.selectedBranch = chosen;
-  inp.dispatchEvent(new Event("input", { bubbles: true }));
-  inp.dispatchEvent(new Event("change", { bubbles: true }));
-  return chosen;
-}
+        sheet.querySelectorAll("input, textarea").forEach(el => {
+            if (el.type === "checkbox" || el.type === "radio") {
+                el.checked = false;
+            } else if (el.type === "number") {
+                const nameOrPh = ((el.name || "") + " " + (el.placeholder || "")).toLowerCase();
+                if (nameOrPh.includes("φπα") || nameOrPh.includes("vat")) {
+                    el.value = "13";
+                } else {
+                    el.value = "";
+                }
+            } else {
+                el.value = "";
+            }
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+
+        sheet.querySelectorAll("select").forEach(sel => {
+            if (sel.options.length > 0) {
+                sel.selectedIndex = 0;
+                sel.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+        });
+
+        sheet.querySelectorAll("table tbody").forEach(tbody => {
+            const rows = Array.from(tbody.querySelectorAll("tr"));
+            rows.forEach((tr, idx) => {
+                if (idx === 0) {
+                    tr.querySelectorAll("input").forEach(inp => {
+                        inp.value = "";
+                        inp.dispatchEvent(new Event("input", { bubbles: true }));
+                    });
+                } else {
+                    tr.remove();
+                }
+            });
+        });
+    }
+
+    function tritonAutoFillBranch(force = false) {
+        const inp = document.getElementById("deliveryPlace") || document.getElementById("deliveryPoint");
+        if (!inp) return "";
+        if (!force && String(inp.value || "").trim()) return inp.value;
+
+        const list = Array.isArray(window.currentCustomerBranches) ? window.currentCustomerBranches : [];
+        if (!list.length) return "";
+
+        const addrEl = document.getElementById("custAddress");
+        const addrUpper = String((addrEl && addrEl.value) || "").toUpperCase().trim();
+
+        const matched =
+            list.find(b => {
+                const txt = tritonBranchLabel(b).toUpperCase();
+                return addrUpper && txt && (txt.includes(addrUpper) || addrUpper.includes(txt));
+            }) || list[0];
+
+        const chosen = tritonBranchLabel(matched);
+        if (!chosen) return "";
+
+        window.currentBranch = matched;
+        window.__tritonSelectedBranch = chosen;
+        inp.value = chosen;
+        inp.dataset.selectedBranch = chosen;
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+        inp.dispatchEvent(new Event("change", { bubbles: true }));
+        return chosen;
+    }
+
+    watchNotesClean();
+})();
 </script>
 </body>
 </html>

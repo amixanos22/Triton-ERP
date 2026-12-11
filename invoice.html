@@ -1,4 +1,4 @@
-     <!DOCTYPE html>
+      <!DOCTYPE html>
 <html lang="el">
 <head>
   <meta charset="UTF-8">
@@ -512,19 +512,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 <div class="bottom-bar" style="display: flex; justify-content: space-between; align-items: flex-end; padding: 20px 30px; background: #fff; border-top: 2px solid #f1f5f9; margin-top: 15px;">
     
     <div style="display: flex; gap: 10px; padding-bottom: 5px; flex-wrap: wrap;">
-        <button type="button" id="btnSaveDraftInvoice" onclick="saveAsDraft()"
-            style="background: #e0f7fa; color: #002d5c; border: 1px solid #00b4d8; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.85rem; transition: 0.2s; display: flex; align-items: center; gap: 6px;"
-            onmouseover="this.style.background='#bae6fd'"
-            onmouseout="this.style.background='#e0f7fa'">
-            📝 ΠΡΟΣΧΕΔΙΟ
-        </button>
+       <div id="invDistributionBadge"
+            style="background: #e0f7fa; color: #002d5c; border: 1px solid #00b4d8; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap;">
+            <span>🚚</span>
+            <span id="invDistributionText">ΔΙΑΝΟΜΗ</span>
+        </div>
 
-        <button type="button" id="btnOpenDraftOrders" onclick="openSavedDraftOrders()"
-            style="background: #ffffff; color: #002d5c; border: 1px solid #002d5c; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.85rem; transition: 0.2s; display: flex; align-items: center; gap: 6px;"
-            onmouseover="this.style.background='#e0f7fa'"
-            onmouseout="this.style.background='#ffffff'">
-            📂 ΠΑΡΑΓΓΕΛΙΕΣ
-        </button>
+        <div id="invTransporterBadge"
+            style="background: #ffffff; color: #002d5c; border: 1px solid #002d5c; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; flex: 1 1 auto; min-width: 360px;">
+            <span>🚛</span>
+            <span id="invTransporterText">ΜΕΤΑΦΟΡΙΚΗ</span>
+        </div>
 
         <button id="btnFinalizePrint" type="button" onclick="finalizeAndPrint()" 
             style="background: linear-gradient(135deg, #0369a1, #0ea5e9); color: white; border: none; padding: 10px 25px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(3, 105, 161, 0.2);">
@@ -9820,7 +9818,7 @@ if (document.readyState === "loading") {
     setTimeout(hydrateInvoiceFromOrder, 140);
 }
 </script>
-      <script>
+    <script>
 (function () {
     function clean(v) {
         return String(v || "").replace(/\s+/g, " ").trim();
@@ -9857,10 +9855,33 @@ if (document.readyState === "loading") {
         return true;
     }
 
+    function closeDropdownOverlaysOnly() {
+        const active = document.activeElement;
+        if (active && active !== document.body && typeof active.blur === "function") {
+            active.blur();
+        }
+
+        document.querySelectorAll("div, ul").forEach(el => {
+            if (el.closest("form, table, .sheet, .modal, .draft-modal-overlay")) return;
+            const style = getComputedStyle(el);
+            const isFloating = style.position === "fixed" || style.position === "absolute";
+            const rect = el.getBoundingClientRect();
+            const txt = clean(el.textContent || "");
+
+            if (isFloating && rect.width > 0 && rect.height > 0 && rect.height < 420) {
+                if (/Αποτελέσματα:\s*0|Δεν βρέθηκε κάτι με|ΑΦΜ:|ΦΠΑ:\s*\d+%?/i.test(txt)) {
+                    el.style.display = "none";
+                }
+            }
+        });
+    }
+
     function findInputByLabelOrPlaceholder(patterns) {
         for (const p of patterns) {
-            const byId = document.getElementById(p);
-            if (byId) return byId;
+            if (typeof p === "string") {
+                const byId = document.getElementById(p);
+                if (byId) return byId;
+            }
         }
 
         const inputs = Array.from(document.querySelectorAll("input, textarea, select"));
@@ -10021,7 +10042,7 @@ if (document.readyState === "loading") {
                 if (qtyInp) setFieldValue(qtyInp, qtyVal);
                 if (priceInp) setFieldValue(priceInp, priceVal.toFixed(2));
                 if (discInp) setFieldValue(discInp, discVal);
-                if (vatInp && vatInputsExists(vatInp)) setFieldValue(vatInp, vatVal);
+                if (vatInp && vatInp.closest("tr")) setFieldValue(vatInp, vatVal);
 
                 const lineNet = qtyVal * priceVal * (1 - discVal / 100);
                 const lineGross = lineNet * (1 + vatVal / 100);
@@ -10032,22 +10053,22 @@ if (document.readyState === "loading") {
             });
         }
 
-        try {
-            sessionStorage.removeItem("triton_order_for_invoice");
-        } catch (_) {}
-
+        setTimeout(closeDropdownOverlaysOnly, 120);
         return true;
-    }
-
-    function vatInputsExists(el) {
-        return Boolean(el && el.closest("tr"));
     }
 
     function runImport() {
         const order = readTransferredOrder();
         if (!order) return;
         fillInvoiceFromPayload(order);
-        setTimeout(() => fillInvoiceFromPayload(order), 250);
+        setTimeout(() => {
+            fillInvoiceFromPayload(order);
+            closeDropdownOverlaysOnly();
+        }, 300);
+        setTimeout(() => {
+            closeDropdownOverlaysOnly();
+            try { sessionStorage.removeItem("triton_order_for_invoice"); } catch (_) {}
+        }, 800);
     }
 
     if (document.readyState === "loading") {
@@ -10061,3 +10082,4 @@ if (document.readyState === "loading") {
 </body>
 </html>
             
+ 

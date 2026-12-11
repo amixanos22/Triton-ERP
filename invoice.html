@@ -9820,6 +9820,244 @@ if (document.readyState === "loading") {
     setTimeout(hydrateInvoiceFromOrder, 140);
 }
 </script>
+         <script>
+(function () {
+    function clean(v) {
+        return String(v || "").replace(/\s+/g, " ").trim();
+    }
+
+    function num(v, fallback) {
+        if (v === undefined || v === null || v === "") return fallback ?? 0;
+        const n = parseFloat(String(v).replace(/[€\s]/g, "").replace(",", ".").trim());
+        return Number.isFinite(n) ? n : (fallback ?? 0);
+    }
+
+    function setFieldValue(el, val) {
+        if (!el || val === undefined || val === null) return false;
+        const strVal = String(val).trim();
+        if (!strVal) return false;
+
+        if (el.tagName === "SELECT") {
+            const match = Array.from(el.options).find(o => {
+                const txt = clean(o.textContent || o.value).toLowerCase();
+                return txt === strVal.toLowerCase() || txt.includes(strVal.toLowerCase());
+            });
+            if (match) {
+                el.value = match.value;
+                el.dispatchEvent(new Event("input", { bubbles: true }));
+                el.dispatchEvent(new Event("change", { bubbles: true }));
+                return true;
+            }
+            return false;
+        }
+
+        el.value = strVal;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+    }
+
+    function findInputByLabelOrPlaceholder(patterns) {
+        for (const p of patterns) {
+            const byId = document.getElementById(p);
+            if (byId) return byId;
+        }
+
+        const inputs = Array.from(document.querySelectorAll("input, textarea, select"));
+        for (const inp of inputs) {
+            const ph = clean(inp.getAttribute("placeholder") || "");
+            const nm = clean(inp.getAttribute("name") || "");
+            for (const p of patterns) {
+                if (p instanceof RegExp && (p.test(ph) || p.test(nm))) {
+                    return inp;
+                }
+            }
+        }
+
+        const labels = Array.from(document.querySelectorAll("label, div, span, strong, th, p"));
+        for (const lbl of labels) {
+            if (lbl.children.length > 2) continue;
+            const txt = clean(lbl.textContent || "");
+            if (!txt || txt.length > 50) continue;
+            for (const p of patterns) {
+                if (p instanceof RegExp && p.test(txt)) {
+                    let node = lbl.parentElement;
+                    for (let i = 0; i < 3 && node; i++) {
+                        const ctrl = node.querySelector("input, textarea, select");
+                        if (ctrl) return ctrl;
+                        node = node.parentElement;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    function readTransferredOrder() {
+        if (window.__tritonOrderForInvoice && typeof window.__tritonOrderForInvoice === "object") {
+            return window.__tritonOrderForInvoice;
+        }
+        try {
+            const rawSession = sessionStorage.getItem("triton_order_for_invoice");
+            if (rawSession) {
+                const parsed = JSON.parse(rawSession);
+                if (parsed && typeof parsed === "object") return parsed;
+            }
+        } catch (_) {}
+
+        try {
+            const rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
+            if (rawBackup) {
+                const parsedBk = JSON.parse(rawBackup);
+                if (parsedBk && parsedBk.data && (!parsedBk.ts || (Date.now() - parsedBk.ts) < 1000 * 60 * 30)) {
+                    return parsedBk.data;
+                }
+            }
+        } catch (_) {}
+
+        return null;
+    }
+
+    function fillInvoiceFromPayload(order) {
+        if (!order || typeof order !== "object") return false;
+
+        const cust = order.customer || {};
+        const custName = clean(order.customerName || cust.name || cust.company_name || "");
+        const afm = clean(cust.afm || "");
+        const doy = clean(cust.doy || "");
+        const city = clean(cust.city || cust.area || "");
+        const zip = clean(cust.zip || cust.postal_code || "");
+        const address = clean(cust.address || cust.street || "");
+        const phone = clean(cust.phone || cust.tel || "");
+        const email = clean(cust.email || "");
+
+        const deliveryPlace = clean(
+            order.deliveryPlace ||
+            order.branchName ||
+            (typeof order.branch === "string" ? order.branch : "") ||
+            ""
+        );
+
+        const nameInp = findInputByLabelOrPlaceholder(["custName", /ΕΠΩΝΥΜΙΑ|ΟΝΟΜΑΤΕΠΩΝΥΜΟ|ΠΕΛΑΤΗΣ|Αναζήτηση/i]);
+        const afmInp = findInputByLabelOrPlaceholder(["custAfm", /Α\.?Φ\.?Μ\.?|9 ψηφία/i]);
+        const doyInp = findInputByLabelOrPlaceholder(["custDoy", /Δ\.?Ο\.?Υ\.?/i]);
+        const cityInp = findInputByLabelOrPlaceholder(["custCity", /ΠΟΛΗ/i]);
+        const zipInp = findInputByLabelOrPlaceholder(["custZip", /Τ\.?Κ\.?/i]);
+        const addrInp = findInputByLabelOrPlaceholder(["custAddress", /ΔΙΕΥΘΥΝΣΗ ΕΔΡΑΣ|ΔΙΕΥΘΥΝΣΗ/i]);
+        const phoneInp = findInputByLabelOrPlaceholder(["custPhone", /ΤΗΛΕΦΩΝΟ|ΤΗΛ\.?/i]);
+        const emailInp = findInputByLabelOrPlaceholder(["custEmail", /EMAIL/i]);
+        const delInp = findInputByLabelOrPlaceholder(["deliveryPlace", "deliveryPoint", /ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ/i]);
+
+        setFieldValue(nameInp, custName);
+        setFieldValue(afmInp, afm);
+        setFieldValue(doyInp, doy);
+        setFieldValue(cityInp, city);
+        setFieldValue(zipInp, zip);
+        setFieldValue(addrInp, address);
+        setFieldValue(phoneInp, phone);
+        setFieldValue(emailInp, email);
+        setFieldValue(delInp, deliveryPlace);
+
+        const notesParts = [
+            clean(order.notes || ""),
+            clean(order.transporter || ""),
+            clean(order.distribution || "")
+        ].filter(Boolean);
+        const notesCombined = notesParts.join(" | ");
+        const notesInp = findInputByLabelOrPlaceholder(["docNotes", "notes", /ΠΑΡΑΤΗΡΗΣΕΙΣ|ΣΗΜΕΙΩΣΕΙΣ/i]);
+        if (notesInp && notesCombined) {
+            setFieldValue(notesInp, notesCombined);
+        }
+
+        const items = Array.isArray(order.items) ? order.items.filter(it => {
+            return clean(it.description || it.product_name || it.name) || num(it.quantity) > 0 || num(it.price) > 0;
+        }) : [];
+
+        if (items.length) {
+            let rows = Array.from(document.querySelectorAll("tbody tr, .item-row")).filter(r => {
+                return r.querySelector("input[type='text'], input[type='number']");
+            });
+
+            const tbody = rows.length ? rows[0].parentElement : document.querySelector("#itemsBody, table tbody");
+            if (tbody && rows.length) {
+                const templateRow = rows[0];
+                while (rows.length < items.length) {
+                    const clone = templateRow.cloneNode(true);
+                    clone.querySelectorAll("input").forEach(inp => {
+                        if (inp.type === "number") {
+                            inp.value = inp.getAttribute("value") || "0";
+                        } else {
+                            inp.value = "";
+                        }
+                    });
+                    tbody.appendChild(clone);
+                    rows = Array.from(tbody.querySelectorAll("tr"));
+                }
+            }
+
+            items.forEach((it, idx) => {
+                const row = rows[idx];
+                if (!row) return;
+
+                const inputs = Array.from(row.querySelectorAll("input"));
+                const codeInp = row.querySelector(".item-code, input[placeholder*='ΚΩΔ' i]") || (inputs.length >= 3 ? inputs[0] : null);
+                const descInp = row.querySelector(".item-desc, input[placeholder*='Περιγραφ' i], input[placeholder*='Είδος' i]") || inputs.find(i => i.type === "text" && i !== codeInp) || inputs[0];
+                const numInputs = inputs.filter(i => i.type === "number" || i.classList.contains("num-inp"));
+
+                const qtyInp = row.querySelector(".item-qty") || numInputs[0] || null;
+                const priceInp = row.querySelector(".item-price") || numInputs[1] || null;
+                const discInp = row.querySelector(".item-disc") || numInputs[2] || null;
+                const vatInp = row.querySelector(".item-vat") || numInputs[3] || null;
+
+                const codeVal = clean(it.code || it.sku || "");
+                const descVal = clean(it.description || it.product_name || it.name || "");
+                const qtyVal = num(it.quantity, 1);
+                const priceVal = num(it.price, 0);
+                const discVal = num(it.discount, 0);
+                const vatVal = num(it.vat, 13);
+
+                if (codeInp && codeVal) setFieldValue(codeInp, codeVal);
+                if (descInp && descVal) setFieldValue(descInp, descVal);
+                if (qtyInp) setFieldValue(qtyInp, qtyVal);
+                if (priceInp) setFieldValue(priceInp, priceVal.toFixed(2));
+                if (discInp) setFieldValue(discInp, discVal);
+                if (vatInp && vatInputsExists(vatInp)) setFieldValue(vatInp, vatVal);
+
+                const lineNet = qtyVal * priceVal * (1 - discVal / 100);
+                const lineGross = lineNet * (1 + vatVal / 100);
+                const totalCell = row.querySelector(".item-total, strong");
+                if (totalCell && /€/.test(totalCell.textContent || "")) {
+                    totalCell.textContent = lineGross.toFixed(2).replace(".", ",") + " €";
+                }
+            });
+        }
+
+        try {
+            sessionStorage.removeItem("triton_order_for_invoice");
+        } catch (_) {}
+
+        return true;
+    }
+
+    function vatInputsExists(el) {
+        return Boolean(el && el.closest("tr"));
+    }
+
+    function runImport() {
+        const order = readTransferredOrder();
+        if (!order) return;
+        fillInvoiceFromPayload(order);
+        setTimeout(() => fillInvoiceFromPayload(order), 250);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", runImport);
+    } else {
+        runImport();
+    }
+    window.addEventListener("load", runImport);
+})();
+</script>
 </body>
 </html>
             

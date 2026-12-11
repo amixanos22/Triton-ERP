@@ -2316,7 +2316,39 @@ async function autoSuggestTransporterByCity() {
         const baseDir = path.endsWith("/") ? path : path.replace(/[^/]*$/, "");
         return loc.origin + baseDir + "invoice.html";
     }
+function enrichInvoicePayloadWithRoute(payload) {
+        const out = Object.assign({}, payload || {});
 
+        const distInp = document.getElementById("tritonDistributionField");
+        const transInp = document.getElementById("tritonTransportField");
+
+        const domDist = distInp ? clean(distInp.value) : "";
+        const domTrans = transInp ? clean(transInp.value) : "";
+        const notes = clean(out.notes || (typeof normalizeNotesTextarea === "function" ? normalizeNotesTextarea() : ""));
+
+        let computedTrans = domTrans || clean(out.transporter || "");
+        if (domTrans && notes && !computedTrans.toLowerCase().includes(notes.toLowerCase())) {
+            computedTrans = domTrans + " — " + notes;
+        }
+
+        const finalDist = domDist || clean(out.distribution || "");
+        const finalTrans = computedTrans;
+
+        if (finalDist) out.distribution = finalDist;
+        if (finalTrans) out.transporter = finalTrans;
+        if (notes && !out.notes) out.notes = notes;
+
+        try {
+            localStorage.setItem("triton_pending_invoice_route", JSON.stringify({
+                distribution: finalDist,
+                transporter: finalTrans,
+                notes: notes,
+                updatedAt: Date.now()
+            }));
+        } catch (_) {}
+
+        return out;
+    }
     function goToInvoiceWithOrder(orderData) {
         if (!orderData) return false;
         window.__tritonOrderForInvoice = orderData;

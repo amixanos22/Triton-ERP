@@ -10619,6 +10619,50 @@ async function hydrateInvoiceFromOrder() {
         [100, 300, 700, 1500, 2500].forEach(ms => setTimeout(enforceBlankLogistics, ms));
     });
 })();
+                  (function () {
+  function runInvoiceCustomerLogisticsSync() {
+    if (typeof window.tritonSyncInvoiceLogisticsFromCustomer !== "function") return;
+
+    var formCust = (typeof _getFormCustomerData === "function") ? _getFormCustomerData() : null;
+    var cur = (window.currentCustomer && typeof window.currentCustomer === "object") ? window.currentCustomer : {};
+
+    var custNameEl = document.getElementById("custName");
+    var custAfmEl = document.getElementById("custAfm");
+    var cityEl = document.getElementById("custCity");
+    var branchEl = document.getElementById("deliveryPlace") || document.getElementById("branchName") || document.getElementById("custBranch");
+
+    var customerId = (formCust && formCust.id && formCust.id !== "-") ? formCust.id : (cur.id || cur.customer_id || "");
+    var customerName = (custNameEl && custNameEl.value.trim())
+      || (formCust && formCust.name && formCust.name !== "Δεν επιλέχθηκε" ? formCust.name : "")
+      || cur.name || "";
+    var customerAfm = (custAfmEl && custAfmEl.value.replace(/\D/g, ""))
+      || (formCust && formCust.afm && formCust.afm !== "-" ? formCust.afm : "")
+      || String(cur.afm || "").replace(/\D/g, "");
+    var city = (cityEl && cityEl.value.trim()) || cur.city || "";
+    var branchName = branchEl ? branchEl.value.trim() : "";
+
+    window.tritonSyncInvoiceLogisticsFromCustomer({
+      customerId: customerId || customerAfm,
+      customerName: customerName,
+      branchName: branchName,
+      city: city
+    });
+  }
+
+  ["custName", "custAfm", "custCity", "deliveryPlace", "branchName", "custBranch"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("change", function () {
+      setTimeout(runInvoiceCustomerLogisticsSync, 60);
+    });
+    el.addEventListener("input", function () {
+      clearTimeout(window.__tritonInvLogTimer);
+      window.__tritonInvLogTimer = setTimeout(runInvoiceCustomerLogisticsSync, 200);
+    });
+  });
+
+  window.tritonRefreshInvoiceLogistics = runInvoiceCustomerLogisticsSync;
+})();
 </script>
 </body>
 </html>

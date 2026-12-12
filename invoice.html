@@ -512,23 +512,33 @@ document.addEventListener('DOMContentLoaded', async () => {
 <div class="bottom-bar" style="display: flex; justify-content: space-between; align-items: flex-end; padding: 20px 30px; background: #fff; border-top: 2px solid #f1f5f9; margin-top: 15px;">
     
     <div style="display: flex; gap: 10px; padding-bottom: 5px; flex-wrap: wrap;">
-       <div id="invDistributionBadge"
-            style="background: #e0f7fa; color: #002d5c; border: 1px solid #00b4d8; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap;">
-            <span>🚚</span>
-            <span id="invDistributionText">ΔΙΑΝΟΜΗ</span>
-        </div>
+     <div id="invDistributionBadge"
+     style="background: #e0f7fa; color: #002d5c; border: 1px solid #00b4d8; padding: 6px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; min-width: 220px;">
+    <span style="font-weight: 800; font-size: 0.78rem; letter-spacing: 0.03em; color: #0077b6; white-space: nowrap;">
+        🚚 ΔΙΑΝΟΜΗ:
+    </span>
+    <span id="invDistributionText"
+          style="background: #ffffff; color: #002d5c; border: 1px solid #00b4d8; border-radius: 6px; padding: 5px 10px; font-weight: 700; font-size: 0.85rem; min-width: 115px; display: inline-block; white-space: nowrap;">
+        —
+    </span>
+</div>
 
-        <div id="invTransporterBadge"
-            style="background: #ffffff; color: #002d5c; border: 1px solid #002d5c; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; flex: 1 1 auto; min-width: 360px;">
-            <span>🚛</span>
-            <span id="invTransporterText">ΜΕΤΑΦΟΡΙΚΗ</span>
-        </div>
+<div id="invTransporterBadge"
+     style="background: #ffffff; color: #002d5c; border: 1px solid #002d5c; padding: 6px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 360px;">
+    <span style="font-weight: 800; font-size: 0.78rem; letter-spacing: 0.03em; color: #002d5c; white-space: nowrap;">
+        🚛 ΜΕΤΑΦΟΡΙΚΗ:
+    </span>
+    <span id="invTransporterText"
+          style="background: #f4fbfd; color: #002d5c; border: 1px solid #0077b6; border-radius: 6px; padding: 5px 10px; font-weight: 700; font-size: 0.85rem; flex: 1 1 auto; display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+        —
+    </span>
+</div>
 
-        <button id="btnFinalizePrint" type="button" onclick="finalizeAndPrint()" 
-            style="background: linear-gradient(135deg, #0369a1, #0ea5e9); color: white; border: none; padding: 10px 25px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(3, 105, 161, 0.2);">
-            🖨️ ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ
-        </button>
-    </div>
+<button id="btnFinalizePrint" type="button" onclick="finalizeAndPrint()"
+        style="background: linear-gradient(135deg, #002d5c, #0077b6); color: #ffffff; border: 1px solid #00b4d8; padding: 10px 25px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(0, 45, 92, 0.2); white-space: nowrap;">
+    🖨️ ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ
+</button>
+</div>
     <div style="text-align: right; min-width: 320px;">
         <div style="display: grid; grid-template-columns: 1fr auto; gap: 5px 20px; margin-bottom: 12px; font-size: 0.8rem; color: #64748b; font-weight: 600; text-transform: uppercase;">
             <span>Συνολική Καθαρή Αξία:</span>
@@ -10160,7 +10170,7 @@ async function hydrateInvoiceFromOrder() {
     window.addEventListener("load", runImport);
 })();
 </script>
-   <script>
+      <script>
 (function () {
   function tritonCleanValue(val) {
     if (val === undefined || val === null) return "";
@@ -10169,9 +10179,10 @@ async function hydrateInvoiceFromOrder() {
     return s;
   }
 
-  function tritonReadRoutePayload() {
+ function tritonReadRoutePayload() {
     let dist = "";
     let trans = "";
+    let notes = "";
 
     try {
       const rawRoute = localStorage.getItem("triton_pending_invoice_route");
@@ -10182,33 +10193,44 @@ async function hydrateInvoiceFromOrder() {
       }
     } catch (e) {}
 
-    if (!dist || !trans) {
-      try {
-        const rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
-        if (rawBackup) {
-          const b = JSON.parse(rawBackup);
-          const d = b && b.data ? b.data : b;
-          if (!dist) dist = tritonCleanValue(d.distribution);
-          if (!trans) trans = tritonCleanValue(d.transporter);
-        }
-      } catch (e) {}
-    }
+    let fullTrans = "";
+    try {
+      const rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
+      if (rawBackup) {
+        const b = JSON.parse(rawBackup);
+        const d = b && b.data ? b.data : b;
+        if (!dist) dist = tritonCleanValue(d.distribution);
+        fullTrans = tritonCleanValue(d.transporter);
+        notes = tritonCleanValue(d.notes);
+      }
+    } catch (e) {}
 
-    if (!dist || !trans) {
+    if (!fullTrans) {
       try {
         const rawSess = sessionStorage.getItem("triton_order_for_invoice");
         if (rawSess) {
           const s = JSON.parse(rawSess);
           const d = s && s.data ? s.data : s;
           if (!dist) dist = tritonCleanValue(d.distribution);
-          if (!trans) trans = tritonCleanValue(d.transporter);
+          fullTrans = tritonCleanValue(d.transporter);
+          if (!notes) notes = tritonCleanValue(d.notes);
         }
       } catch (e) {}
     }
 
+    if (fullTrans && fullTrans.length > trans.length) {
+      trans = fullTrans;
+    }
+
+    if (trans && notes && !trans.includes(notes)) {
+      const cleanNote = notes.replace(/^ΠΑΡΑΤΗΡΗΣΕΙΣ\s*:\s*/i, "").trim();
+      if (cleanNote && !trans.toLowerCase().includes(cleanNote.toLowerCase())) {
+        trans = trans + " — " + cleanNote;
+      }
+    }
+
     return { dist, trans };
   }
-
   function tritonUpgradeBadges() {
     const distBadge = document.getElementById("invDistributionBadge");
     const distSpan = document.getElementById("invDistributionText");
@@ -10270,7 +10292,7 @@ async function hydrateInvoiceFromOrder() {
   window.addEventListener("load", tritonApplyRouteValues);
   window.addEventListener("storage", tritonApplyRouteValues);
 })();
-</script>        
+</script>
 </body>
 </html>
             

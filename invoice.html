@@ -9909,7 +9909,7 @@ async function hydrateInvoiceFromOrder() {
     }
 }
 </script>
-    <script>
+   <script>
 (function () {
     function clean(v) {
         return String(v || "").replace(/\s+/g, " ").trim();
@@ -9921,7 +9921,7 @@ async function hydrateInvoiceFromOrder() {
         return Number.isFinite(n) ? n : (fallback ?? 0);
     }
 
-    function setFieldValue(el, val) {
+    function setFieldValue(el, val, fireInputEvent = false) {
         if (!el || val === undefined || val === null) return false;
         const strVal = String(val).trim();
         if (!strVal) return false;
@@ -9933,7 +9933,6 @@ async function hydrateInvoiceFromOrder() {
             });
             if (match) {
                 el.value = match.value;
-                el.dispatchEvent(new Event("input", { bubbles: true }));
                 el.dispatchEvent(new Event("change", { bubbles: true }));
                 return true;
             }
@@ -9941,7 +9940,9 @@ async function hydrateInvoiceFromOrder() {
         }
 
         el.value = strVal;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
+        if (fireInputEvent) {
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+        }
         el.dispatchEvent(new Event("change", { bubbles: true }));
         return true;
     }
@@ -10060,15 +10061,15 @@ async function hydrateInvoiceFromOrder() {
         const emailInp = findInputByLabelOrPlaceholder(["custEmail", /EMAIL/i]);
         const delInp = findInputByLabelOrPlaceholder(["deliveryPlace", "deliveryPoint", /ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ/i]);
 
-        setFieldValue(nameInp, custName);
-        setFieldValue(afmInp, afm);
-        setFieldValue(doyInp, doy);
-        setFieldValue(cityInp, city);
-        setFieldValue(zipInp, zip);
-        setFieldValue(addrInp, address);
-        setFieldValue(phoneInp, phone);
-        setFieldValue(emailInp, email);
-        setFieldValue(delInp, deliveryPlace);
+        setFieldValue(nameInp, custName, false);
+        setFieldValue(afmInp, afm, false);
+        setFieldValue(doyInp, doy, false);
+        setFieldValue(cityInp, city, false);
+        setFieldValue(zipInp, zip, false);
+        setFieldValue(addrInp, address, false);
+        setFieldValue(phoneInp, phone, false);
+        setFieldValue(emailInp, email, false);
+        setFieldValue(delInp, deliveryPlace, false);
 
         const notesParts = [
             clean(order.notes || ""),
@@ -10078,7 +10079,7 @@ async function hydrateInvoiceFromOrder() {
         const notesCombined = notesParts.join(" | ");
         const notesInp = findInputByLabelOrPlaceholder(["docNotes", "notes", /ΠΑΡΑΤΗΡΗΣΕΙΣ|ΣΗΜΕΙΩΣΕΙΣ/i]);
         if (notesInp && notesCombined) {
-            setFieldValue(notesInp, notesCombined);
+            setFieldValue(notesInp, notesCombined, false);
         }
 
         const items = Array.isArray(order.items) ? order.items.filter(it => {
@@ -10128,12 +10129,12 @@ async function hydrateInvoiceFromOrder() {
                 const discVal = num(it.discount, 0);
                 const vatVal = num(it.vat, 13);
 
-                if (codeInp && codeVal) setFieldValue(codeInp, codeVal);
-                if (descInp && descVal) setFieldValue(descInp, descVal);
-                if (qtyInp) setFieldValue(qtyInp, qtyVal);
-                if (priceInp) setFieldValue(priceInp, priceVal.toFixed(2));
-                if (discInp) setFieldValue(discInp, discVal);
-                if (vatInp && vatInp.closest("tr")) setFieldValue(vatInp, vatVal);
+                if (codeInp && codeVal) setFieldValue(codeInp, codeVal, false);
+                if (descInp && descVal) setFieldValue(descInp, descVal, false);
+                if (qtyInp) setFieldValue(qtyInp, qtyVal, false);
+                if (priceInp) setFieldValue(priceInp, priceVal.toFixed(2), false);
+                if (discInp) setFieldValue(discInp, discVal, false);
+                if (vatInp && vatInp.closest("tr")) setFieldValue(vatInp, vatVal, false);
 
                 const lineNet = qtyVal * priceVal * (1 - discVal / 100);
                 const lineGross = lineNet * (1 + vatVal / 100);
@@ -10148,30 +10149,35 @@ async function hydrateInvoiceFromOrder() {
         return true;
     }
 
+    let __tritonImportDone = false;
+
     function runImport() {
+        if (__tritonImportDone) return;
         const order = readTransferredOrder();
         if (!order) return;
+        __tritonImportDone = true;
+
         fillInvoiceFromPayload(order);
-        setTimeout(() => {
-            fillInvoiceFromPayload(order);
-            closeDropdownOverlaysOnly();
-        }, 300);
-        setTimeout(() => {
-            closeDropdownOverlaysOnly();
-            try { sessionStorage.removeItem("triton_order_for_invoice"); } catch (_) {}
-        }, 800);
+        closeDropdownOverlaysOnly();
+
+        try {
+            sessionStorage.removeItem("triton_order_for_invoice");
+            localStorage.removeItem("triton_order_for_invoice_backup");
+        } catch (_) {}
     }
 
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", runImport);
+        document.addEventListener("DOMContentLoaded", runImport, { once: true });
     } else {
         runImport();
     }
-    window.addEventListener("load", runImport);
 })();
 </script>
-      <script>
+<script>
 (function () {
+  if (window.__tritonRouteBadgesInitialized) return;
+  window.__tritonRouteBadgesInitialized = true;
+
   function tritonCleanValue(val) {
     if (val === undefined || val === null) return "";
     const s = String(val).trim();
@@ -10179,7 +10185,7 @@ async function hydrateInvoiceFromOrder() {
     return s;
   }
 
- function tritonReadRoutePayload() {
+  function tritonReadRoutePayload() {
     let dist = "";
     let trans = "";
     let notes = "";
@@ -10199,9 +10205,9 @@ async function hydrateInvoiceFromOrder() {
       if (rawBackup) {
         const b = JSON.parse(rawBackup);
         const d = b && b.data ? b.data : b;
-        if (!dist) dist = tritonCleanValue(d.distribution);
-        fullTrans = tritonCleanValue(d.transporter);
-        notes = tritonCleanValue(d.notes);
+        if (!dist) dist = tritonCleanValue(d && d.distribution);
+        fullTrans = tritonCleanValue(d && d.transporter);
+        notes = tritonCleanValue(d && d.notes);
       }
     } catch (e) {}
 
@@ -10211,9 +10217,9 @@ async function hydrateInvoiceFromOrder() {
         if (rawSess) {
           const s = JSON.parse(rawSess);
           const d = s && s.data ? s.data : s;
-          if (!dist) dist = tritonCleanValue(d.distribution);
-          fullTrans = tritonCleanValue(d.transporter);
-          if (!notes) notes = tritonCleanValue(d.notes);
+          if (!dist) dist = tritonCleanValue(d && d.distribution);
+          fullTrans = tritonCleanValue(d && d.transporter);
+          if (!notes) notes = tritonCleanValue(d && d.notes);
         }
       } catch (e) {}
     }
@@ -10231,6 +10237,7 @@ async function hydrateInvoiceFromOrder() {
 
     return { dist, trans };
   }
+
   function tritonUpgradeBadges() {
     const distBadge = document.getElementById("invDistributionBadge");
     const distSpan = document.getElementById("invDistributionText");
@@ -10285,12 +10292,11 @@ async function hydrateInvoiceFromOrder() {
     const timer = setInterval(function () {
       attempts++;
       tritonApplyRouteValues();
-      if (attempts >= 20) clearInterval(timer);
-    }, 250);
-  });
+      if (attempts >= 8) clearInterval(timer);
+    }, 300);
+  }, { once: true });
 
-  window.addEventListener("load", tritonApplyRouteValues);
-  window.addEventListener("storage", tritonApplyRouteValues);
+  window.addEventListener("load", tritonApplyRouteValues, { once: true });
 })();
 </script>
 </body>

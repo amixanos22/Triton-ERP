@@ -3234,6 +3234,233 @@ function enrichInvoicePayloadWithRoute(payload) {
         }
     };
 }
+      (function () {
+  var SUPABASE_URL = "https://pizzmcznytsfqlxnttbv.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
+
+  var cachedNetwork = null;
+  var cachedTransporters = null;
+  var cachedCityRules = null;
+
+  function cleanStr(v) {
+    return String(v || "").replace(/📍/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function normStr(v) {
+    return cleanStr(v).toLowerCase();
+  }
+
+  function getDraftSb() {
+    if (window.client && typeof window.client.from === "function") return window.client;
+    if (window._supabase && typeof window._supabase.from === "function") return window._supabase;
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+      window.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      return window.client;
+    }
+    return null;
+  }
+
+  async function loadDraftLogisticsTables() {
+    var sb = getDraftSb();
+    if (!sb) return { stops: [], transporters: [], rules: [] };
+
+    if (!cachedNetwork) {
+      try {
+        var r0 = await sb.from("distribution_network").select("*");
+        cachedNetwork = (!r0.error && Array.isArray(r0.data)) ? r0.data : [];
+      } catch (_) {
+        cachedNetwork = [];
+      }
+    }
+    if (!cachedTransporters) {
+      try {
+        var r1 = await sb.from("transporters").select("*").order("name");
+        cachedTransporters = (!r1.error && Array.isArray(r1.data)) ? r1.data : [];
+      } catch (_) {
+        cachedTransporters = [];
+      }
+    }
+    if (!cachedCityRules) {
+      try {
+        var r2 = await sb.from("city_transporters").select("*");
+        cachedCityRules = (!r2.error && Array.isArray(r2.data)) ? r2.data : [];
+      } catch (_) {
+        cachedCityRules = [];
+      }
+    }
+
+    return {
+      stops: cachedNetwork,
+      transporters: cachedTransporters,
+      rules: cachedCityRules
+    };
+  }
+
+  function formatTransporterLine(t) {
+    if (!t) return "";
+    var parts = [cleanStr(t.name)];
+    if (cleanStr(t.phone)) parts.push("Τηλ: " + cleanStr(t.phone));
+    if (cleanStr(t.address)) parts.push(cleanStr(t.address));
+    return parts.filter(Boolean).join(" | ");
+  }
+
+  function isProvinceRoute(routeName) {
+    return normStr(routeName).indexOf("επαρχ") !== -1;
+  }
+
+  function setDraftLogisticsFields(distVal, transVal, transObj) {
+    var distInp = document.getElementById("tritonDistributionField");
+    var trInp = document.getElementById("tritonTransportField");
+
+    var dClean = cleanStr(distVal);
+    var tClean = cleanStr(transVal);
+
+    if (distInp) {
+      distInp.value = dClean;
+      distInp.title = dClean;
+      window.currentDistribution = dClean ? { name: dClean, label: dClean } : null;
+    }
+
+    if (trInp) {
+      trInp.value = tClean;
+      trInp.title = tClean;
+      window.currentTransportCompany = tClean ? (transObj || { name: tClean }) : null;
+    }
+
+    try {
+      localStorage.setItem("triton_pending_invoice_route", JSON.stringify({
+        distribution: dClean,
+        transporter: tClean,
+        updatedAt: Date.now()
+      }));
+    } catch (_) {}
+  }
+
+  function resolveDraftTransporter(stop, transporters, rules, contextText) {
+    if (stop && stop.transporter_id) {
+      var byId = transporters.find(function (t) {
+        return String(t.id) === String(stop.transporter_id);
+      });
+      if (byId && cleanStr(byId.name)) {
+        return { text: formatTransporterLine(byId), obj: byId };
+      }
+    }
+
+    if (stop && cleanStr(stop.transporter_info)) {
+      var firstPart = cleanStr(stop.transporter_info).split("|")[0].trim();
+      if (firstPart) return { text: firstPart, obj: { name: firstPart } };
+    }
+
+    var ctxUpper = cleanStr(contextText || (stop && stop.city) || "").toUpperCase();
+    if (ctxUpper && rules.length && transporters.length) {
+      var matchedRule = rules.find(function (r) {
+        var c = cleanStr(r.city_name).toUpperCase();
+        return c && ctxUpper.indexOf(c) !== -1;
+      });
+      if (matchedRule) {
+        var tr = transporters.find(function (t) {
+          return String(t.id) === String(matchedRule.transporter_id);
+        });
+        if (tr && cleanStr(tr.name)) {
+          return { text: formatTransporterLine(tr), obj: tr };
+        }
+      }
+    }
+
+    return { text: "", obj: null };
+  }
+
+  // Αντικατάσταση της παλιάς autoSuggestTransporterByCity ώστε να εφαρμόζει τον ενιαίο κανόνα
+  window.autoSuggestTransporterByCity = async function () {
+    var data = await loadDraftLogisticsTables();
+    var cust = window.currentCustomer || {};
+    var custInp = document.getElementById("custName");
+    var delInp = document.getElementById("deliveryPlace") || document.getElementById("deliveryPoint");
+    var addrInp = document.getElementById("custAddress");
+
+    var custId = normStr(cust.id || window.currentCustomerId);
+    var custName = normStr((custInp && custInp.value) || cust.name);
+    var branchText = normStr((delInp && delInp.value) || window.__tritonSelectedBranch || "");
+    var cityText = normStr(
+      (window.currentBranch && (window.currentBranch.city || window.currentBranch.area)) ||
+      cust.city ||
+      ""
+    );
+
+    if (!custId && !custName) {
+      setDraftLogisticsFields("", "", null);
+      return;
+    }
+
+    var customerStops = data.stops.filter(function (s) {
+      var matchId = custId && normStr(s.customer_id) === custId;
+      var matchName = custName && normStr(s.customer_name) === custName;
+      return matchId || matchName;
+    });
+
+    // Αν ο πελάτης δεν ανήκει σε καμία διανομή -> αφήνουμε και τα δύο πεδία κενά
+    if (!customerStops.length) {
+      setDraftLogisticsFields("", "", null);
+      return;
+    }
+
+    var chosenStop =
+      customerStops.find(function (s) {
+        var b = normStr(s.branch_name);
+        return b && branchText && (branchText.indexOf(b) !== -1 || b.indexOf(branchText) !== -1);
+      }) ||
+      customerStops.find(function (s) {
+        var c = normStr(s.city);
+        return c && cityText && (cityText.indexOf(c) !== -1 || c.indexOf(cityText) !== -1);
+      }) ||
+      customerStops[0];
+
+    var routeName = cleanStr(chosenStop && chosenStop.route_name);
+    if (!routeName) {
+      setDraftLogisticsFields("", "", null);
+      return;
+    }
+
+    // Η μεταφορική συμπληρώνεται ΜΟΝΟ αν η διανομή είναι ΕΠΑΡΧΙΑ
+    var transporterRes = { text: "", obj: null };
+    if (isProvinceRoute(routeName)) {
+      var contextStr = [
+        cleanStr(delInp && delInp.value),
+        cleanStr(addrInp && addrInp.value),
+        cleanStr(chosenStop && chosenStop.city),
+        cleanStr(window.currentBranch && (window.currentBranch.city || window.currentBranch.area))
+      ].filter(Boolean).join(" ");
+      transporterRes = resolveDraftTransporter(chosenStop, data.transporters, data.rules, contextStr);
+    }
+
+    setDraftLogisticsFields(routeName, transporterRes.text, transporterRes.obj);
+  };
+
+  // Άμεσος συγχρονισμός όταν αλλάζει ο πελάτης ή ο τόπος παράδοσης
+  var custEl = document.getElementById("custName");
+  var delEl = document.getElementById("deliveryPlace") || document.getElementById("deliveryPoint");
+
+  if (custEl && !custEl.dataset.tritonDraftLogBound) {
+    custEl.dataset.tritonDraftLogBound = "1";
+    custEl.addEventListener("change", function () {
+      setTimeout(window.autoSuggestTransporterByCity, 80);
+    });
+    custEl.addEventListener("input", function () {
+      if (!cleanStr(custEl.value)) {
+        window.currentCustomer = null;
+        window.currentCustomerId = null;
+        setDraftLogisticsFields("", "", null);
+      }
+    });
+  }
+
+  if (delEl && !delEl.dataset.tritonDraftDelLogBound) {
+    delEl.dataset.tritonDraftDelLogBound = "1";
+    delEl.addEventListener("change", function () {
+      setTimeout(window.autoSuggestTransporterByCity, 80);
+    });
+  }
+})();
 </script>
 
 </body>

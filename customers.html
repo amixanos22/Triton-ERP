@@ -942,13 +942,17 @@ window.saveCustomer = async () => {
 
 window.editCustomer = async (id) => {
     window.currentEditId = id;
-    const { data: c } = await _supabase.from('customers').select('*').eq('id', id).single();
-    document.getElementById('mName').value = c.name;
+    const { data: c, error } = await _supabase.from('customers').select('*').eq('id', id).single();
+    if (error || !c) {
+        alert("Σφάλμα φόρτωσης πελάτη: " + (error?.message || "Δεν βρέθηκε"));
+        return;
+    }
+    document.getElementById('mName').value = c.name || '';
     document.getElementById('mAfm').value = c.afm || '';
     document.getElementById('mDoy').value = c.doy || '';
     document.getElementById('mCity').value = c.city || '';
     document.getElementById('mPhone').value = c.phone || '';
-    window.tempPrices = Array.isArray(c.pricelist) ? c.pricelist : [];
+    window.tempPrices = Array.isArray(c.pricelist) ? c.pricelist.map(item => ({ ...item })) : [];
     window.renderPrices();
     window.prepareNextProductEntry();
     document.getElementById('custModal').style.display = 'flex';

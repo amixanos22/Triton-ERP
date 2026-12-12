@@ -1,4 +1,4 @@
-       <!DOCTYPE html>
+         <!DOCTYPE html>
 <html lang="el">
 <head>
   <meta charset="UTF-8">
@@ -8519,8 +8519,24 @@ function _getCustomerPricingForProduct(prodOrQuery) {
             transporter: trVal,
             notes: notesVal,
             total: totalVal,
+            shouldPrint: Boolean(shouldPrint),
             items: items
         };
+
+        try {
+            var serialized = JSON.stringify(invoicePayload);
+            sessionStorage.setItem("triton_order_for_invoice", serialized);
+            localStorage.setItem("triton_order_for_invoice_backup", JSON.stringify({
+                ts: Date.now(),
+                data: invoicePayload
+            }));
+            localStorage.setItem("triton_pending_invoice_route", JSON.stringify({
+                distribution: distVal,
+                transporter: trVal,
+                notes: notesVal,
+                updatedAt: Date.now()
+            }));
+        } catch (_) {}
 
         if (resolvedCust) {
             window.currentCustomer = resolvedCust;
@@ -8541,7 +8557,9 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         qdoSetFieldVal(["tritonTransportField", "transportField", "transporterField", "transporter", "[name='transporter']"], trVal);
         qdoSetFieldVal(["invNotes", "orderNotes", "notes", "remarks", "[name='notes']"], notesVal);
 
-        qdoPopulateMainInvoiceTable(items);
+        if (typeof qdoPopulateMainInvoiceTable === "function") {
+            qdoPopulateMainInvoiceTable(items);
+        }
 
         window.dispatchEvent(new CustomEvent("triton:order-to-invoice", { detail: invoicePayload }));
 
@@ -8550,13 +8568,19 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         var draftModal = document.getElementById(QDO_MODAL_ID);
         if (draftModal) draftModal.style.setProperty("display", "none", "important");
 
+        var isInvoicePage = /invoice\.html/i.test(location.pathname || location.href);
+        if (!isInvoicePage) {
+            var targetUrl = "invoice.html" + (shouldPrint ? "?print=1" : "");
+            window.location.href = targetUrl;
+            return;
+        }
+
         if (shouldPrint) {
             setTimeout(function () {
                 try { window.print(); } catch (e) {}
             }, 180);
         }
     }
-
     function qdoCollectDraftFormSnapshot() {
         var custName = qdoClean(document.getElementById("qdo_cust_name") && document.getElementById("qdo_cust_name").value);
         var afmRaw = qdoClean(document.getElementById("qdo_cust_afm") && document.getElementById("qdo_cust_afm").value);

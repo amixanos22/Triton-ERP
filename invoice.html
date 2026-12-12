@@ -10818,6 +10818,253 @@ async function hydrateInvoiceFromOrder() {
     setTimeout(window.tritonApplyPendingOrderToInvoice, 500);
   }
 })();
+                  (function () {
+  if (window.__tritonInvoicePayloadWatcherInstalled) return;
+  window.__tritonInvoicePayloadWatcherInstalled = true;
+
+  var appliedOnce = false;
+
+  function cTxt(v) {
+    return String(v || "").replace(/\s+/g, " ").trim();
+  }
+
+  function nVal(v, fb) {
+    if (v === undefined || v === null || v === "") return fb ?? 0;
+    var n = parseFloat(String(v).replace(/[€\s]/g, "").replace(",", ".").trim());
+    return Number.isFinite(n) ? n : (fb ?? 0);
+  }
+
+  function hasInvoiceFormRendered() {
+    if (document.getElementById("masterKey") && !document.querySelector("table tbody tr")) {
+      return false;
+    }
+    return Boolean(
+      document.querySelector("table tbody tr") ||
+      document.getElementById("itemsBody") ||
+      document.querySelector("textarea")
+    );
+  }
+
+  function readPayloadNow() {
+    var orderData = null;
+
+    try {
+      var rawS = sessionStorage.getItem("triton_order_for_invoice");
+      if (rawS) {
+        orderData = JSON.parse(rawS);
+      }
+    } catch (_) {}
+
+    if (!orderData || typeof orderData !== "object") {
+      try {
+        var rawB = localStorage.getItem("triton_order_for_invoice_backup");
+        if (rawB) {
+          var pB = JSON.parse(rawB);
+          var cand = pB && pB.data ? pB.data : pB;
+          var ts = pB && pB.ts ? Number(pB.ts) : 0;
+          if (cand && typeof cand === "object" && (!ts || (Date.now() - ts) < 1000 * 60 * 30)) {
+            orderData = cand;
+          }
+        }
+      } catch (_) {}
+    }
+
+    var pendingRoute = null;
+    try {
+      var rawR = localStorage.getItem("triton_pending_invoice_route");
+      if (rawR) {
+        var pR = JSON.parse(rawR);
+        pendingRoute = pR && pR.data ? pR.data : pR;
+      }
+    } catch (_) {}
+
+    if (!orderData && pendingRoute && typeof pendingRoute === "object") {
+      orderData = {};
+    }
+
+    if (orderData && pendingRoute && typeof pendingRoute === "object") {
+      if (!cTxt(orderData.distribution) && cTxt(pendingRoute.distribution)) {
+        orderData.distribution = cTxt(pendingRoute.distribution);
+      }
+      if (!cTxt(orderData.transporter) && cTxt(pendingRoute.transporter)) {
+        orderData.transporter = cTxt(pendingRoute.transporter);
+      }
+      if (!cTxt(orderData.notes) && cTxt(pendingRoute.notes)) {
+        orderData.notes = cTxt(pendingRoute.notes);
+      }
+    }
+
+    return orderData;
+  }
+
+  function ensureRows(tbody, neededCount) {
+    var existing = Array.from(tbody.querySelectorAll("tr")).filter(function (tr) {
+      return tr.querySelector("input");
+    });
+
+    while (existing.length < neededCount) {
+      var base = existing[existing.length - 1] || tbody.querySelector("tr");
+      if (!base) break;
+      var clone = base.cloneNode(true);
+      clone.querySelectorAll("input").forEach(function (inp) {
+        var k = ((inp.name || "") + " " + (inp.id || "") + " " + (inp.className || "") + " " + (inp.placeholder || "")).toLowerCase();
+        if (k.includes("qty") || k.includes("ποσ")) inp.value = "1";
+        else if (k.includes("vat") || k.includes("φπα")) inp.value = "13";
+        else if (k.includes("disc") || k.includes("εκπτ")) inp.value = "0";
+        else inp.value = "";
+      });
+      tbody.appendChild(clone);
+      existing.push(clone);
+    }
+
+    return existing;
+  }
+
+  function fillItemsIntoInvoice(items) {
+    if (!Array.isArray(items) || !items.length) return false;
+    var tbody =
+      document.getElementById("itemsBody") ||
+      document.getElementById("invoiceItemsBody") ||
+      document.querySelector("table tbody");
+    if (!tbody) return false;
+
+    var rows = ensureRows(tbody, items.length);
+    var filled = false;
+
+    items.forEach(function (it, idx) {
+      var row = rows[idx];
+      if (!row) return;
+
+      var inputs = Array.from(row.querySelectorAll("input"));
+      if (!inputs.length) return;
+
+      var descInp =
+        row.querySelector(".item-desc") ||
+        inputs.find(function (i) {
+          var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
+          return s.includes("desc") || s.includes("prod") || s.includes("είδος") || s.includes("περιγρ");
+        }) ||
+        inputs[0];
+
+      var qtyInp =
+        row.querySelector(".item-qty") ||
+        inputs.find(function (i) {
+          var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
+          return s.includes("qty") || s.includes("ποσ");
+        }) ||
+        inputs[1];
+
+      var priceInp =
+        row.querySelector(".item-price") ||
+        inputs.find(function (i) {
+          var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
+          return s.includes("price") || s.includes("τιμ") || s.includes("ax") || s.includes("αξ");
+        }) ||
+        inputs[2];
+
+      var discInp =
+        row.querySelector(".item-disc") ||
+        inputs.find(function (i) {
+          var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
+          return s.includes("disc") || s.includes("εκπτ");
+        });
+
+      var vatInp =
+        row.querySelector(".item-vat") ||
+        inputs.find(function (i) {
+          var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
+          return s.includes("vat") || s.includes("φπα");
+        });
+
+      var descVal = cTxt(it.description || it.product_name || it.name || it.title || "");
+      var qtyVal = nVal(it.quantity ?? it.qty, 1);
+      var priceVal = nVal(it.price ?? it.unit_price, 0);
+      var discVal = nVal(it.discount ?? it.disc, 0);
+      var vatVal = nVal(it.vat ?? it.vat_rate, 13);
+
+      if (descInp && descVal) {
+        descInp.value = descVal;
+        descInp.dispatchEvent(new Event("input", { bubbles: true }));
+        descInp.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      if (qtyInp) {
+        qtyInp.value = String(qtyVal);
+        qtyInp.dispatchEvent(new Event("input", { bubbles: true }));
+        qtyInp.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      if (priceInp) {
+        priceInp.value = priceVal.toFixed(2);
+        priceInp.dispatchEvent(new Event("input", { bubbles: true }));
+        priceInp.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      if (discInp) {
+        discInp.value = String(discVal);
+        discInp.dispatchEvent(new Event("input", { bubbles: true }));
+        discInp.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      if (vatInp) {
+        vatInp.value = String(vatVal);
+        vatInp.dispatchEvent(new Event("input", { bubbles: true }));
+        vatInp.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+
+      filled = true;
+    });
+
+    ["recalcInvoiceTotals", "calculateTotals", "updateTotals", "updateLineAndTotals", "computeTotals"].forEach(function (fn) {
+      if (typeof window[fn] === "function") {
+        try { window[fn](); } catch (_) {}
+      }
+    });
+
+    return filled;
+  }
+
+  function tryApplyWhenReady() {
+    if (appliedOnce || !hasInvoiceFormRendered()) return;
+    var orderData = readPayloadNow();
+    if (!orderData) return;
+
+    var itemsDone = fillItemsIntoInvoice(orderData.items);
+
+    var notesText = cTxt(orderData.notes || "");
+    if (notesText) {
+      var ta = document.querySelector("textarea");
+      if (ta && !cTxt(ta.value)) {
+        ta.value = notesText;
+        ta.dispatchEvent(new Event("input", { bubbles: true }));
+        ta.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+
+    if (typeof window.hideUnwantedBottomButtonsAndAddRouteFields === "function") {
+      try { window.hideUnwantedBottomButtonsAndAddRouteFields(orderData); } catch (_) {}
+    }
+
+    if (itemsDone || cTxt(orderData.distribution) || cTxt(orderData.transporter)) {
+      appliedOnce = true;
+      try {
+        sessionStorage.removeItem("triton_order_for_invoice");
+        localStorage.removeItem("triton_order_for_invoice_backup");
+      } catch (_) {}
+    }
+  }
+
+  var obs = new MutationObserver(function () {
+    if (!appliedOnce) tryApplyWhenReady();
+  });
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+
+  setInterval(function () {
+    if (!appliedOnce) tryApplyWhenReady();
+  }, 400);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", tryApplyWhenReady);
+  } else {
+    tryApplyWhenReady();
+  }
+})();
 </script>
 </body>
 </html>

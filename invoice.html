@@ -266,7 +266,51 @@ document.addEventListener('DOMContentLoaded', async () => {
   
 </head>
 <body>
-  
+  <script>
+window.calculateTotal = function () {
+    var net = 0, vat = 0;
+    document.querySelectorAll(".item-row, .invoice-row, .inv-row, #itemsList > div, #itemsContainer > div").forEach(function (row) {
+        var qEl = row.querySelector(".row-qty, .item-qty");
+        var pEl = row.querySelector(".row-price, .item-price");
+        var dEl = row.querySelector(".row-disc, .item-disc");
+        var vEl = row.querySelector(".row-vat, .item-vat");
+
+        var q = parseFloat(String((qEl && qEl.value) || 0).replace(",", ".")) || 0;
+        var p = parseFloat(String((pEl && pEl.value) || 0).replace(",", ".")) || 0;
+        var d = parseFloat(String((dEl && dEl.value) || 0).replace(",", ".")) || 0;
+        var vRate = parseFloat(String((vEl && vEl.value) || row.getAttribute("data-vat") || 24).replace(",", ".")) || 24;
+        if (vRate > 0 && vRate < 1) vRate = vRate * 100;
+
+        var lineNet = (q * p) * (1 - d / 100);
+        var lineVat = lineNet * (vRate / 100);
+        net += lineNet;
+        vat += lineVat;
+    });
+
+    net = Math.round(net * 100) / 100;
+    vat = Math.round(vat * 100) / 100;
+    var total = Math.round((net + vat) * 100) / 100;
+
+    var fmt = function (n) {
+        return n.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+    };
+
+    ["netAmount", "footerSubtotal"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.tagName === "INPUT" ? (el.value = net.toFixed(2)) : (el.textContent = fmt(net));
+    });
+    ["vatAmount", "footerVat"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.tagName === "INPUT" ? (el.value = vat.toFixed(2)) : (el.textContent = fmt(vat));
+    });
+    ["finalValue", "totalAmount", "footerGrandTotal"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.tagName === "INPUT" ? (el.value = total.toFixed(2)) : (el.textContent = fmt(total));
+    });
+
+    return { net: net, vat: vat, total: total };
+};
+</script>
   
 <div class="top-banner">
     <div><span style="font-size: 1.5rem; margin-right: 10px;">🏢</span> ΣΥΣΤΗΜΑ ΔΙΑΧΕΙΡΙΣΗΣ v1.0</div>

@@ -10160,6 +10160,117 @@ async function hydrateInvoiceFromOrder() {
     window.addEventListener("load", runImport);
 })();
 </script>
+   <script>
+(function () {
+  function tritonCleanValue(val) {
+    if (val === undefined || val === null) return "";
+    const s = String(val).trim();
+    if (!s || s === "undefined" || s === "null" || s === "—" || s === "-") return "";
+    return s;
+  }
+
+  function tritonReadRoutePayload() {
+    let dist = "";
+    let trans = "";
+
+    try {
+      const rawRoute = localStorage.getItem("triton_pending_invoice_route");
+      if (rawRoute) {
+        const r = JSON.parse(rawRoute);
+        dist = tritonCleanValue(r.distribution || r.route);
+        trans = tritonCleanValue(r.transporter || r.transport);
+      }
+    } catch (e) {}
+
+    if (!dist || !trans) {
+      try {
+        const rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
+        if (rawBackup) {
+          const b = JSON.parse(rawBackup);
+          const d = b && b.data ? b.data : b;
+          if (!dist) dist = tritonCleanValue(d.distribution);
+          if (!trans) trans = tritonCleanValue(d.transporter);
+        }
+      } catch (e) {}
+    }
+
+    if (!dist || !trans) {
+      try {
+        const rawSess = sessionStorage.getItem("triton_order_for_invoice");
+        if (rawSess) {
+          const s = JSON.parse(rawSess);
+          const d = s && s.data ? s.data : s;
+          if (!dist) dist = tritonCleanValue(d.distribution);
+          if (!trans) trans = tritonCleanValue(d.transporter);
+        }
+      } catch (e) {}
+    }
+
+    return { dist, trans };
+  }
+
+  function tritonUpgradeBadges() {
+    const distBadge = document.getElementById("invDistributionBadge");
+    const distSpan = document.getElementById("invDistributionText");
+    const transBadge = document.getElementById("invTransporterBadge");
+    const transSpan = document.getElementById("invTransporterText");
+
+    if (distBadge && distSpan && !distBadge.dataset.tritonUpgraded) {
+      distBadge.dataset.tritonUpgraded = "1";
+      distBadge.style.cssText =
+        "background:#e0f7fa;color:#002d5c;border:1px solid #00b4d8;padding:6px 12px;border-radius:8px;display:flex;align-items:center;gap:8px;min-width:220px;";
+      const prevEmoji = distBadge.querySelector("span:first-child");
+      const emojiText = prevEmoji && prevEmoji.textContent.trim().length <= 3 ? prevEmoji.textContent.trim() : "🚚";
+      distBadge.innerHTML =
+        '<span style="font-weight:800;font-size:0.78rem;letter-spacing:0.03em;color:#0077b6;white-space:nowrap;">' +
+        emojiText +
+        ' ΔΙΑΝΟΜΗ:</span>' +
+        '<span id="invDistributionText" style="background:#ffffff;color:#002d5c;border:1px solid #00b4d8;border-radius:6px;padding:5px 10px;font-weight:700;font-size:0.85rem;min-width:115px;display:inline-block;white-space:nowrap;">—</span>';
+    }
+
+    if (transBadge && transSpan && !transBadge.dataset.tritonUpgraded) {
+      transBadge.dataset.tritonUpgraded = "1";
+      transBadge.style.cssText =
+        "background:#ffffff;color:#002d5c;border:1px solid #002d5c;padding:6px 12px;border-radius:8px;display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:360px;";
+      const prevEmojiT = transBadge.querySelector("span:first-child");
+      const emojiTextT = prevEmojiT && prevEmojiT.textContent.trim().length <= 3 ? prevEmojiT.textContent.trim() : "🚛";
+      transBadge.innerHTML =
+        '<span style="font-weight:800;font-size:0.78rem;letter-spacing:0.03em;color:#002d5c;white-space:nowrap;">' +
+        emojiTextT +
+        ' ΜΕΤΑΦΟΡΙΚΗ:</span>' +
+        '<span id="invTransporterText" style="background:#f4fbfd;color:#002d5c;border:1px solid #0077b6;border-radius:6px;padding:5px 10px;font-weight:700;font-size:0.85rem;flex:1 1 auto;display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="">—</span>';
+    }
+  }
+
+  function tritonApplyRouteValues() {
+    tritonUpgradeBadges();
+    const { dist, trans } = tritonReadRoutePayload();
+    const dEl = document.getElementById("invDistributionText");
+    const tEl = document.getElementById("invTransporterText");
+
+    if (dEl) {
+      dEl.textContent = dist || "—";
+    }
+    if (tEl) {
+      tEl.textContent = trans || "—";
+      tEl.title = trans || "";
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    tritonApplyRouteValues();
+    let attempts = 0;
+    const timer = setInterval(function () {
+      attempts++;
+      tritonApplyRouteValues();
+      if (attempts >= 20) clearInterval(timer);
+    }, 250);
+  });
+
+  window.addEventListener("load", tritonApplyRouteValues);
+  window.addEventListener("storage", tritonApplyRouteValues);
+})();
+</script>        
 </body>
 </html>
             

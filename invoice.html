@@ -10663,6 +10663,161 @@ async function hydrateInvoiceFromOrder() {
 
   window.tritonRefreshInvoiceLogistics = runInvoiceCustomerLogisticsSync;
 })();
+                  (function () {
+  function numVal(v, fb) {
+    if (v === undefined || v === null || v === "") return fb ?? 0;
+    var n = parseFloat(String(v).replace(/[€\s]/g, "").replace(",", ".").trim());
+    return Number.isFinite(n) ? n : (fb ?? 0);
+  }
+
+  function cleanTxt(v) {
+    return String(v || "").replace(/\s+/g, " ").trim();
+  }
+
+  function ensureInvoiceItemRows(count) {
+    var tbody =
+      document.getElementById("itemsBody") ||
+      document.getElementById("invoiceItemsBody") ||
+      document.querySelector("table tbody");
+    if (!tbody) return [];
+
+    var existing = Array.from(tbody.querySelectorAll("tr")).filter(function (tr) {
+      return tr.querySelector(".item-desc, input[name*='desc' i], input[name*='product' i], input[placeholder*='είδος' i]");
+    });
+
+    while (existing.length < count) {
+      var template = existing[existing.length - 1] || tbody.querySelector("tr");
+      var clone = template ? template.cloneNode(true) : document.createElement("tr");
+      clone.querySelectorAll("input").forEach(function (inp) {
+        if (inp.classList.contains("item-qty")) inp.value = "1";
+        else if (inp.classList.contains("item-price")) inp.value = "0.00";
+        else if (inp.classList.contains("item-disc")) inp.value = "0";
+        else if (inp.classList.contains("item-vat")) inp.value = "13";
+        else inp.value = "";
+      });
+      tbody.appendChild(clone);
+      existing.push(clone);
+    }
+
+    return existing;
+  }
+
+  function triggerInvoiceRecalc() {
+    var fnNames = [
+      "recalcInvoiceTotals",
+      "calculateTotals",
+      "updateTotals",
+      "updateLineAndTotals",
+      "computeTotals",
+      "recalculateAll"
+    ];
+    for (var i = 0; i < fnNames.length; i++) {
+      if (typeof window[fnNames[i]] === "function") {
+        try { window[fnNames[i]](); } catch (_) {}
+      }
+    }
+
+    document.querySelectorAll(".item-qty, .item-price, .item-disc, .item-vat").forEach(function (inp) {
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
+  function applyOrderItemsAndNotesToInvoice(orderData) {
+    if (!orderData || typeof orderData !== "object") return false;
+
+    var applied = false;
+    var items = Array.isArray(orderData.items) ? orderData.items : [];
+
+    if (items.length > 0) {
+      var rows = ensureInvoiceItemRows(items.length);
+      items.forEach(function (it, idx) {
+        var row = rows[idx];
+        if (!row) return;
+
+        var descInp =
+          row.querySelector(".item-desc") ||
+          row.querySelector("input[name*='desc' i], input[name*='product' i], input[placeholder*='είδος' i]");
+        var qtyInp =
+          row.querySelector(".item-qty") ||
+          row.querySelector("input[name*='qty' i], input[placeholder*='ποσ' i]");
+        var priceInp =
+          row.querySelector(".item-price") ||
+          row.querySelector("input[name*='price' i], input[placeholder*='τιμ' i]");
+        var discInp =
+          row.querySelector(".item-disc") ||
+          row.querySelector("input[name*='disc' i], input[placeholder*='εκπτ' i]");
+        var vatInp =
+          row.querySelector(".item-vat") ||
+          row.querySelector("input[name*='vat' i], input[placeholder*='φπα' i]");
+
+        var descVal = cleanTxt(it.description || it.product_name || it.name || it.title || "");
+        var qtyVal = numVal(it.quantity ?? it.qty, 1);
+        var priceVal = numVal(it.price ?? it.unit_price, 0);
+        var discVal = numVal(it.discount ?? it.disc, 0);
+        var vatVal = numVal(it.vat ?? it.vat_rate, 13);
+
+        if (descInp && descVal) descInp.value = descVal;
+        if (qtyInp) qtyInp.value = String(qtyVal);
+        if (priceInp) priceInp.value = priceVal.toFixed(2);
+        if (discInp) discInp.value = String(discVal);
+        if (vatInp) vatInp.value = String(vatVal);
+
+        applied = true;
+      });
+
+      triggerInvoiceRecalc();
+    }
+
+    var notesText = cleanTxt(orderData.notes || "");
+    if (notesText) {
+      var notesArea =
+        document.getElementById("invoiceNotes") ||
+        document.getElementById("invNotes") ||
+        document.getElementById("docNotes") ||
+        document.querySelector("textarea");
+      if (notesArea && !cleanTxt(notesArea.value)) {
+        notesArea.value = notesText;
+        notesArea.dispatchEvent(new Event("input", { bubbles: true }));
+        notesArea.dispatchEvent(new Event("change", { bubbles: true }));
+        applied = true;
+      }
+    }
+
+    if (typeof window.hideUnwantedBottomButtonsAndAddRouteFields === "function") {
+      window.hideUnwantedBottomButtonsAndAddRouteFields(orderData);
+    }
+
+    return applied;
+  }
+
+  window.tritonApplyPendingOrderToInvoice = function () {
+    var payload = null;
+    if (typeof window.readPendingInvoiceOrderPayload === "function") {
+      payload = window.readPendingInvoiceOrderPayload();
+    }
+    if (!payload && window.__tritonOrderForInvoice && typeof window.__tritonOrderForInvoice === "object") {
+      payload = window.__tritonOrderForInvoice;
+    }
+    if (!payload) return false;
+
+    var ok = applyOrderItemsAndNotesToInvoice(payload);
+    if (ok) {
+      try { localStorage.removeItem("triton_order_for_invoice_backup"); } catch (_) {}
+    }
+    return ok;
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      setTimeout(window.tritonApplyPendingOrderToInvoice, 120);
+      setTimeout(window.tritonApplyPendingOrderToInvoice, 500);
+    });
+  } else {
+    setTimeout(window.tritonApplyPendingOrderToInvoice, 120);
+    setTimeout(window.tritonApplyPendingOrderToInvoice, 500);
+  }
+})();
 </script>
 </body>
 </html>

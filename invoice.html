@@ -2644,39 +2644,60 @@ document.addEventListener('DOMContentLoaded', async function() {
     };
 
     // 2. Εφαρμογή τιμοκαταλόγου πελάτη απευθείας από τη βάση Πελατών + Προϊόντων
-    window.applyCustomerPricingContext = async function (cust) {
-        const freshCust = await fetchFreshCustomer(cust);
-        await refreshProductsCatalog();
+     window.applyCustomerPricingContext = function(cust) {
+    window.currentCustomerPricelist = Array.isArray(cust?.pricelist)
+        ? cust.pricelist.map(x => ({ ...x }))
+        : (Array.isArray(cust?.price_list) ? cust.price_list.map(x => ({ ...x })) : []);
 
-        window.currentCustomer = freshCust || cust || null;
-        window.currentCustomerId = freshCust?.id || cust?.id || window.currentCustomerId || null;
-        window.currentCustomerPricelist = extractCustomerPricelist(freshCust || cust);
-        window.currentCustomerDiscount = parseNum(
-            freshCust?.discount ?? freshCust?.default_discount ?? cust?.discount ?? 0,
-            0
-        );
+    window.currentCustomerDiscount = Math.abs(
+        parseFloat(String(cust?.discount ?? cust?.default_discount ?? 0).replace(',', '.')) || 0
+    );
 
-        document.querySelectorAll(".item-row, .invoice-row, .inv-row").forEach(row => {
-            const codeVal = row.querySelector(".row-code")?.value?.trim() || "";
-            const descVal = row.querySelector(".row-desc")?.value?.trim() || "";
-            if (!codeVal && !descVal) return;
+    const rows = document.querySelectorAll('#itemsContainer > div, .item-row, .invoice-row');
+    rows.forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        const codeEl = row.querySelector('.row-code, .item-code') || inputs[0];
+        const descEl = row.querySelector('.row-desc, .item-desc') || inputs[1];
+        const priceEl = row.querySelector('.row-price, .item-price') || inputs[3];
+        const discEl = row.querySelector('.row-disc, .item-disc') || inputs[4];
 
-            const resolved = window.resolveProductForCustomer({ code: codeVal, name: descVal });
-            if (resolved) {
-                const priceEl = row.querySelector(".row-price");
-                const discEl = row.querySelector(".row-disc");
-                if (priceEl) priceEl.value = resolved.price.toFixed(2);
-                if (discEl) discEl.value = resolved.discount;
-                row.dataset.vat = resolved.vat ?? 24;
-                row.setAttribute("data-vat", resolved.vat ?? 24);
+        const codeVal = codeEl?.value?.trim() || '';
+        const descVal = descEl?.value?.trim() || '';
+        if (!codeVal && !descVal) return;
+
+        const resolved = typeof window.resolveProductForCustomer === 'function'
+            ? window.resolveProductForCustomer({ code: codeVal, name: descVal })
+            : null;
+
+        if (resolved) {
+            if (priceEl) priceEl.value = Number(resolved.price || 0).toFixed(2);
+            if (discEl) discEl.value = Number(resolved.discount || 0);
+            const vat = resolved.vat ?? 13;
+            row.setAttribute('data-vat', vat);
+            row.dataset.vat = vat;
+
+            // Αν υπάρχει συνάρτηση υπολογισμού γραμμής, την καλούμε ώστε να ενημερωθεί και η ΑΞΙΑ
+            if (typeof window.recalcLineAndTotals === 'function') {
+                const qtyEl = row.querySelector('.item-qty, .row-qty') || inputs[2];
+                const calc = window.recalcLineAndTotals(
+                    qtyEl?.value ?? 1,
+                    resolved.price,
+                    resolved.discount,
+                    vat
+                );
+                const rowTotalEl = row.querySelector('.item-total, .row-total') || row.children[6];
+                if (rowTotalEl && calc) {
+                    // Αν το rowTotal δείχνει καθαρή αξία (4.27) ή με ΦΠΑ, έλεγξε τι περιμένει η οθόνη σου
+                    rowTotalEl.innerText = calc.lineNet.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + ' €';
+                }
             }
-        });
-
-        if (typeof window.calculateTotal === "function") {
-            window.calculateTotal();
         }
-    };
+    });
 
+    if (typeof window.calculateTotal === 'function') {
+        window.calculateTotal();
+    }
+};
     // 3. Όταν επιλέγεις προϊόν από την αναζήτηση (#product-results)
     document.addEventListener("mousedown", function (e) {
         const itemEl = e.target.closest("#product-results > div");

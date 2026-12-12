@@ -790,52 +790,119 @@ document.addEventListener('input', function(e) {
     window.currentCustomerPricelist = window.currentCustomerPricelist || [];
 window.currentCustomerDiscount = window.currentCustomerDiscount || 0;
 
-window.resolveProductForCustomer = function(productOrQuery) {
-    const isObj = typeof productOrQuery === 'object' && productOrQuery !== null;
-    const codeQ = String(isObj ? (productOrQuery.code || '') : productOrQuery || '').trim().toLowerCase();
-    const nameQ = String(isObj ? (productOrQuery.name || '') : productOrQuery || '').trim().toLowerCase();
+ window.resolveProductForCustomer = function (productOrQuery) {
+    const isObj = typeof productOrQuery === "object" && productOrQuery !== null;
+    const codeQ = String(isObj ? (productOrQuery.code || productOrQuery.product_code || "") : (productOrQuery || "")).trim().toLowerCase();
+    const nameQ = String(isObj ? (productOrQuery.name || productOrQuery.product_name || "") : (productOrQuery || "")).trim().toLowerCase();
+    const normQ = typeof window._normLabel === "function" ? window._normLabel(nameQ) : nameQ;
 
     const custList = Array.isArray(window.currentCustomerPricelist) ? window.currentCustomerPricelist : [];
     const custMatch = custList.find(item => {
-        const iCode = String(item?.code || item?.product_code || '').trim().toLowerCase();
-        const iName = String(item?.name || item?.product_name || '').trim().toLowerCase();
-        return (codeQ && iCode === codeQ) || (nameQ && iName === nameQ) || (nameQ && iName.includes(nameQ));
+        if (!item || typeof item !== "object") return false;
+        const iCode = String(item.code ?? item.product_code ?? "").trim().toLowerCase();
+        const iName = String(item.name ?? item.product_name ?? "").trim().toLowerCase();
+        const iNorm = typeof window._normLabel === "function" ? window._normLabel(iName) : iName;
+        return (
+            (codeQ && iCode && iCode === codeQ) ||
+            (nameQ && iName && iName === nameQ) ||
+            (normQ && iNorm && iNorm === normQ) ||
+            (nameQ && iName && iName.includes(nameQ))
+        );
     });
 
     const globalList = Array.isArray(window.allProducts) ? window.allProducts : [];
-    const globalMatch = isObj ? productOrQuery : globalList.find(item => {
-        const iCode = String(item?.code || '').trim().toLowerCase();
-        const iName = String(item?.name || '').trim().toLowerCase();
-        return (codeQ && iCode === codeQ) || (nameQ && iName === nameQ) || (nameQ && iName.includes(nameQ));
-    });
+    const globalMatch = isObj
+        ? productOrQuery
+        : globalList.find(item => {
+            if (!item || typeof item !== "object") return false;
+            const iCode = String(item.code ?? item.product_code ?? "").trim().toLowerCase();
+            const iName = String(item.name ?? item.product_name ?? "").trim().toLowerCase();
+            const iNorm = typeof window._normLabel === "function" ? window._normLabel(iName) : iName;
+            return (
+                (codeQ && iCode && iCode === codeQ) ||
+                (nameQ && iName && iName === nameQ) ||
+                (normQ && iNorm && iNorm === normQ) ||
+                (nameQ && iName && iName.includes(nameQ))
+            );
+        });
 
-    const defaultCustDisc = parseFloat(String(window.currentCustomerDiscount || 0).replace(',', '.')) || 0;
+    const parseNum = (val, fallback = 0) => {
+        if (val === null || val === undefined || String(val).trim() === "") return fallback;
+        const n = parseFloat(String(val).replace(",", "."));
+        return Number.isFinite(n) ? Math.round(n * 100) / 100 : fallback;
+    };
+
+    const defaultCustDisc = Math.abs(parseNum(window.currentCustomerDiscount, 0));
 
     if (custMatch) {
-        const rawPrice = custMatch.price ?? custMatch.custom_price ?? globalMatch?.price ?? 0;
-        const price = Math.round((parseFloat(String(rawPrice).replace(',', '.')) || 0) * 100) / 100;
+        // Η έκπτωση στο modal φαίνεται σαν "-30%" ή "30" -> κρατάμε θετικό ποσοστό έκπτωσης (π.χ. 30)
         const rawDisc = custMatch.discount ?? custMatch.disc ?? defaultCustDisc;
-        const discount = Math.round((parseFloat(String(rawDisc).replace(',', '.')) || 0) * 100) / 100;
+        const discount = Math.abs(parseNum(rawDisc, 0));
+
+        // Ελέγχουμε αν υπάρχει ρητή αρχική τιμή ή τελική τιμή
+        const explicitInitial =
+            custMatch.initial_price ??
+            custMatch.list_price ??
+            custMatch.original_price ??
+            custMatch.base_price ??
+            null;
+
+        const explicitFinal =
+            custMatch.final_price ??
+            custMatch.net_price ??
+            null;
+
+        const rawPrice = custMatch.price ?? custMatch.custom_price ?? custMatch.unit_price ?? null;
+        const globalPrice = parseNum(globalMatch?.price, 0);
+
+        let price = 0;
+        let finalPrice = null;
+
+        if (explicitInitial !== null) {
+            price = parseNum(explicitInitial, globalPrice);
+            finalPrice = explicitFinal !== null
+                ? parseNum(explicitFinal, Math.round(price * (1 - discount / 100) * 100) / 100)
+                : Math.round(price * (1 - discount / 100) * 100) / 100;
+        } else if (rawPrice !== null) {
+            const parsedPrice = parseNum(rawPrice, globalPrice);
+            // Αν υπάρχει και globalPrice μεγαλύτερη από το parsedPrice και έχει έκπτωση, συχνά το parsedPrice είναι ήδη τελική τιμή
+            if (discount > 0 && globalPrice > parsedPrice && Math.abs(Math.round(globalPrice * (1 - discount / 100) * 100) / 100 - parsedPrice) <= 0.02) {
+                price = globalPrice;
+                finalPrice = parsedPrice;
+            } else {
+                price = parsedPrice;
+                finalPrice = explicitFinal !== null
+                    ? parseNum(explicitFinal, Math.round(price * (1 - discount / 100) * 100) / 100)
+                    : Math.round(price * (1 - discount / 100) * 100) / 100;
+            }
+        } else {
+            price = globalPrice;
+            finalPrice = Math.round(price * (1 - discount / 100) * 100) / 100;
+        }
+
         const vat = custMatch.vat_percent ?? custMatch.vat ?? globalMatch?.vat_percent ?? globalMatch?.vat ?? 24;
 
         return {
-            code: custMatch.code || custMatch.product_code || globalMatch?.code || '',
-            name: custMatch.name || custMatch.product_name || globalMatch?.name || '',
+            code: custMatch.code || custMatch.product_code || globalMatch?.code || "",
+            name: custMatch.name || custMatch.product_name || globalMatch?.name || "",
             price,
             discount,
+            final_price: finalPrice,
             vat,
             fromCustomerPricelist: true
         };
     }
 
     if (globalMatch) {
-        const price = Math.round((parseFloat(String(globalMatch.price ?? 0).replace(',', '.')) || 0) * 100) / 100;
+        const price = parseNum(globalMatch.price, 0);
+        const finalPrice = Math.round(price * (1 - defaultCustDisc / 100) * 100) / 100;
         const vat = globalMatch.vat_percent ?? globalMatch.vat ?? 24;
         return {
-            code: globalMatch.code || '',
-            name: globalMatch.name || '',
+            code: globalMatch.code || "",
+            name: globalMatch.name || "",
             price,
             discount: defaultCustDisc,
+            final_price: finalPrice,
             vat,
             fromCustomerPricelist: false
         };
@@ -843,7 +910,6 @@ window.resolveProductForCustomer = function(productOrQuery) {
 
     return null;
 };
-
 window.applyCustomerPricingContext = function(cust) {
     window.currentCustomerPricelist = Array.isArray(cust?.pricelist)
         ? cust.pricelist

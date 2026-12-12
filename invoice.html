@@ -10581,16 +10581,42 @@ async function hydrateInvoiceFromOrder() {
 </script>
            <script>
 (function () {
-    function clearDefaultLogistics() {
+    let userTouchedDist = false;
+    let userTouchedTr = false;
+
+    function enforceBlankLogistics() {
         const dist = document.getElementById("tritonDistributionField");
         const tr = document.getElementById("tritonTransportField");
-        if (dist && dist.value.trim() === "ΓΕΝΙΚΟ / ΑΛΛΟ") dist.value = "";
-        if (tr) tr.value = "";
+
+        if (dist && !userTouchedDist && (dist.value.trim() === "ΓΕΝΙΚΟ / ΑΛΛΟ" || dist.dataset.autoFilled === "1")) {
+            dist.value = "";
+        }
+        if (tr && !userTouchedTr && (tr.value.includes("ΜΑΡΙΝΟΣ") || tr.dataset.autoFilled === "1")) {
+            tr.value = "";
+        }
     }
 
+    document.addEventListener("input", (e) => {
+        if (e.target?.id === "tritonDistributionField") userTouchedDist = true;
+        if (e.target?.id === "tritonTransportField") userTouchedTr = true;
+    }, true);
+
+    document.addEventListener("change", (e) => {
+        if (e.target?.id === "tritonDistributionField") userTouchedDist = true;
+        if (e.target?.id === "tritonTransportField") userTouchedTr = true;
+    }, true);
+
+    // Όταν αλλάζει πελάτης, ξανα-μηδενίζουμε την αυτόματη προεπιλογή μέχρι να διαλέξεις εσύ
+    document.addEventListener("change", (e) => {
+        if (e.target?.id === "custName" || e.target?.id === "custAfm") {
+            userTouchedDist = false;
+            userTouchedTr = false;
+            [100, 300, 700, 1500].forEach(ms => setTimeout(enforceBlankLogistics, ms));
+        }
+    }, true);
+
     window.addEventListener("DOMContentLoaded", () => {
-        setTimeout(clearDefaultLogistics, 100);
-        setTimeout(clearDefaultLogistics, 500);
+        [100, 300, 700, 1500, 2500].forEach(ms => setTimeout(enforceBlankLogistics, ms));
     });
 })();
 </script>

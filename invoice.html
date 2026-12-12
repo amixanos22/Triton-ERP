@@ -3276,135 +3276,177 @@ function _getCustomerPricingForProduct(prodOrQuery) {
 (function () {
     const getSb = () => window.client || window._supabase || window.supabase || null;
 
-    function normStr(s) {
-        return String(s || "")
+    function parseNum(val, fallback = 0) {
+        if (val === undefined || val === null || val === "") return fallback;
+        const n = parseFloat(String(val).replace(",", ".").trim());
+        return Number.isFinite(n) ? n : fallback;
+    }
+
+    function round2(n) {
+        return Math.round(parseNum(n, 0) * 100) / 100;
+    }
+
+    function normText(v) {
+        return String(v ?? "").trim().toLowerCase();
+    }
+
+    function normTokens(str) {
+        return String(str || "")
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")
+            .replace(/^[0-9a-zA-Z]+\s*-\s*/, "")
             .replace(/[().,\-_/\\]+/g, " ")
             .replace(/\s+/g, " ")
             .trim()
-            .toLowerCase();
+            .toLowerCase()
+            .split(" ")
+            .filter(Boolean)
+            .sort()
+            .join(" ");
     }
 
-    function numVal(v, def = 0) {
-        if (v === undefined || v === null || v === "") return def;
-        const n = parseFloat(String(v).replace(",", ".").trim());
-        return Number.isFinite(n) ? n : def;
+    // Διατηρεί την ΑΡΧΙΚΗ τιμή χωρίς να την πολλαπλασιάζει με την έκπτωση κατά τη φόρτωση
+    function extractCleanCustomerPricelist(customer) {
+        if (!customer) return [];
+        const rawList = Array.isArray(customer.pricelist)
+            ? customer.pricelist
+            : (Array.isArray(customer.price_list) ? customer.price_list : []);
+
+        return rawList
+            .filter(item => item && typeof item === "object")
+            .map(item => ({
+                id: item.product_id ?? item.id ?? null,
+                code: String(item.code ?? item.product_code ?? "").trim(),
+                name: String(item.name ?? item.product_name ?? item.description ?? "").trim(),
+                price: round2(item.price ?? item.custom_price ?? item.unit_price ?? 0),
+                discount: Math.abs(parseNum(item.discount ?? item.disc ?? 0, 0)),
+                vat: item.vat_percent ?? item.vat ?? null
+            }));
     }
 
-    // Βρίσκει την τιμή πρώτα στον τιμοκατάλογο πελάτη και μετά στα προϊόντα
-    function getEffectivePriceAndDiscount(code, name, fallbackProd) {
-        const cCode = String(code || "").trim().toLowerCase();
-        const cNameNorm = normStr(name);
-        const pNameNorm = normStr(fallbackProd?.name);
+    // Ενιαία επίλυση: Πρώτα τιμοκατάλογος πελάτη (αρχική τιμή + έκπτωση), αλλιώς γενικός κατάλογος products
+    window.resolveProductForCustomer = function (productOrQuery) {
+        const isObj = typeof productOrQuery === "object" && productOrQuery !== null;
+        const idQ = normText(isObj ? (productOrQuery.id ?? productOrQuery.product_id ?? "") : "");
+        const codeQ = normText(isObj ? (productOrQuery.code ?? productOrQuery.product_code ?? "") : productOrQuery);
+        const nameQ = normText(isObj ? (productOrQuery.name ?? productOrQuery.product_name ?? "") : productOrQuery);
+        const normQ = normTokens(nameQ);
 
-        const custList = Array.isArray(window.currentCustomerPricelist)
-            ? window.currentCustomerPricelist
-            : (Array.isArray(window.currentCustomer?.pricelist) ? window.currentCustomer.pricelist : []);
+        const globalList = Array.isArray(window.allProducts) ? window.allProducts : [];
+        const globalProd = (isObj && productOrQuery.price !== undefined)
+            ? productOrQuery
+            : globalList.find(p => {
+                const pId = normText(p?.id);
+                const pCode = normText(p?.code);
+                const pName = normText(p?.name);
+                return (idQ && pId === idQ) ||
+                       (codeQ && pCode === codeQ) ||
+                       (nameQ && pName === nameQ) ||
+                       (normQ && normTokens(pName) === normQ);
+            });
 
-        const custItem = custList.find(item => {
-            if (!item || typeof item !== "object") return false;
-            const iCode = String(item.code ?? item.product_code ?? "").trim().toLowerCase();
-            const iNameNorm = normStr(item.name ?? item.product_name ?? item.description ?? "");
-            if (cCode && iCode && iCode === cCode) return true;
-            if (cNameNorm && iNameNorm && iNameNorm === cNameNorm) return true;
-            if (pNameNorm && iNameNorm && iNameNorm === pNameNorm) return true;
-            return false;
+        const effId = idQ || normText(globalProd?.id);
+        const effCode = codeQ || normText(globalProd?.code);
+        const effName = nameQ || normText(globalProd?.name);
+        const effNorm = normTokens(effName);
+
+        const custList = Array.isArray(window.currentCustomerPricelist) ? window.currentCustomerPricelist : [];
+        const custMatch = custList.find(item => {
+            const iId = normText(item?.id ?? item?.product_id);
+            const iCode = normText(item?.code ?? item?.product_code);
+            const iName = normText(item?.name ?? item?.product_name);
+            return (effId && iId === effId) ||
+                   (effCode && iCode === effCode) ||
+                   (effName && iName === effName) ||
+                   (effNorm && normTokens(iName) === effNorm);
         });
 
-        if (custItem) {
-            const rawPrice = numVal(custItem.price ?? custItem.custom_price ?? 0, 0);
-            const disc = numVal(custItem.discount ?? custItem.disc ?? window.currentCustomerDiscount ?? 0, 0);
-            const finalPrice = disc > 0 ? rawPrice * (1 - disc / 100) : rawPrice;
+        const defaultDisc = Math.abs(parseNum(window.currentCustomerDiscount, 0));
+        const vat = custMatch?.vat ?? custMatch?.vat_percent ?? globalProd?.vat_percent ?? globalProd?.vat ?? 24;
+
+        if (custMatch && custMatch.price !== undefined && custMatch.price !== null && String(custMatch.price).trim() !== "") {
             return {
-                price: Math.round(finalPrice * 100) / 100,
-                discount: disc,
+                code: custMatch.code || globalProd?.code || "",
+                name: custMatch.name || globalProd?.name || "",
+                price: round2(custMatch.price),
+                discount: custMatch.discount !== undefined && custMatch.discount !== null
+                    ? Math.abs(parseNum(custMatch.discount, defaultDisc))
+                    : defaultDisc,
+                vat,
                 source: "customer_pricelist"
             };
         }
 
-        const prodPrice = fallbackProd ? numVal(fallbackProd.price, 0) : 0;
-        const defDisc = numVal(window.currentCustomerDiscount, 0);
-        return {
-            price: Math.round(prodPrice * 100) / 100,
-            discount: defDisc,
-            source: "products"
-        };
-    }
+        if (globalProd) {
+            return {
+                code: globalProd.code || "",
+                name: globalProd.name || "",
+                price: round2(globalProd.price ?? 0),
+                discount: defaultDisc,
+                vat,
+                source: "products"
+            };
+        }
 
-    // Εφαρμόζει τη σωστή τιμή σε μια γραμμή τιμολογίου
-    function applyCustomerPriceToRow(row) {
+        return null;
+    };
+
+    function applyResolvedToInvoiceRow(row, queryObj) {
         if (!row) return;
+        const resolved = window.resolveProductForCustomer(queryObj);
+        if (!resolved) return;
+
         const codeEl = row.querySelector(".row-code");
         const descEl = row.querySelector(".row-desc");
-        const prcEl = row.querySelector(".row-price");
-        const dscEl = row.querySelector(".row-disc");
+        const priceEl = row.querySelector(".row-price");
+        const discEl = row.querySelector(".row-disc");
 
-        const code = (codeEl?.value || "").trim();
-        const desc = (descEl?.value || "").trim();
-        if (!code && !desc) return;
+        if (codeEl && resolved.code) codeEl.value = resolved.code;
+        if (descEl && resolved.name) descEl.value = resolved.name;
+        if (priceEl) priceEl.value = round2(resolved.price).toFixed(2);
+        if (discEl) discEl.value = round2(resolved.discount);
 
-        const allProds = Array.isArray(window.allProducts) ? window.allProducts : [];
-        const prod = allProds.find(p => {
-            const pCode = String(p?.code || "").trim().toLowerCase();
-            const pNameNorm = normStr(p?.name);
-            return (code && pCode === code.toLowerCase()) || (desc && pNameNorm === normStr(desc));
-        }) || null;
-
-        const resolved = getEffectivePriceAndDiscount(code, desc, prod);
-
-        if (prcEl) {
-            prcEl.value = resolved.price.toFixed(2);
-            prcEl.dispatchEvent(new Event("input", { bubbles: true }));
-            prcEl.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-        if (dscEl) {
-            dscEl.value = resolved.discount;
-            dscEl.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-
-        const vat = prod?.vat ?? prod?.vat_percent ?? 24;
-        row.dataset.vat = vat;
-        row.setAttribute("data-vat", vat);
+        row.dataset.vat = resolved.vat ?? 24;
+        row.setAttribute("data-vat", resolved.vat ?? 24);
 
         if (typeof window.calculateTotal === "function") {
             window.calculateTotal();
         }
     }
 
-    // Ενημέρωση όλων των γραμμών όταν αλλάζει πελάτης
-    const prevApplyContext = window.applyCustomerPricingContext;
     window.applyCustomerPricingContext = async function (cust) {
-        if (typeof prevApplyContext === "function") {
-            await prevApplyContext(cust);
-        }
-
         const sb = getSb();
-        if (sb && (cust?.id || window.currentCustomerId)) {
-            const targetId = cust?.id || window.currentCustomerId;
+        let freshCust = cust || null;
+
+        if (sb && (cust?.id || cust?.afm)) {
             try {
-                const { data } = await sb
-                    .from("customers")
-                    .select("*")
-                    .eq("id", targetId)
-                    .limit(1)
-                    .maybeSingle();
-                if (data) {
-                    window.currentCustomer = data;
-                    window.currentCustomerId = data.id;
-                    if (Array.isArray(data.pricelist)) {
-                        window.currentCustomerPricelist = data.pricelist;
-                    }
-                }
+                let q = sb.from("customers").select("*");
+                q = cust.id ? q.eq("id", cust.id) : q.eq("afm", cust.afm);
+                const { data } = await q.limit(1).maybeSingle();
+                if (data) freshCust = { ...freshCust, ...data };
             } catch (_) {}
         }
 
+        window.currentCustomer = freshCust;
+        window.currentCustomerId = freshCust?.id || null;
+        window.currentCustomerPricelist = extractCleanCustomerPricelist(freshCust);
+        window.currentCustomerDiscount = Math.abs(
+            parseNum(freshCust?.discount ?? freshCust?.default_discount ?? 0, 0)
+        );
+
         document.querySelectorAll(".item-row, .invoice-row, .inv-row").forEach(row => {
-            applyCustomerPriceToRow(row);
+            const codeVal = row.querySelector(".row-code")?.value?.trim() || "";
+            const descVal = row.querySelector(".row-desc")?.value?.trim() || "";
+            if (!codeVal && !descVal) return;
+            applyResolvedToInvoiceRow(row, { code: codeVal, name: descVal });
         });
+
+        if (typeof window.calculateTotal === "function") {
+            window.calculateTotal();
+        }
     };
 
-    // Όταν επιλέγεται προϊόν από τα αποτελέσματα αναζήτησης
+    // Εφαρμογή τιμής/έκπτωσης πελάτη αμέσως μετά την επιλογή προϊόντος από το dropdown
     document.addEventListener("mousedown", function (e) {
         const itemEl = e.target.closest("#product-results > div");
         if (!itemEl) return;
@@ -3412,8 +3454,12 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         setTimeout(() => {
             const rows = Array.from(document.querySelectorAll(".item-row, .invoice-row, .inv-row"));
             const targetRow = rows.find(r => r.contains(document.activeElement)) || rows[rows.length - 1];
-            applyCustomerPriceToRow(targetRow);
-        }, 30);
+            if (!targetRow) return;
+
+            const codeVal = targetRow.querySelector(".row-code")?.value?.trim() || "";
+            const descVal = targetRow.querySelector(".row-desc")?.value?.trim() || "";
+            applyResolvedToInvoiceRow(targetRow, { code: codeVal, name: descVal });
+        }, 25);
     }, true);
 })();
 </script>

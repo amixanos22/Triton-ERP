@@ -959,7 +959,8 @@ window.editCustomer = async (id) => {
 };
 
 window.editPriceItem = (idx) => {
-    const item = (window.tempPrices || [])[idx];
+    if (!Array.isArray(window.tempPrices)) window.tempPrices = [];
+    const item = window.tempPrices[idx];
     if (!item) return;
 
     const codeEl = document.getElementById('newProdCode');
@@ -974,6 +975,9 @@ window.editPriceItem = (idx) => {
 
     window.tempPrices.splice(idx, 1);
     window.renderPrices();
+    if (typeof window.prepareNextProductEntry === 'function') {
+        window.prepareNextProductEntry();
+    }
     nameEl?.focus();
 };
 
@@ -981,25 +985,27 @@ window.renderPrices = () => {
     const b = document.getElementById('priceBody');
     if (!b) return;
     b.innerHTML = '';
-    (window.tempPrices || []).forEach((it, idx) => {
-        const price = parseFloat(it.price) || 0;
-        const discount = parseFloat(it.discount) || 0;
+
+    const list = Array.isArray(window.tempPrices) ? window.tempPrices : [];
+    list.forEach((it, idx) => {
+        const price = parseFloat(String(it.price ?? 0).replace(',', '.')) || 0;
+        const discount = parseFloat(String(it.discount ?? 0).replace(',', '.')) || 0;
         const final = price - (price * (discount / 100));
 
         b.innerHTML += `<tr>
             <td><b>${it.code || '—'}</b></td>
-            <td>${it.name}</td>
+            <td>${it.name || ''}</td>
             <td>${price.toFixed(2)}€</td>
             <td>-${discount}%</td>
             <td><b>${final.toFixed(2)}€</b></td>
             <td style="text-align:right; white-space:nowrap;">
                 <button type="button" onclick="window.editPriceItem(${idx})" title="Επεξεργασία" style="margin-right:6px;">✏️</button>
-                <button type="button" onclick="window.tempPrices.splice(${idx},1);window.renderPrices();window.prepareNextProductEntry()" title="Διαγραφή">✖</button>
+                <button type="button" onclick="window.tempPrices.splice(${idx},1);window.renderPrices();if(typeof window.prepareNextProductEntry==='function')window.prepareNextProductEntry()" title="Διαγραφή">✖</button>
             </td>
         </tr>`;
     });
 };
-  
+
 window.recalcLineAndTotals = function (qtyInput, unitPrice, customerDiscPct = 0, vatPct = 13) {
     const qty = parseFloat(String(qtyInput ?? '0').replace(',', '.')) || 0;
     const price = parseFloat(String(unitPrice ?? '0').replace(',', '.')) || 0;
@@ -1020,7 +1026,7 @@ window.recalcLineAndTotals = function (qtyInput, unitPrice, customerDiscPct = 0,
         lineVat,
         lineFinal
     };
-};  
+};
   
 window.autoFillPrice = (val) => {
     const item = (window.currentCustomerPrices || []).find(p => p.name.trim() === val.trim());

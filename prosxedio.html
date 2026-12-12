@@ -503,8 +503,17 @@
       <div class="field-line">
         <input type="text" id="custAddress" placeholder="Διεύθυνση Έδρας" />
       </div>
+      <div class="field-line" style="margin-top:8px;display:flex;justify-content:flex-start;">
+        <button type="button"
+                id="btnAddBranch"
+                onclick="addBranch()"
+                title="Προσθήκη Νέου Υποκαταστήματος (Διεύθυνση, Περιοχή, Τ.Κ., Τηλ., Email, Διευθυντής)"
+                style="height:38px; padding:0 12px; background:#0077b6; color:#ffffff; border:1px solid #002d5c; border-radius:6px; cursor:pointer; font-weight:700; font-size:12px; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;">
+            <span>🏢</span>
+            <span>ΝΕΟ ΥΠΟΚΑΤΑΣΤΗΜΑ</span>
+        </button>
+      </div>
     </div>
-
     <div class="info-card">
       <div class="info-card-title">
         <span>ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ / ΑΙΤΙΟΛΟΓΙΑ</span>
@@ -3057,6 +3066,174 @@ function enrichInvoicePayloadWithRoute(payload) {
 
     watchNotesClean();
 })();
+  async function addBranch() {
+    if (!window.currentCustomerId) {
+        alert("Επίλεξε πρώτα πελάτη για να προσθέσεις υποκατάστημα.");
+        return;
+    }
+
+    if (!Array.isArray(window.currentCustomerBranches)) {
+        window.currentCustomerBranches = [];
+    }
+
+    // Δημιουργία / άνοιγμα modal μέσα στην ίδια σελίδα
+    let modal = document.getElementById("tritonAddBranchModal");
+    if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "tritonAddBranchModal";
+        modal.style.cssText =
+            "position:fixed;inset:0;background:rgba(0,45,92,0.45);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;";
+
+        modal.innerHTML = `
+            <div style="background:#ffffff;border:2px solid #0077b6;border-radius:10px;max-width:520px;width:100%;box-shadow:0 16px 36px rgba(0,45,92,0.25);overflow:hidden;font-family:inherit;">
+                <div style="background:#002d5c;color:#ffffff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;">
+                    <strong style="font-size:14px;letter-spacing:0.02em;">🏢 ΝΕΟ ΥΠΟΚΑΤΑΣΤΗΜΑ ΠΕΛΑΤΗ</strong>
+                    <button type="button" id="tritonCloseBranchModal" style="background:transparent;border:none;color:#ffffff;font-size:18px;cursor:pointer;line-height:1;">✕</button>
+                </div>
+
+                <div style="padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div style="grid-column:1 / -1;">
+                        <label style="display:block;font-size:12px;font-weight:700;color:#002d5c;margin-bottom:4px;">Διεύθυνση *</label>
+                        <input type="text" id="nb_addr" placeholder="π.χ. 019 ΧΡΗΣΤΟΥ ΔΕΔΑΚΗ 364" style="width:100%;padding:8px 10px;border:1px solid #0077b6;border-radius:6px;font-size:13px;box-sizing:border-box;">
+                    </div>
+
+                    <div>
+                        <label style="display:block;font-size:12px;font-weight:700;color:#002d5c;margin-bottom:4px;">Περιοχή / Πόλη *</label>
+                        <input type="text" id="nb_city" placeholder="π.χ. ΣΧΗΜΑΤΑΡΙ" style="width:100%;padding:8px 10px;border:1px solid #0077b6;border-radius:6px;font-size:13px;box-sizing:border-box;">
+                    </div>
+
+                    <div>
+                        <label style="display:block;font-size:12px;font-weight:700;color:#002d5c;margin-bottom:4px;">Τ.Κ.</label>
+                        <input type="text" id="nb_zip" placeholder="π.χ. 32009" style="width:100%;padding:8px 10px;border:1px solid #0077b6;border-radius:6px;font-size:13px;box-sizing:border-box;">
+                    </div>
+
+                    <div>
+                        <label style="display:block;font-size:12px;font-weight:700;color:#002d5c;margin-bottom:4px;">Τηλέφωνο</label>
+                        <input type="text" id="nb_phone" placeholder="π.χ. 2262 05 99 75" style="width:100%;padding:8px 10px;border:1px solid #0077b6;border-radius:6px;font-size:13px;box-sizing:border-box;">
+                    </div>
+
+                    <div>
+                        <label style="display:block;font-size:12px;font-weight:700;color:#002d5c;margin-bottom:4px;">Διευθυντής / Υπεύθυνος</label>
+                        <input type="text" id="nb_manager" placeholder="Προαιρετικό" style="width:100%;padding:8px 10px;border:1px solid #0077b6;border-radius:6px;font-size:13px;box-sizing:border-box;">
+                    </div>
+
+                    <div style="grid-column:1 / -1;">
+                        <label style="display:block;font-size:12px;font-weight:700;color:#002d5c;margin-bottom:4px;">Email</label>
+                        <input type="email" id="nb_email" placeholder="Προαιρετικό" style="width:100%;padding:8px 10px;border:1px solid #0077b6;border-radius:6px;font-size:13px;box-sizing:border-box;">
+                    </div>
+                </div>
+
+                <div style="background:#e0f7fa;border-top:1px solid #00b4d8;padding:12px 16px;display:flex;justify-content:flex-end;gap:8px;">
+                    <button type="button" id="tritonCancelBranchBtn" style="padding:8px 14px;background:#ffffff;color:#002d5c;border:1px solid #002d5c;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer;">ΑΚΥΡΟ</button>
+                    <button type="button" id="tritonSaveBranchBtn" style="padding:8px 16px;background:#0077b6;color:#ffffff;border:1px solid #002d5c;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer;">ΑΠΟΘΗΚΕΥΣΗ ΣΤΟΝ ΠΕΛΑΤΗ</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+
+    modal.style.display = "flex";
+
+    // Προ-συμπλήρωση αν ο χρήστης έχει ήδη γράψει κάτι στο πεδίο τόπου παράδοσης
+    const existingDeliveryInput =
+        document.getElementById("deliveryPlace") ||
+        document.getElementById("deliveryPoint") ||
+        document.querySelector("input[placeholder*='ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ' i], input[placeholder*='ΥΠΟΚΑΤΑΣΤΗΜΑ' i]");
+
+    const addrInput = document.getElementById("nb_addr");
+    const cityInput = document.getElementById("nb_city");
+    const zipInput = document.getElementById("nb_zip");
+    const phoneInput = document.getElementById("nb_phone");
+    const managerInput = document.getElementById("nb_manager");
+    const emailInput = document.getElementById("nb_email");
+
+    addrInput.value = "";
+    cityInput.value = "";
+    zipInput.value = "";
+    phoneInput.value = "";
+    managerInput.value = "";
+    emailInput.value = "";
+
+    if (existingDeliveryInput && existingDeliveryInput.value.trim()) {
+        addrInput.value = existingDeliveryInput.value.trim();
+    }
+    addrInput.focus();
+
+    const closeModal = () => {
+        modal.style.display = "none";
+    };
+
+    document.getElementById("tritonCloseBranchModal").onclick = closeModal;
+    document.getElementById("tritonCancelBranchBtn").onclick = closeModal;
+
+    document.getElementById("tritonSaveBranchBtn").onclick = async () => {
+        const norm = (s) => String(s || "").replace(/\s+/g, " ").trim();
+        const addr = norm(addrInput.value);
+        const city = norm(cityInput.value);
+        const zip = norm(zipInput.value);
+        const phone = norm(phoneInput.value);
+        const manager = norm(managerInput.value);
+        const email = norm(emailInput.value);
+
+        if (!addr || !city) {
+            alert("Συμπλήρωσε τουλάχιστον Διεύθυνση και Περιοχή / Πόλη.");
+            return;
+        }
+
+        // Έλεγχος αν υπάρχει ήδη το ίδιο υποκατάστημα στον πελάτη
+        const duplicate = window.currentCustomerBranches.find((b) => {
+            const bAddr = norm(b.addr || b.address).toLowerCase();
+            const bCity = norm(b.city).toLowerCase();
+            const bZip = norm(b.zip).toLowerCase();
+            return bAddr === addr.toLowerCase() && bCity === city.toLowerCase() && (!zip || bZip === zip.toLowerCase());
+        });
+
+        if (duplicate) {
+            alert("Αυτό το υποκατάστημα είναι ήδη αποθηκευμένο στον πελάτη!");
+            return;
+        }
+
+        const newBranch = {
+            zip: zip,
+            addr: addr,
+            city: city,
+            phone: phone,
+            manager: manager,
+            email: email
+        };
+
+        const updatedBranches = [...window.currentCustomerBranches, newBranch];
+
+        try {
+            if (window.client && typeof window.client.from === "function") {
+                const { error } = await window.client
+                    .from("customers")
+                    .update({ branches: updatedBranches })
+                    .eq("id", window.currentCustomerId);
+
+                if (error) throw error;
+            }
+
+            window.currentCustomerBranches = updatedBranches;
+
+            if (typeof renderBranches === "function") {
+                renderBranches(updatedBranches);
+            }
+
+            if (existingDeliveryInput) {
+                const formatted = [addr, city, zip].filter(Boolean).join(" ");
+                existingDeliveryInput.value = formatted;
+                existingDeliveryInput.dispatchEvent(new Event("input", { bubbles: true }));
+                existingDeliveryInput.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+
+            closeModal();
+        } catch (err) {
+            console.error("Branch Save Error:", err);
+            alert("Σφάλμα κατά την αποθήκευση του υποκαταστήματος: " + (err.message || err));
+        }
+    };
+}
 </script>
 
 </body>

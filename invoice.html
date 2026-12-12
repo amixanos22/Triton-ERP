@@ -11365,118 +11365,49 @@ async function hydrateInvoiceFromOrder() {
 })();
 </script>
              <script>
-(function () {
-    function toNum(v, fb) {
-        if (fb === undefined) fb = 0;
-        if (v === null || v === undefined || v === "") return fb;
-        var s = String(v).replace(/[€%\s]/g, "").trim();
-        if (!s) return fb;
-        if (s.indexOf(",") !== -1 && s.indexOf(".") !== -1) {
-            s = s.replace(/\./g, "").replace(",", ".");
-        } else if (s.indexOf(",") !== -1) {
-            s = s.replace(",", ".");
-        }
-        var n = parseFloat(s);
-        return Number.isFinite(n) ? n : fb;
-    }
+window.calculateTotal = function () {
+    var net = 0, vat = 0;
+    document.querySelectorAll(".item-row, .invoice-row, .inv-row, #itemsList > div, #itemsContainer > div").forEach(function (row) {
+        var qEl = row.querySelector(".row-qty, .item-qty");
+        var pEl = row.querySelector(".row-price, .item-price");
+        var dEl = row.querySelector(".row-disc, .item-disc");
+        var vEl = row.querySelector(".row-vat, .item-vat");
 
-    function r2(n) {
-        return Math.round(toNum(n, 0) * 100) / 100;
-    }
+        var q = parseFloat(String((qEl && qEl.value) || 0).replace(",", ".")) || 0;
+        var p = parseFloat(String((pEl && pEl.value) || 0).replace(",", ".")) || 0;
+        var d = parseFloat(String((dEl && dEl.value) || 0).replace(",", ".")) || 0;
+        var vRate = parseFloat(String((vEl && vEl.value) || row.getAttribute("data-vat") || 24).replace(",", ".")) || 24;
+        if (vRate > 0 && vRate < 1) vRate = vRate * 100;
 
-    function fmtEur(n) {
-        return r2(n).toLocaleString("el-GR", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }) + " €";
-    }
+        var lineNet = (q * p) * (1 - d / 100);
+        var lineVat = lineNet * (vRate / 100);
+        net += lineNet;
+        vat += lineVat;
+    });
 
-    function setTotalField(ids, val) {
-        ids.forEach(function (id) {
-            var el = document.getElementById(id);
-            if (!el) return;
-            if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") {
-                el.value = r2(val).toFixed(2);
-            } else {
-                el.textContent = fmtEur(val);
-            }
-        });
-    }
+    net = Math.round(net * 100) / 100;
+    vat = Math.round(vat * 100) / 100;
+    var total = Math.round((net + vat) * 100) / 100;
 
-    window.calculateTotal = function () {
-        var netSum = 0;
-        var discSum = 0;
-        var vatSum = 0;
-
-        var rows = document.querySelectorAll(".item-row, .invoice-row, .inv-row, #itemsList > div, #itemsContainer > div");
-        rows.forEach(function (row) {
-            var qtyEl = row.querySelector(".row-qty, .item-qty, [name='qty'], [name='quantity']");
-            var priceEl = row.querySelector(".row-price, .item-price, [name='price'], [name='unit_price']");
-            var discEl = row.querySelector(".row-disc, .item-disc, [name='discount'], [name='disc']");
-            var vatEl = row.querySelector(".row-vat, .item-vat, [name='vat']");
-
-            var qty = toNum(qtyEl ? qtyEl.value : 0, 0);
-            var price = toNum(priceEl ? priceEl.value : 0, 0);
-            var disc = toNum(discEl ? discEl.value : 0, 0);
-
-            var vatRate = 24;
-            if (vatEl) {
-                var rawVat = toNum(vatEl.value, 24);
-                vatRate = (rawVat > 0 && rawVat < 1) ? rawVat * 100 : rawVat;
-            } else {
-                var attrVat = toNum(row.getAttribute("data-vat") || (row.dataset ? row.dataset.vat : 24), 24);
-                vatRate = (attrVat > 0 && attrVat < 1) ? attrVat * 100 : attrVat;
-            }
-
-            var gross = r2(qty * price);
-            var lineDisc = r2(gross * (disc / 100));
-            var lineNet = r2(gross - lineDisc);
-            var lineVat = r2(lineNet * (vatRate / 100));
-            var lineTotal = r2(lineNet + lineVat);
-
-            var rowTotalEl = row.querySelector(".row-total, .item-total");
-            if (rowTotalEl) {
-                if (rowTotalEl.tagName === "INPUT") {
-                    rowTotalEl.value = lineTotal.toFixed(2).replace(".", ",");
-                } else {
-                    rowTotalEl.textContent = fmtEur(lineTotal);
-                }
-            }
-
-            netSum = r2(netSum + lineNet);
-            discSum = r2(discSum + lineDisc);
-            vatSum = r2(vatSum + lineVat);
-        });
-
-        var grandTotal = r2(netSum + vatSum);
-
-        setTotalField(["netAmount", "footerSubtotal", "subtotal", "sumNet"], netSum);
-        setTotalField(["discountAmount", "sumDiscount"], discSum);
-        setTotalField(["vatAmount", "footerVat", "sumVat"], vatSum);
-        setTotalField(["finalValue", "totalAmount", "footerGrandTotal", "grandTotal"], grandTotal);
-
-        return {
-            net: netSum,
-            discount: discSum,
-            vat: vatSum,
-            total: grandTotal
-        };
+    var fmt = function (n) {
+        return n.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
     };
 
-    document.addEventListener("input", function (e) {
-        if (e.target && e.target.closest(".item-row, .invoice-row, .inv-row, #itemsList, #itemsContainer")) {
-            window.calculateTotal();
-        }
+    ["netAmount", "footerSubtotal"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.tagName === "INPUT" ? (el.value = net.toFixed(2)) : (el.textContent = fmt(net));
+    });
+    ["vatAmount", "footerVat"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.tagName === "INPUT" ? (el.value = vat.toFixed(2)) : (el.textContent = fmt(vat));
+    });
+    ["finalValue", "totalAmount", "footerGrandTotal"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.tagName === "INPUT" ? (el.value = total.toFixed(2)) : (el.textContent = fmt(total));
     });
 
-    document.addEventListener("change", function (e) {
-        if (e.target && e.target.closest(".item-row, .invoice-row, .inv-row, #itemsList, #itemsContainer")) {
-            window.calculateTotal();
-        }
-    });
-
-    setTimeout(window.calculateTotal, 200);
-})();
+    return { net: net, vat: vat, total: total };
+};
 </script>
 </body>
 </html>

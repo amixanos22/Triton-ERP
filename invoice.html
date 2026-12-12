@@ -2898,108 +2898,118 @@ document.addEventListener('DOMContentLoaded', async function() {
             .join(" ");
     }
 
-    function _prodMatches(prod, query) {
-        if (!prod || !query) return false;
-        const q = String(query).trim().toLowerCase();
-        if (!q) return false;
-        if (String(prod.code || "").trim().toLowerCase() === q) return true;
-        if (String(prod.name || "").trim().toLowerCase() === q) return true;
-        return _normLabel(prod.name) === _normLabel(query);
+  async function _loadCustomerProductsDb(custId) {
+    _invCustomerProducts = [];
+    const sb = getSb();
+    if (!sb || !custId) return;
+
+    try {
+        // Φέρνουμε με select("*") ώστε να έχουμε όποια στήλη κωδικού υπάρχει (π.χ. code ή product_code)
+        const { data, error } = await sb
+            .from("customer_products")
+            .select("*")
+            .eq("customer_id", custId);
+
+        if (error) {
+            console.warn("customer_products fetch warning:", error);
+            return;
+        }
+        if (Array.isArray(data)) {
+            _invCustomerProducts = data;
+        }
+    } catch (err) {
+        console.warn("customer_products fetch error:", err);
+    }
+}
+
+function _getCustomerPricingForProduct(prodOrQuery) {
+    const custId = window.currentCustomerId || _invActiveCustomer?.id || window.currentCustomer?.id;
+    if (!custId || !prodOrQuery) return null;
+
+    const allProds = Array.isArray(window.allProducts) ? window.allProducts : [];
+    const prodObj = typeof prodOrQuery === "object" && prodOrQuery !== null
+        ? prodOrQuery
+        : allProds.find(p => _prodMatches(p, prodOrQuery)) || {
+            code: String(prodOrQuery).trim(),
+            name: String(prodOrQuery).trim()
+        };
+
+    const rawQuery = typeof prodOrQuery === "string" ? prodOrQuery.trim().toLowerCase() : "";
+    const prodName = String(prodObj.name || prodObj.product_name || (typeof prodOrQuery === "string" ? prodOrQuery : "") || "").trim();
+    const prodCode = String(prodObj.code || prodObj.product_code || "").trim().toLowerCase();
+    const prodId = prodObj.id != null ? String(prodObj.id).trim() : "";
+    const normName = _normLabel(prodName);
+
+    // 1. ΠΡΩΤΑ από τον τιμοκατάλογο του πελάτη στη βάση: customer_products
+    const cp = _invCustomerProducts.find(row => {
+        if (!row || String(row.customer_id) !== String(custId)) return false;
+
+        const rowCode = String(row.code ?? row.product_code ?? "").trim().toLowerCase();
+        const rowProdId = row.product_id != null ? String(row.product_id).trim() : "";
+        const rowName = String(row.product_name ?? row.name ?? "").trim();
+
+        if (prodCode && rowCode && rowCode === prodCode) return true;
+        if (rawQuery && rowCode && rowCode === rawQuery) return true;
+        if (prodId && rowProdId && rowProdId === prodId) return true;
+        if (prodName && rowName && rowName.toLowerCase() === prodName.toLowerCase()) return true;
+        if (normName && rowName && _normLabel(rowName) === normName) return true;
+
+        return false;
+    });
+
+    if (cp && cp.price !== null && cp.price !== undefined && String(cp.price).trim() !== "") {
+        return {
+            price: _num(cp.price, 0),
+            discount: _num(cp.discount, 0),
+            source: "customer_products"
+        };
     }
 
-    async function _loadCustomerProductsDb(custId) {
-        _invCustomerProducts = [];
-        const sb = getSb();
-        if (!sb || !custId) return;
+    // 2. ΕΑΝ δεν υπάρχει στο customer_products, δες τυχόν λίστες πάνω στον πελάτη ή άσε τον καλούντα να πάρει από products
+    const cust = _invActiveCustomer || window.currentCustomer || null;
 
-        try {
-            const { data } = await sb
-                .from("customer_products")
-                .select("id,customer_id,product_name,price,discount")
-                .eq("customer_id", custId);
-            if (Array.isArray(data)) {
-                _invCustomerProducts = data;
-            }
-        } catch (err) {
-            console.warn("customer_products fetch warning:", err);
-        }
-    }
-
-    function _getCustomerPricingForProduct(prodOrQuery) {
-        const custId = window.currentCustomerId || _invActiveCustomer?.id;
-        if (!custId || !prodOrQuery) return null;
-
-        const allProds = Array.isArray(window.allProducts) ? window.allProducts : [];
-        const prodObj = typeof prodOrQuery === "object"
-            ? prodOrQuery
-            : allProds.find(p => _prodMatches(p, prodOrQuery)) || { name: String(prodOrQuery) };
-
-        const prodName = String(prodObj.name || prodOrQuery || "").trim();
-        const prodCode = String(prodObj.code || "").trim().toLowerCase();
-        const prodId = prodObj.id != null ? String(prodObj.id).trim() : "";
-        const normName = _normLabel(prodName);
-
-        const cust = _invActiveCustomer || window.currentCustomer || null;
-
-        // 1. Πρώτα customers.pricelist
-        if (cust && Array.isArray(cust.pricelist)) {
-            const m = cust.pricelist.find(item => {
-                if (!item || typeof item !== "object") return false;
-                const iCode = String(item.code ?? "").trim().toLowerCase();
-                const iName = String(item.name ?? item.product_name ?? "").trim();
-                if (prodCode && iCode && iCode === prodCode) return true;
-                if (iName && iName.toLowerCase() === prodName.toLowerCase()) return true;
-                if (iName && normName && _normLabel(iName) === normName) return true;
-                return false;
-            });
-            if (m) {
-                return {
-                    price: _num(m.price, 0),
-                    discount: _num(m.discount, 0),
-                    source: "pricelist"
-                };
-            }
-        }
-
-        // 2. Έπειτα customers.special_prices
-        if (cust && Array.isArray(cust.special_prices)) {
-            const m = cust.special_prices.find(item => {
-                if (!item || typeof item !== "object") return false;
-                const spId = item.product_id != null ? String(item.product_id).trim() : "";
-                const spName = String(item.product_name ?? item.name ?? "").trim();
-                if (prodId && spId && spId === prodId) return true;
-                if (spName && spName.toLowerCase() === prodName.toLowerCase()) return true;
-                if (spName && normName && _normLabel(spName) === normName) return true;
-                return false;
-            });
-            if (m) {
-                return {
-                    price: _num(m.price, 0),
-                    discount: _num(m.discount, 0),
-                    source: "special_prices"
-                };
-            }
-        }
-
-        // 3. Έπειτα customer_products
-        const cp = _invCustomerProducts.find(row => {
-            if (String(row.customer_id) !== String(custId)) return false;
-            const cpName = String(row.product_name || "").trim();
-            if (cpName.toLowerCase() === prodName.toLowerCase()) return true;
-            if (normName && _normLabel(cpName) === normName) return true;
+    if (cust && Array.isArray(cust.pricelist)) {
+        const m = cust.pricelist.find(item => {
+            if (!item || typeof item !== "object") return false;
+            const iCode = String(item.code ?? "").trim().toLowerCase();
+            const iName = String(item.name ?? item.product_name ?? "").trim();
+            if (prodCode && iCode && iCode === prodCode) return true;
+            if (rawQuery && iCode && iCode === rawQuery) return true;
+            if (prodName && iName && iName.toLowerCase() === prodName.toLowerCase()) return true;
+            if (normName && iName && _normLabel(iName) === normName) return true;
             return false;
         });
-        if (cp) {
+        if (m && m.price !== null && m.price !== undefined && String(m.price).trim() !== "") {
             return {
-                price: _num(cp.price, 0),
-                discount: _num(cp.discount, 0),
-                source: "customer_products"
+                price: _num(m.price, 0),
+                discount: _num(m.discount, 0),
+                source: "pricelist"
             };
         }
-
-        return null;
     }
 
+    if (cust && Array.isArray(cust.special_prices)) {
+        const m = cust.special_prices.find(item => {
+            if (!item || typeof item !== "object") return false;
+            const spId = item.product_id != null ? String(item.product_id).trim() : "";
+            const spName = String(item.product_name ?? item.name ?? "").trim();
+            if (prodId && spId && spId === prodId) return true;
+            if (prodName && spName && spName.toLowerCase() === prodName.toLowerCase()) return true;
+            if (normName && spName && _normLabel(spName) === normName) return true;
+            return false;
+        });
+        if (m && m.price !== null && m.price !== undefined && String(m.price).trim() !== "") {
+            return {
+                price: _num(m.price, 0),
+                discount: _num(m.discount, 0),
+                source: "special_prices"
+            };
+        }
+    }
+
+    // Επιστρέφει null ώστε ο καλούντας κώδικας να φέρει την τιμή από τον πίνακα products
+    return null;
+}
     window.resolveProductForCustomer = function (productOrQuery) {
         const isObj = typeof productOrQuery === "object" && productOrQuery !== null;
         const codeQ = String(isObj ? (productOrQuery.code || "") : productOrQuery || "").trim().toLowerCase();
@@ -10180,62 +10190,182 @@ async function hydrateInvoiceFromOrder() {
 
   function tritonCleanValue(val) {
     if (val === undefined || val === null) return "";
+    if (typeof val === "object") {
+      const parts = [
+        val.name || val.title || val.company || "",
+        val.address || val.street || "",
+        val.city || val.area || "",
+        val.zip || val.postal_code || "",
+        val.phone || val.tel || val.mobile || ""
+      ]
+        .map(x => String(x || "").trim())
+        .filter(Boolean);
+      return parts.join(" · ");
+    }
     const s = String(val).trim();
     if (!s || s === "undefined" || s === "null" || s === "—" || s === "-") return "";
     return s;
   }
 
-  function tritonReadRoutePayload() {
-    let dist = "";
-    let trans = "";
-    let notes = "";
+  function tritonLookupTransporterDetails(transName) {
+    if (!transName) return { address: "", phone: "" };
+    const needle = transName.toLowerCase().trim();
 
-    try {
-      const rawRoute = localStorage.getItem("triton_pending_invoice_route");
-      if (rawRoute) {
-        const r = JSON.parse(rawRoute);
-        dist = tritonCleanValue(r.distribution || r.route);
-        trans = tritonCleanValue(r.transporter || r.transport);
-      }
-    } catch (e) {}
+    const candidateKeys = [
+      "triton_transporters",
+      "transporters",
+      "carriers",
+      "triton_carriers",
+      "triton_data"
+    ];
 
-    let fullTrans = "";
-    try {
-      const rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
-      if (rawBackup) {
-        const b = JSON.parse(rawBackup);
-        const d = b && b.data ? b.data : b;
-        if (!dist) dist = tritonCleanValue(d && d.distribution);
-        fullTrans = tritonCleanValue(d && d.transporter);
-        notes = tritonCleanValue(d && d.notes);
-      }
-    } catch (e) {}
-
-    if (!fullTrans) {
+    for (const k of candidateKeys) {
       try {
-        const rawSess = sessionStorage.getItem("triton_order_for_invoice");
-        if (rawSess) {
-          const s = JSON.parse(rawSess);
-          const d = s && s.data ? s.data : s;
-          if (!dist) dist = tritonCleanValue(d && d.distribution);
-          fullTrans = tritonCleanValue(d && d.transporter);
-          if (!notes) notes = tritonCleanValue(d && d.notes);
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(parsed?.transporters)
+          ? parsed.transporters
+          : Array.isArray(parsed?.carriers)
+          ? parsed.carriers
+          : [];
+
+        const hit = list.find(item => {
+          if (!item || typeof item !== "object") return false;
+          const n = String(item.name || item.title || item.company || "").toLowerCase().trim();
+          return n && (n === needle || n.includes(needle) || needle.includes(n));
+        });
+
+        if (hit) {
+          const addr = [
+            hit.address || hit.street || "",
+            hit.city || hit.area || "",
+            hit.zip || hit.postal_code || ""
+          ]
+            .map(x => String(x || "").trim())
+            .filter(Boolean)
+            .join(", ");
+          const phone = String(hit.phone || hit.tel || hit.mobile || hit.phones || "").trim();
+          if (addr || phone) return { address: addr, phone };
         }
       } catch (e) {}
     }
 
-    if (fullTrans && fullTrans.length > trans.length) {
-      trans = fullTrans;
-    }
+    return { address: "", phone: "" };
+  }
 
-    if (trans && notes && !trans.includes(notes)) {
-      const cleanNote = notes.replace(/^ΠΑΡΑΤΗΡΗΣΕΙΣ\s*:\s*/i, "").trim();
-      if (cleanNote && !trans.toLowerCase().includes(cleanNote.toLowerCase())) {
-        trans = trans + " — " + cleanNote;
+  function tritonReadRoutePayload() {
+    let dist = "";
+    let trans = "";
+    let transAddr = "";
+    let transPhone = "";
+    let notes = "";
+
+    const sources = [];
+    try {
+      const rawRoute = localStorage.getItem("triton_pending_invoice_route");
+      if (rawRoute) {
+        const r = JSON.parse(rawRoute);
+        sources.push(r && r.data ? r.data : r);
+      }
+    } catch (e) {}
+
+    try {
+      const rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
+      if (rawBackup) {
+        const b = JSON.parse(rawBackup);
+        sources.push(b && b.data ? b.data : b);
+      }
+    } catch (e) {}
+
+    try {
+      const rawSess = sessionStorage.getItem("triton_order_for_invoice");
+      if (rawSess) {
+        const s = JSON.parse(rawSess);
+        sources.push(s && s.data ? s.data : s);
+      }
+    } catch (e) {}
+
+    for (const d of sources) {
+      if (!d || typeof d !== "object") continue;
+
+      if (!dist) {
+        dist = tritonCleanValue(d.distribution || d.route || d.deliveryZone);
+      }
+
+      const candidateTrans = tritonCleanValue(
+        d.transporter || d.transport || d.carrier || d.transporterName || d.transport_name
+      );
+      if (candidateTrans && candidateTrans.length > trans.length) {
+        trans = candidateTrans;
+      }
+
+      const addrCandidate = tritonCleanValue(
+        d.transporterAddress ||
+        d.transporter_address ||
+        d.transportAddress ||
+        d.transport_address ||
+        d.carrierAddress ||
+        d.carrier_address ||
+        d.transporter?.address ||
+        d.transport?.address
+      );
+      if (addrCandidate && addrCandidate.length > transAddr.length) {
+        transAddr = addrCandidate;
+      }
+
+      const phoneCandidate = tritonCleanValue(
+        d.transporterPhone ||
+        d.transporter_phone ||
+        d.transportPhone ||
+        d.transport_phone ||
+        d.carrierPhone ||
+        d.carrier_phone ||
+        d.transporterTel ||
+        d.transporter_tel ||
+        d.transporter?.phone ||
+        d.transporter?.tel ||
+        d.transport?.phone ||
+        d.transport?.tel
+      );
+      if (phoneCandidate && phoneCandidate.length > transPhone.length) {
+        transPhone = phoneCandidate;
+      }
+
+      if (!notes) {
+        notes = tritonCleanValue(d.notes);
       }
     }
 
-    return { dist, trans };
+    if ((!transAddr || !transPhone) && trans) {
+      const baseName = trans.split("—")[0].split("|")[0].split("·")[0].trim();
+      const looked = tritonLookupTransporterDetails(baseName);
+      if (!transAddr && looked.address) transAddr = looked.address;
+      if (!transPhone && looked.phone) transPhone = looked.phone;
+    }
+
+    let fullTrans = trans;
+    const extraInfo = [];
+    if (transAddr && !fullTrans.toLowerCase().includes(transAddr.toLowerCase())) {
+      extraInfo.push("Διεύθ.: " + transAddr);
+    }
+    if (transPhone && !fullTrans.toLowerCase().includes(transPhone.toLowerCase())) {
+      extraInfo.push("Τηλ.: " + transPhone);
+    }
+    if (extraInfo.length && fullTrans) {
+      fullTrans = fullTrans + " | " + extraInfo.join(" | ");
+    }
+
+    if (fullTrans && notes && !fullTrans.includes(notes)) {
+      const cleanNote = notes.replace(/^ΠΑΡΑΤΗΡΗΣΕΙΣ\s*:\s*/i, "").trim();
+      if (cleanNote && !fullTrans.toLowerCase().includes(cleanNote.toLowerCase())) {
+        fullTrans = fullTrans + " — " + cleanNote;
+      }
+    }
+
+    return { dist, trans: fullTrans };
   }
 
   function tritonUpgradeBadges() {

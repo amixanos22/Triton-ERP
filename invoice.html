@@ -681,15 +681,16 @@ async function handleCustomerSearch(input) {
     }
 }
  
-// 3. ΠΛΟΗΓΗΣΗ ΜΕ ENTER
+ // 3. ΠΛΟΗΓΗΣΗ ΜΕ ENTER
 window.addEventListener('keydown', function(e) {
     if (e.key === 'Enter') {
         const target = e.target;
-        if (target.tagName === 'BUTTON' || target.tagName === 'TEXTAREA') return;
+        if (!target || target.tagName === 'BUTTON' || target.tagName === 'TEXTAREA') return;
         e.preventDefault();
         
-        if (isProcessingEnter) return;
-        isProcessingEnter = true; setTimeout(() => isProcessingEnter = false, 150);
+        if (window.isProcessingEnter) return;
+        window.isProcessingEnter = true;
+        setTimeout(() => { window.isProcessingEnter = false; }, 150);
 
         const flow = ['custName', 'custJob', 'custAfm', 'custDoy', 'custCity', 'custZip', 'custPhone', 'custEmail', 'deliveryPoint'];
         const currentIdx = flow.indexOf(target.id);
@@ -699,12 +700,28 @@ window.addEventListener('keydown', function(e) {
             if (next) { next.focus(); return; }
         }
 
-        const row = target.closest('.item-row');
+        const row = target.closest('.item-row, .invoice-row, .inv-row');
         if (row) {
-            const rowInputs = Array.from(row.querySelectorAll('input'));
+            const rowInputs = Array.from(row.querySelectorAll('input:not([type="hidden"])'));
             const idx = rowInputs.indexOf(target);
-            if (idx < rowInputs.length - 1) rowInputs[idx+1].focus();
-            else window.addItemRow();
+            if (idx > -1 && idx < rowInputs.length - 1) {
+                rowInputs[idx + 1].focus();
+            } else {
+                if (typeof window.addItemRow === 'function') {
+                    window.addItemRow();
+                }
+                const container = document.getElementById('itemsContainer') || document.getElementById('itemsList') || document.body;
+                const allRows = Array.from(container.querySelectorAll('.item-row, .invoice-row, .inv-row'));
+                const lastRow = allRows[allRows.length - 1];
+                const nextDesc = lastRow?.querySelector('.row-desc, .item-desc');
+                if (nextDesc) {
+                    target.blur();
+                    setTimeout(() => {
+                        nextDesc.focus();
+                        try { nextDesc.setSelectionRange(nextDesc.value.length, nextDesc.value.length); } catch (_) {}
+                    }, 30);
+                }
+            }
         }
     }
 }, true);
@@ -10560,6 +10577,21 @@ async function hydrateInvoiceFromOrder() {
   }, { once: true });
 
   window.addEventListener("load", tritonApplyRouteValues, { once: true });
+})();
+</script>
+           <script>
+(function () {
+    function clearDefaultLogistics() {
+        const dist = document.getElementById("tritonDistributionField");
+        const tr = document.getElementById("tritonTransportField");
+        if (dist && dist.value.trim() === "ΓΕΝΙΚΟ / ΑΛΛΟ") dist.value = "";
+        if (tr) tr.value = "";
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+        setTimeout(clearDefaultLogistics, 100);
+        setTimeout(clearDefaultLogistics, 500);
+    });
 })();
 </script>
 </body>

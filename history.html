@@ -1,4 +1,4 @@
-  <!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="el">
 <head>
     <meta charset="UTF-8">
@@ -69,7 +69,13 @@
         .modal-head { background: var(--triton-navy); color: #ffffff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
         .modal-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
         @media (max-width: 1180px) { .filter-panel { grid-template-columns: repeat(2, 1fr); } .summary-strip { grid-template-columns: 1fr; } }
-        @media print { body { background: #ffffff; padding: 0; } .global-header-strip, .top-actions, .filter-panel, .selection-bar, .no-print { display: none !important; } .page-container { padding: 0; } .page-shell { border: none; box-shadow: none; } }
+       @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: #ffffff; padding: 0; }
+    .global-header-strip, .top-actions, .filter-panel, .selection-bar, .no-print, th:first-child, td:first-child { display: none !important; }
+    .page-container { padding: 0; }
+    .page-shell { border: none; box-shadow: none; }
+}
     </style>
 </head>
 <body>
@@ -373,4 +379,4 @@
   
   
 </body>
-</html>
+</html> 

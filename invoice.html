@@ -11089,6 +11089,21 @@ async function hydrateInvoiceFromOrder() {
     tryApplyWhenReady();
   }
 })();
+                    function clearInvoiceFormAndRoute() {
+    try {
+        localStorage.removeItem("triton_pending_invoice_route");
+        localStorage.removeItem("triton_pending_invoice_branch");
+    } catch (_) {}
+
+    window.currentCustomer = null;
+    window.currentCustomerId = null;
+    window.currentBranch = null;
+    window.currentTransportCompany = null;
+
+    if (typeof setDraftLogisticsFields === "function") {
+        setDraftLogisticsFields("", "", null);
+    }
+}
 </script>
 </body>
 </html>

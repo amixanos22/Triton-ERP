@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Triton ERP - Παραστατικά</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        #navbar-iframe,
+        .navbar,
+        .navbar-themed,
+        .Header,
+        #header {
+            display: none !important;
+            height: 0 !important;
+            visibility: hidden !important;
+        }
+
+        :root {
+            --triton-navy: #002d5c;
+            --triton-blue: #0077b6;
+            --triton-cyan: #00b4d8;
+            --triton-sky: #0284c7;
+            --triton-bg: #f0f9ff;
+            --triton-border: #bae6fd;
+            --triton-text: #0f172a;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            top: 0 !important;
+            margin: 0 !important;
+            padding: 0 0 24px 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--triton-bg);
+            color: var(--triton-text);
+        }
+
+        .global-header-strip {
+            width: 100%;
+            min-height: 52px;
+            background: linear-gradient(90deg, #001c3d 0%, #002d5c 32%, #0077b6 75%, #00b4d8 100%);
+            border-bottom: 2px solid var(--triton-cyan);
+            display: flex;
+            align-items: center;
+            padding: 8px 20px;
+        }
+
+        .page-container {
+            width: 100%;
+            padding: 16px 20px 0 20px;
+        }
+
+        .page-shell {
+            width: 100%;
+            max-width: none;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1.5px solid var(--triton-cyan);
+            border-radius: 12px;
+            overflow: visible;
+            box-shadow: 0 10px 30px rgba(0, 45, 92, 0.12);
+        }
+
+        .top-bar {
+            background: linear-gradient(90deg, var(--triton-navy), var(--triton-blue));
+            color: #ffffff;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            border-radius: 10px 10px 0 0;
+        }
+
+        .top-bar h1 {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .export-dropdown-wrap {
+            position: relative;
+        }
+
+        .export-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            min-width: 190px;
+            background: #ffffff;
+            border: 1.5px solid var(--triton-cyan);
+            border-radius: 8px;
+            box-shadow: 0 12px 26px rgba(0, 45, 92, 0.22);
+            z-index: 900;
+            overflow: hidden;
+        }
+
+        .export-menu.open {
+            display: block;
+        }
+
+        .export-menu-item {
+            width: 100%;
+            background: #ffffff;
+            border: none;
+            border-bottom: 1px solid #e0f2fe;
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--triton-navy);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .export-menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .export-menu-item:hover {
+            background: #e0f2fe;
+        }
+
+        .btn {
+            border: 1px solid transparent;
+            border-radius: 7px;
+            padding: 8px 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-cyan {
+            background: var(--triton-cyan);
+            color: var(--triton-navy);
+        }
+
+        .btn-sky {
+            background: var(--triton-sky);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.35);
+        }
+
+        .btn-navy {
+            background: var(--triton-navy);
+            color: #ffffff;
+            border-color: var(--triton-cyan);
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            color: var(--triton-navy);
+            border-color: var(--triton-cyan);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .content-area {
+            padding: 18px 20px;
+        }
+
+        .summary-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .summary-box {
+            background: #f8fcff;
+            border: 1px solid var(--triton-border);
+            border-left: 4px solid var(--triton-blue);
+            border-radius: 8px;
+            padding: 10px 14px;
+        }
+
+        .summary-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--triton-blue);
+            text-transform: uppercase;
+        }
+
+        .summary-val {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--triton-navy);
+            margin-top: 2px;
+        }
+
+        .filter-panel {
+            background: #f8fcff;
+            border: 1px solid var(--triton-border);
+            border-radius: 9px;
+            padding: 14px;
+            margin-bottom: 12px;
+            display: grid;
+            grid-template-columns: repeat(8, minmax(125px, 1fr));
+            gap: 10px;
+            align-items: end;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            position: relative;
+        }
+
+        .field label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--triton-navy);
+        }
+
+        .field input,
+        .field select,
+        .modal-card input,
+        .modal-card textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #93c5fd;
+            border-radius: 6px;
+            font-size: 13px;
+            color: var(--triton-navy);
+            background: #ffffff;
+        }
+
+        .customer-search-box {
+            position: relative;
+        }
+
+        .customer-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 1.5px solid var(--triton-cyan);
+            border-radius: 8px;
+            box-shadow: 0 12px 28px rgba(0, 45, 92, 0.18);
+            max-height: 240px;
+            overflow-y: auto;
+            z-index: 200;
+        }
+
+        .customer-dropdown.open {
+            display: block;
+        }
+
+        .customer-option {
+            padding: 8px 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #e0f2fe;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+        }
+
+        .customer-option:last-child {
+            border-bottom: none;
+        }
+
+        .customer-option:hover,
+        .customer-option.active {
+            background: #e0f2fe;
+        }
+
+        .customer-option-name {
+            font-weight: 700;
+            color: var(--triton-navy);
+        }
+
+        .customer-option-meta {
+            font-size: 11px;
+            color: var(--triton-blue);
+            white-space: nowrap;
+        }
+
+        .selection-bar {
+            background: #e0f2fe;
+            border: 1px solid var(--triton-cyan);
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .selection-info {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--triton-navy);
+        }
+
+        .selection-btns {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .table-wrap {
+            border: 1px solid var(--triton-border);
+            border-radius: 9px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 980px;
+        }
+
+        thead th {
+            background: var(--triton-navy);
+            color: #ffffff;
+            padding: 10px;
+            font-size: 11.5px;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background: #f0f9ff;
+        }
+
+        tbody tr.is-selected {
+            background: #e0f2fe;
+        }
+
+        .branch-tag {
+            display: inline-block;
+            margin-top: 2px;
+            background: #e0f2fe;
+            color: var(--triton-blue);
+            border: 1px solid var(--triton-border);
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .status-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            width: fit-content;
+        }
+
+        .badge-paid {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+
+        .badge-open {
+            background: #e0f2fe;
+            color: var(--triton-navy);
+            border: 1px solid #7dd3fc;
+        }
+
+        .badge-mydata-ok {
+            background: #dbeafe;
+            color: #1e3a8a;
+            border: 1px solid #93c5fd;
+        }
+
+        .badge-mydata-pending {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+        }
+
+        .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Email Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 45, 92, 0.55);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 560px;
+            background: #ffffff;
+            border: 2px solid var(--triton-cyan);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 45px rgba(0, 45, 92, 0.3);
+        }
+
+        .modal-head {
+            background: var(--triton-navy);
+            color: #ffffff;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+        }
+
+        .modal-body {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        @media (max-width: 1180px) {
+            .filter-panel { grid-template-columns: repeat(2, 1fr); }
+            .summary-strip { grid-template-columns: 1fr; }
+        }
+
+        @media print {
+            body { background: #ffffff; padding: 0; }
+            .global-header-strip, .top-actions, .filter-panel, .selection-bar, .no-print { display: none !important; }
+            .page-container { padding: 0; }
+            .page-shell { border: none; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+<header class="global-header-strip" aria-hidden="true"></header>
+
+<div class="page-container">
+<div class="page-shell">
+    <div class="top-bar">
+        <h1>📑 Παραστατικά</h1>
+        <div class="top-actions">
+            <button type="button" class="btn btn-cyan" id="btnRefreshInvoices">🔄 Ανανέωση</button>
+            <div class="export-dropdown-wrap" id="exportDropdownWrap">
+                <button type="button" class="btn btn-cyan" id="btnExportMenu">📥 Εξαγωγή ▾</button>
+                <div class="export-menu" id="exportMenu">
+                    <button type="button" class="export-menu-item" id="btnExportCsvItem">📊 Εξαγωγή CSV</button>
+                    <button type="button" class="export-menu-item" id="btnExportPdfItem">📄 Εξαγωγή PDF</button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sky" id="btnPrintList">🖨️ Εκτύπωση Λίστας</button>
+        </div>
+    </div>
+
+    <div class="content-area">
+        <div class="summary-strip">
+            <div class="summary-box">
+                <div class="summary-label">Εμφανιζόμενα Παραστατικά</div>
+                <div class="summary-val" id="statCount">0</div>
+            </div>
+            <div class="summary-box">
+                <div class="summary-label">Καθαρή Αξία / ΦΠΑ</div>
+                <div class="summary-val" id="statNetVat">0.00 € / 0.00 €</div>
+            </div>
+            <div class="summary-box">
+                <div class="summary-label">Συνολική Αξία</div>
+                <div class="summary-val" id="statGrand">0.00 €</div>
+            </div>
+        </div>
+
+        <div class="filter-panel">
+            <div class="field">
+                <label for="dateFrom">Από Ημερομηνία</label>
+                <input type="date" id="dateFrom" onchange="applyFilters()">
+            </div>
+            <div class="field">
+                <label for="dateTo">Έως Ημερομηνία</label>
+                <input type="date" id="dateTo" onchange="applyFilters()">
+            </div>
+            <div class="field">
+                <label for="quickRange">Γρήγορη Περίοδος</label>
+                <select id="quickRange" onchange="applyQuickRange()">
+                    <option value="custom" selected>Επιλογή ΑΠΟ – ΕΩΣ</option>
+                    <option value="today">Σήμερα</option>
+                    <option value="month">Τρέχων Μήνας</option>
+                    <option value="year">Τρέχον Έτος</option>
+                    <option value="all">Όλα</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="filterDocType">Τύπος Παραστατικού</label>
+                <select id="filterDocType" onchange="applyFilters()">
+                    <option value="">Όλοι οι Τύποι</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="filterStatus">Κατάσταση</label>
+                <select id="filterStatus" onchange="applyFilters()">
+                    <option value="">Όλες οι Καταστάσεις</option>
+                    <option value="paid">Εξοφλημένο</option>
+                    <option value="open">Ανοιχτό / Εκκρεμές</option>
+                    <option value="mydata_ok">Απεσταλμένο myDATA</option>
+                    <option value="mydata_pending">Εκκρεμές myDATA</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="searchCustomer">Πελάτης (Όνομα ή ΑΦΜ)</label>
+                <div class="customer-search-box" id="customerSearchBox">
+                    <input
+                        type="text"
+                        id="searchCustomer"
+                        autocomplete="off"
+                        placeholder="Γράψε γράμματα ή ΑΦΜ..."
+                        onfocus="onCustomerInputFocus()"
+                        oninput="onCustomerInput()"
+                        onkeydown="onCustomerKeyDown(event)"
+                    >
+                    <div class="customer-dropdown" id="customerDropdown"></div>
+                </div>
+            </div>
+            <div class="field">
+                <label for="searchDoc">Αρ. / Υποκατάστημα</label>
+                <input type="text" id="searchDoc" placeholder="Αρ. παραστατικού ή έδρα..." oninput="applyFilters()">
+            </div>
+            <div class="field">
+                <label>Ενέργεια</label>
+                <button type="button" class="btn btn-outline" onclick="resetFilters()">Καθαρισμός Φίλτρων</button>
+            </div>
+        </div>
+
+        <div class="selection-bar">
+            <div class="selection-info" id="selectionSummary">Επιλεγμένα: 0 παραστατικά</div>
+            <div class="selection-btns">
+                <button type="button" class="btn btn-outline" onclick="toggleSelectAll(true)">Επιλογή Όλων</button>
+                <button type="button" class="btn btn-outline" onclick="toggleSelectAll(false)">Αποεπιλογή</button>
+                <button type="button" class="btn btn-navy" id="btnReprintSelected" onclick="reprintSelected()" disabled>🖨️ Επανεκτύπωση Επιλεγμένων</button>
+                <button type="button" class="btn btn-sky" id="btnEmailSelected" onclick="openEmailModalForSelected()" disabled>✉️ Αποστολή σε Email</button>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:38px;text-align:center;"><input type="checkbox" id="chkMaster" onchange="toggleSelectAll(this.checked)"></th>
+                        <th>ΗΜΕΡΟΜΗΝΙΑ</th>
+                        <th>ΑΡ. / ΤΥΠΟΣ</th>
+                        <th>ΠΕΛΑΤΗΣ / ΥΠΟΚΑΤΑΣΤΗΜΑ</th>
+                        <th>ΑΦΜ</th>
+                        <th>ΚΑΤΑΣΤΑΣΗ</th>
+                        <th class="num">ΚΑΘΑΡΗ</th>
+                        <th class="num">ΦΠΑ</th>
+                        <th class="num">ΣΥΝΟΛΟ</th>
+                        <th class="no-print" style="text-align:center;">ΕΝΕΡΓΕΙΕΣ</th>
+                    </tr>
+                </thead>
+                <tbody id="invoicesBody">
+                    <tr><td colspan="10" style="text-align:center;padding:18px;">Φόρτωση παραστατικών...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Modal Αποστολής Email -->
+<div class="modal-backdrop" id="emailModal">
+    <div class="modal-card">
+        <div class="modal-head">
+            <span>✉️ Αποστολή Παραστατικών σε Email</span>
+            <button type="button" class="btn btn-outline" style="padding:4px 9px;" onclick="closeEmailModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="field">
+                <label for="emailTo">Παραλήπτες (χωρισμός με κόμμα ή ερωτηματικό)</label>
+                <input type="text" id="emailTo" placeholder="mail1@example.com, mail2@example.com">
+            </div>
+            <div class="field">
+                <label for="emailSubject">Θέμα</label>
+                <input type="text" id="emailSubject">
+            </div>
+            <div class="field">
+                <label for="emailNote">Γρήγορη Σημείωση</label>
+                <input type="text" id="emailNote" placeholder="π.χ. Επισυνάπτονται τα παραστατικά περιόδου..." oninput="refreshEmailBodyWithNote()">
+            </div>
+            <div class="field">
+                <label for="emailBody">Μήνυμα / Σύνοψη Παραστατικών</label>
+                <textarea id="emailBody" rows="6"></textarea>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+                <button type="button" class="btn btn-outline" onclick="closeEmailModal()">Ακύρωση</button>
+                <button type="button" class="btn btn-sky" onclick="sendSelectedEmail()">Αποστολή</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    let allRecords = [];
+    let filteredRecords = [];
+    let customerDirectory = [];
+    let dropdownMatches = [];
+    let activeDropdownIndex = -1;
+    let currentEmailBaseBody = "";
+    const selectedIds = new Set();
+
+    function getSb() {
+        return window.client || window._supabase || window.supabase || window.sb || null;
+    }
+
+    function normalizeGreek(str) {
+        return String(str || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .trim();
+    }
+
+    function escapeHtml(str) {
+        return String(str || "")
+            .replace(/&/g, "&")
+            .replace(/</g, "<")
+            .replace(/>/g, ">")
+            .replace(/"/g, """);
+    }
+
+    function fmtMoney(n) {
+        const val = Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+        return val.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+    }
+
+    function fmtPdfNum(n) {
+        const val = Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+        return val.toFixed(2) + " EUR";
+    }
+
+    function fmtCsvNum(n) {
+        const val = Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+        return val.toFixed(2).replace(".", ",");
+    }
+
+    function csvCell(v) {
+        const s = String(v ?? "");
+        return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    function toIsoDate(d) {
+        const dt = new Date(d);
+        if (Number.isNaN(dt.getTime())) return "";
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, "0");
+        const day = String(dt.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+    }
+
+    window.toggleExportMenu = function (event) {
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        const menu = document.getElementById("exportMenu");
+        if (menu) menu.classList.toggle("open");
+    };
+
+    window.closeExportMenu = function () {
+        const menu = document.getElementById("exportMenu");
+        if (menu) menu.classList.remove("open");
+    };
+
+    function getRowsForExport() {
+        if (selectedIds.size > 0) {
+            return allRecords.filter((r) => selectedIds.has(r.id));
+        }
+        return filteredRecords;
+    }
+
+    function extractStatuses(row) {
+        const rawPay = String(
+            row.payment_status ?? row.pay_status ?? row.settlement_status ?? row.status ?? ""
+        ).trim();
+        const rawPayNorm = normalizeGreek(rawPay);
+        const boolPaid = row.paid === true || row.is_paid === true || row.settled === true;
+        const isPaid = boolPaid ||
+            rawPayNorm.includes("paid") ||
+            rawPayNorm.includes("εξοφλη") ||
+            rawPayNorm.includes("settled");
+
+        const paymentLabel = isPaid
+            ? "Εξοφλημένο"
+            : (rawPay ? rawPay : "Ανοιχτό");
+        const paymentKey = isPaid ? "paid" : "open";
+
+        const rawMark = String(
+            row.mydata_mark ?? row.mark ?? row.mydata_uid ?? ""
+        ).trim();
+        const rawMydata = String(
+            row.mydata_status ?? row.aade_status ?? ""
+        ).trim();
+        const mydataNorm = normalizeGreek(rawMydata);
+        const isMydataSent = Boolean(rawMark) ||
+            row.mydata_sent === true ||
+            row.sent_mydata === true ||
+            mydataNorm.includes("sent") ||
+            mydataNorm.includes("accepted") ||
+            mydataNorm.includes("σταλ") ||
+            mydataNorm.includes("επιτυχ");
+
+        const mydataLabel = isMydataSent
+            ? (rawMark ? `myDATA #${rawMark}` : "myDATA ΟΚ")
+            : (rawMydata ? rawMydata : "myDATA Εκκρεμεί");
+        const mydataKey = isMydataSent ? "mydata_ok" : "mydata_pending";
+
+        return {
+            paymentKey,
+            paymentLabel,
+            mydataKey,
+            mydataLabel,
+            combinedText: `${paymentLabel} ${mydataLabel}`
+        };
+    }
+
+    window.exportCsv = function () {
+        try {
+            const rowsSource = getRowsForExport();
+            if (!rowsSource.length) {
+                alert("Δεν υπάρχουν παραστατικά για εξαγωγή.");
+                return;
+            }
+
+            const headers = [
+                "Ημερομηνία",
+                "Τύπος Παραστατικού",
+                "Αρ. Παραστατικού",
+                "Πελάτης",
+                "Υποκατάστημα",
+                "ΑΦΜ",
+                "Πληρωμή",
+                "myDATA",
+                "Καθαρή Αξία",
+                "ΦΠΑ",
+                "Συνολική Αξία"
+            ];
+
+            const lines = [
+                headers.map(csvCell).join(";"),
+                ...rowsSource.map((r) => [
+                    r.isoDate || (r.created_at ? new Date(r.created_at).toLocaleDateString("el-GR") : ""),
+                    r.docType,
+                    r.docNumber,
+                    r.customerName,
+                    r.branchName,
+                    r.customerAfm,
+                    r.paymentLabel,
+                    r.mydataLabel,
+                    fmtCsvNum(r.net),
+                    fmtCsvNum(r.vat),
+                    fmtCsvNum(r.total)
+                ].map(csvCell).join(";"))
+            ];
+
+            const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            const suffix = selectedIds.size > 0 ? `epilegmena_${rowsSource.length}` : `filtrarismena_${rowsSource.length}`;
+            a.href = url;
+            a.download = `parastatika_${suffix}_${toIsoDate(new Date()) || "export"}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            console.error("CSV export error:", err);
+            alert("Σφάλμα κατά την εξαγωγή CSV.");
+        }
+    };
+
+    window.exportPdf = function () {
+        try {
+            const rowsSource = getRowsForExport();
+            if (!rowsSource.length) {
+                alert("Δεν υπάρχουν παραστατικά για εξαγωγή σε PDF.");
+                return;
+            }
+
+            const jsPdfLib = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+            if (!jsPdfLib || typeof jsPdfLib !== "function") {
+                alert("Δεν φορτώθηκε η βιβλιοθήκη PDF. Μπορείς να πατήσεις «Εκτύπωση Λίστας» και να επιλέξεις Αποθήκευση σε PDF.");
+                return;
+            }
+
+            const doc = new jsPdfLib({ orientation: "landscape", unit: "pt", format: "a4" });
+            const sumNet = rowsSource.reduce((s, r) => s + r.net, 0);
+            const sumVat = rowsSource.reduce((s, r) => s + r.vat, 0);
+            const sumGrand = rowsSource.reduce((s, r) => s + r.total, 0);
+            const dateNow = toIsoDate(new Date()) || "";
+
+            doc.setFillColor(0, 45, 92);
+            doc.rect(36, 28, 770, 44, "F");
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(14);
+            doc.text("ELATI PRODUCTS IKE - PARASTATIKA", 50, 47);
+            doc.setFontSize(9.5);
+            doc.text(`AFM: 802161211 | Kynourias 5, 12132 Peristeri | Date: ${dateNow}`, 50, 63);
+
+            doc.setTextColor(15, 23, 42);
+            doc.setFontSize(10);
+            doc.text(
+                `Rows: ${rowsSource.length}   |   Net: ${fmtPdfNum(sumNet)}   |   VAT: ${fmtPdfNum(sumVat)}   |   Total: ${fmtPdfNum(sumGrand)}`,
+                36,
+                90
+            );
+
+            const head = [[
+                "Date",
+                "Type / No",
+                "Customer / Branch",
+                "AFM",
+                "Status",
+                "Net",
+                "VAT",
+                "Total"
+            ]];
+
+            const bodyRows = rowsSource.map((r) => [
+                r.created_at ? new Date(r.created_at).toLocaleDateString("el-GR") : "-",
+                `${r.docType} - ${r.docNumber}`,
+                `${r.customerName} (${r.branchName})`,
+                r.customerAfm,
+                `${r.paymentLabel} / ${r.mydataLabel}`,
+                fmtPdfNum(r.net),
+                fmtPdfNum(r.vat),
+                fmtPdfNum(r.total)
+            ]);
+
+            const autoTableFn = doc.autoTable || window.autoTable;
+            if (typeof autoTableFn === "function") {
+                autoTableFn.call(doc, {
+                    startY: 102,
+                    head,
+                    body: bodyRows,
+                    styles: { fontSize: 8.5, cellPadding: 5 },
+                    headStyles: { fillColor: [0, 45, 92], textColor: [255, 255, 255] },
+                    columnStyles: {
+                        5: { halign: "right" },
+                        6: { halign: "right" },
+                        7: { halign: "right" }
+                    }
+                });
+            } else {
+                let y = 115;
+                doc.setFontSize(8.5);
+                bodyRows.forEach((row) => {
+                    doc.text(row.join("  |  ").slice(0, 145), 36, y);
+                    y += 14;
+                });
+            }
+
+            const suffix = selectedIds.size > 0 ? `epilegmena_${rowsSource.length}` : `filtrarismena_${rowsSource.length}`;
+            doc.save(`parastatika_${suffix}_${dateNow || "export"}.pdf`);
+        } catch (err) {
+            console.error("PDF export error:", err);
+            alert("Σφάλμα κατά την εξαγωγή PDF: " + (err && err.message ? err.message : err));
+        }
+    };
+
+    function rebuildDocTypeOptions(records) {
+        const selectEl = document.getElementById("filterDocType");
+        if (!selectEl) return;
+        const previousVal = selectEl.value;
+        const uniqueTypes = Array.from(
+            new Set(records.map((r) => (r.docType || "").trim()).filter(Boolean))
+        ).sort((a, b) => a.localeCompare(b, "el"));
+
+        selectEl.innerHTML = `<option value="">Όλοι οι Τύποι</option>` + uniqueTypes.map((t) =>
+            `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`
+        ).join("");
+
+        if (previousVal && uniqueTypes.some((t) => normalizeGreek(t) === normalizeGreek(previousVal))) {
+            selectEl.value = previousVal;
+        }
+    }
+
+    function rebuildCustomerDirectory(records) {
+        const map = new Map();
+        records.forEach((r) => {
+            const name = (r.customerName || "").trim();
+            const afm = (r.customerAfm && r.customerAfm !== "-") ? r.customerAfm.trim() : "";
+            const key = `${normalizeGreek(name)}|${afm}`;
+            if (!name) return;
+            if (!map.has(key)) {
+                map.set(key, {
+                    name,
+                    afm,
+                    nameNorm: normalizeGreek(name),
+                    afmNorm: normalizeGreek(afm),
+                    count: 1
+                });
+            } else {
+                map.get(key).count += 1;
+            }
+        });
+        customerDirectory = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, "el"));
+    }
+
+    function getMatchingCustomers(query) {
+        const tokens = normalizeGreek(query).split(/\s+/).filter(Boolean);
+        if (!tokens.length) {
+            return customerDirectory.slice(0, 12);
+        }
+        return customerDirectory
+            .filter((c) => {
+                const hay = `${c.nameNorm} ${c.afmNorm}`;
+                return tokens.every((tok) => hay.includes(tok));
+            })
+            .slice(0, 15);
+    }
+
+    function renderCustomerDropdown(query) {
+        const dd = document.getElementById("customerDropdown");
+        if (!dd) return;
+
+        dropdownMatches = getMatchingCustomers(query);
+        activeDropdownIndex = -1;
+
+        if (!dropdownMatches.length) {
+            dd.innerHTML = `<div class="customer-option"><span class="customer-option-meta">Δεν βρέθηκε πελάτης</span></div>`;
+            dd.classList.add("open");
+            return;
+        }
+
+        dd.innerHTML = dropdownMatches.map((c, idx) => `
+            <div class="customer-option" data-idx="${idx}" onmousedown="event.preventDefault(); selectCustomerOption(${idx});">
+                <span class="customer-option-name">${escapeHtml(c.name)}</span>
+                <span class="customer-option-meta">${c.afm ? `ΑΦΜ: ${escapeHtml(c.afm)} · ` : ""}${c.count} παρ.</span>
+            </div>
+        `).join("");
+
+        dd.classList.add("open");
+    }
+
+    function closeCustomerDropdown() {
+        const dd = document.getElementById("customerDropdown");
+        if (dd) dd.classList.remove("open");
+        activeDropdownIndex = -1;
+    }
+
+    window.selectCustomerOption = function (idx) {
+        const chosen = dropdownMatches[idx];
+        if (!chosen) return;
+        const inp = document.getElementById("searchCustomer");
+        if (inp) inp.value = chosen.name;
+        closeCustomerDropdown();
+        applyFilters();
+    };
+
+    window.onCustomerInputFocus = function () {
+        const q = document.getElementById("searchCustomer")?.value || "";
+        renderCustomerDropdown(q);
+    };
+
+    window.onCustomerInput = function () {
+        const q = document.getElementById("searchCustomer")?.value || "";
+        renderCustomerDropdown(q);
+        applyFilters();
+    };
+
+    window.onCustomerKeyDown = function (event) {
+        const dd = document.getElementById("customerDropdown");
+        if (!dd || !dd.classList.contains("open")) {
+            if (event.key === "ArrowDown") {
+                onCustomerInputFocus();
+            }
+            return;
+        }
+
+        const opts = dd.querySelectorAll(".customer-option[data-idx]");
+        if (!opts.length) return;
+
+        if (event.key === "ArrowDown") {
+            event.preventDefault();
+            activeDropdownIndex = (activeDropdownIndex + 1) % opts.length;
+        } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            activeDropdownIndex = (activeDropdownIndex - 1 + opts.length) % opts.length;
+        } else if (event.key === "Enter" && activeDropdownIndex >= 0) {
+            event.preventDefault();
+            selectCustomerOption(activeDropdownIndex);
+            return;
+        } else if (event.key === "Escape") {
+            closeCustomerDropdown();
+            return;
+        } else {
+            return;
+        }
+
+        opts.forEach((el, i) => el.classList.toggle("active", i === activeDropdownIndex));
+        opts[activeDropdownIndex]?.scrollIntoView({ block: "nearest" });
+    };
+
+    window.applyQuickRange = function () {
+        const mode = document.getElementById("quickRange").value;
+        const fromEl = document.getElementById("dateFrom");
+        const toEl = document.getElementById("dateTo");
+        const now = new Date();
+        const todayStr = toIsoDate(now);
+
+        if (mode === "today") {
+            fromEl.value = todayStr;
+            toEl.value = todayStr;
+        } else if (mode === "month") {
+            fromEl.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+            toEl.value = todayStr;
+        } else if (mode === "year") {
+            fromEl.value = `${now.getFullYear()}-01-01`;
+            toEl.value = todayStr;
+        } else if (mode === "all") {
+            fromEl.value = "";
+            toEl.value = "";
+        }
+        applyFilters();
+    };
+
+    window.resetFilters = function () {
+        document.getElementById("dateFrom").value = "";
+        document.getElementById("dateTo").value = "";
+        document.getElementById("quickRange").value = "all";
+        document.getElementById("filterDocType").value = "";
+        document.getElementById("filterStatus").value = "";
+        document.getElementById("searchCustomer").value = "";
+        document.getElementById("searchDoc").value = "";
+        closeCustomerDropdown();
+        applyFilters();
+    };
+
+    window.loadInvoices = async function () {
+        const body = document.getElementById("invoicesBody");
+        if (body) {
+            body.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:18px;">Φόρτωση...</td></tr>`;
+        }
+
+        const sb = getSb();
+        if (!sb) {
+            if (body) {
+                body.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:18px;">Δεν βρέθηκε σύνδεση Supabase.</td></tr>`;
+            }
+            return;
+        }
+
+        try {
+            const { data, error } = await sb
+                .from("transactions")
+                .select("*, customers(name, afm, email)")
+                .order("created_at", { ascending: false })
+                .limit(500);
+
+            if (error) throw error;
+
+            allRecords = (Array.isArray(data) ? data : []).map((row) => {
+                const total = parseFloat(row.total ?? row.grand_total ?? row.amount ?? 0) || 0;
+                const net = row.net_amount != null ? (parseFloat(row.net_amount) || 0) : (total / 1.24);
+                const vat = row.vat_amount != null ? (parseFloat(row.vat_amount) || 0) : (total - net);
+                const st = extractStatuses(row);
+                return {
+                    id: String(row.id),
+                    created_at: row.created_at || "",
+                    isoDate: toIsoDate(row.created_at),
+                    docNumber: row.doc_number || row.number || "-",
+                    docType: row.type || row.doc_type || "ΠΑΡΑΣΤΑΤΙΚΟ",
+                    customerName: row.customers?.name || row.customer_name || "Πελάτης",
+                    customerAfm: row.customers?.afm || row.customer_afm || "-",
+                    customerEmail: row.customers?.email || "",
+                    branchName: row.branch_name || "ΚΕΝΤΡΙΚΟ",
+                    paymentKey: st.paymentKey,
+                    paymentLabel: st.paymentLabel,
+                    mydataKey: st.mydataKey,
+                    mydataLabel: st.mydataLabel,
+                    combinedStatusText: st.combinedText,
+                    net: Math.round(net * 100) / 100,
+                    vat: Math.round(vat * 100) / 100,
+                    total: Math.round(total * 100) / 100
+                };
+            });
+
+            rebuildDocTypeOptions(allRecords);
+            rebuildCustomerDirectory(allRecords);
+            applyFilters();
+        } catch (err) {
+            console.error(err);
+            if (body) {
+                body.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:18px;color:#b91c1c;">Σφάλμα φόρτωσης παραστατικών.</td></tr>`;
+            }
+        }
+    };
+
+    window.applyFilters = function () {
+        const fromVal = document.getElementById("dateFrom").value;
+        const toVal = document.getElementById("dateTo").value;
+        const docTypeVal = normalizeGreek(document.getElementById("filterDocType")?.value || "");
+        const statusVal = document.getElementById("filterStatus")?.value || "";
+        const custTokens = normalizeGreek(document.getElementById("searchCustomer").value || "").split(/\s+/).filter(Boolean);
+        const docTokens = normalizeGreek(document.getElementById("searchDoc").value || "").split(/\s+/).filter(Boolean);
+
+        filteredRecords = allRecords.filter((rec) => {
+            if (fromVal && rec.isoDate && rec.isoDate < fromVal) return false;
+            if (toVal && rec.isoDate && rec.isoDate > toVal) return false;
+            if (docTypeVal && normalizeGreek(rec.docType) !== docTypeVal) return false;
+            if (statusVal === "paid" && rec.paymentKey !== "paid") return false;
+            if (statusVal === "open" && rec.paymentKey !== "open") return false;
+            if (statusVal === "mydata_ok" && rec.mydataKey !== "mydata_ok") return false;
+            if (statusVal === "mydata_pending" && rec.mydataKey !== "mydata_pending") return false;
+            if (custTokens.length) {
+                const hayCust = `${normalizeGreek(rec.customerName)} ${normalizeGreek(rec.customerAfm)}`;
+                if (!custTokens.every((tok) => hayCust.includes(tok))) return false;
+            }
+            if (docTokens.length) {
+                const hayDoc = `${normalizeGreek(rec.docNumber)} ${normalizeGreek(rec.docType)} ${normalizeGreek(rec.branchName)} ${normalizeGreek(rec.combinedStatusText)}`;
+                if (!docTokens.every((tok) => hayDoc.includes(tok))) return false;
+            }
+            return true;
+        });
+
+        renderTable();
+    };
+
+    function updateSelectionBar() {
+        const count = selectedIds.size;
+        document.getElementById("selectionSummary").textContent =
+            `Επιλεγμένα: ${count} ${count === 1 ? "παραστατικό" : "παραστατικά"}`;
+        document.getElementById("btnReprintSelected").disabled = count === 0;
+        document.getElementById("btnEmailSelected").disabled = count === 0;
+        document.getElementById("chkMaster").checked =
+            filteredRecords.length > 0 && filteredRecords.every((r) => selectedIds.has(r.id));
+    }
+
+    window.toggleSelectRow = function (id, checked) {
+        if (checked) selectedIds.add(String(id));
+        else selectedIds.delete(String(id));
+        renderTable();
+    };
+
+    window.toggleSelectAll = function (checked) {
+        if (checked) {
+            filteredRecords.forEach((r) => selectedIds.add(String(r.id)));
+        } else {
+            filteredRecords.forEach((r) => selectedIds.delete(String(r.id)));
+        }
+        renderTable();
+    };
+
+    function renderTable() {
+        const body = document.getElementById("invoicesBody");
+        let sumNet = 0;
+        let sumVat = 0;
+        let sumGrand = 0;
+
+        if (!filteredRecords.length) {
+            body.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:18px;">Δεν βρέθηκαν παραστατικά με τα επιλεγμένα φίλτρα.</td></tr>`;
+            document.getElementById("statCount").textContent = "0";
+            document.getElementById("statNetVat").textContent = `${fmtMoney(0)} / ${fmtMoney(0)}`;
+            document.getElementById("statGrand").textContent = fmtMoney(0);
+            updateSelectionBar();
+            return;
+        }
+
+        body.innerHTML = filteredRecords.map((rec) => {
+            sumNet += rec.net;
+            sumVat += rec.vat;
+            sumGrand += rec.total;
+            const checked = selectedIds.has(rec.id);
+            const dtText = rec.created_at
+                ? new Date(rec.created_at).toLocaleDateString("el-GR")
+                : "-";
+            const payBadgeClass = rec.paymentKey === "paid" ? "badge-paid" : "badge-open";
+            const mydataBadgeClass = rec.mydataKey === "mydata_ok" ? "badge-mydata-ok" : "badge-mydata-pending";
+
+            return `
+                <tr class="${checked ? "is-selected" : ""}">
+                    <td style="text-align:center;">
+                        <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleSelectRow('${rec.id}', this.checked)">
+                    </td>
+                    <td>${dtText}</td>
+                    <td><strong>${escapeHtml(rec.docType)}</strong><br><small>${escapeHtml(rec.docNumber)}</small></td>
+                    <td><strong>${escapeHtml(rec.customerName)}</strong><br><span class="branch-tag">${escapeHtml(rec.branchName)}</span></td>
+                    <td>${escapeHtml(rec.customerAfm)}</td>
+                    <td>
+                        <div class="status-stack">
+                            <span class="badge ${payBadgeClass}">${escapeHtml(rec.paymentLabel)}</span>
+                            <span class="badge ${mydataBadgeClass}">${escapeHtml(rec.mydataLabel)}</span>
+                        </div>
+                    </td>
+                    <td class="num">${fmtMoney(rec.net)}</td>
+                    <td class="num">${fmtMoney(rec.vat)}</td>
+                    <td class="num"><strong>${fmtMoney(rec.total)}</strong></td>
+                    <td class="no-print" style="text-align:center;white-space:nowrap;">
+                        <button type="button" class="btn btn-navy" style="padding:5px 9px;font-size:11px;" onclick="reprintSingle('${rec.id}')">🖨️</button>
+                        <button type="button" class="btn btn-sky" style="padding:5px 9px;font-size:11px;" onclick="openEmailForSingle('${rec.id}')">✉️</button>
+                    </td>
+                </tr>
+            `;
+        }).join("");
+
+        document.getElementById("statCount").textContent = String(filteredRecords.length);
+        document.getElementById("statNetVat").textContent = `${fmtMoney(sumNet)} / ${fmtMoney(sumVat)}`;
+        document.getElementById("statGrand").textContent = fmtMoney(sumGrand);
+        updateSelectionBar();
+    }
+
+    window.reprintSingle = function (id) {
+        window.location.href = `invoice.html?reprint=${encodeURIComponent(id)}`;
+    };
+
+    window.reprintSelected = function () {
+        const ids = Array.from(selectedIds);
+        if (!ids.length) return;
+        if (ids.length === 1) {
+            reprintSingle(ids[0]);
+            return;
+        }
+        try {
+            sessionStorage.setItem("triton_reprint_ids", JSON.stringify(ids));
+        } catch (err) {
+            console.warn(err);
+        }
+        window.location.href = `invoice.html?reprint_ids=${encodeURIComponent(ids.join(","))}`;
+    };
+
+    function parseEmailList(rawStr) {
+        const parts = String(rawStr || "")
+            .split(/[,;\s]+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+        return Array.from(new Set(parts));
+    }
+
+    function buildEmailPayload(ids) {
+        const chosen = allRecords.filter((r) => ids.includes(r.id));
+        const emails = Array.from(
+            new Set(chosen.map((r) => (r.customerEmail || "").trim()).filter(Boolean))
+        );
+        const lines = chosen.map((r) =>
+            `- ${r.docType} (${r.docNumber}) | ${toIsoDate(r.created_at)} | ${r.customerName} | ${fmtMoney(r.total)}`
+        );
+        const totalSum = chosen.reduce((acc, r) => acc + r.total, 0);
+        const baseBody = `Καλησπέρα,\n\nΑκολουθούν τα στοιχεία παραστατικών:\n${lines.join("\n")}\n\nΣύνολο: ${fmtMoney(totalSum)}`;
+        return {
+            to: emails.join(", "),
+            subject: chosen.length === 1
+                ? `Παραστατικό ${chosen[0].docNumber} - ${chosen[0].customerName}`
+                : `Συγκεντρωτικά Παραστατικά (${chosen.length})`,
+            baseBody
+        };
+    }
+
+    window.refreshEmailBodyWithNote = function () {
+        const note = (document.getElementById("emailNote")?.value || "").trim();
+        const bodyEl = document.getElementById("emailBody");
+        if (!bodyEl) return;
+        bodyEl.value = note
+            ? `Καλησπέρα,\n\n${note}\n\n${currentEmailBaseBody.replace(/^Καλησπέρα,\n\n/, "")}`
+            : currentEmailBaseBody;
+    };
+
+    function openEmailModalWithIds(ids) {
+        const p = buildEmailPayload(ids);
+        currentEmailBaseBody = p.baseBody;
+        document.getElementById("emailTo").value = p.to;
+        document.getElementById("emailSubject").value = p.subject;
+        document.getElementById("emailNote").value = "";
+        document.getElementById("emailBody").value = p.baseBody;
+        document.getElementById("emailModal").style.display = "flex";
+    }
+
+    window.openEmailForSingle = function (id) {
+        openEmailModalWithIds([String(id)]);
+    };
+
+    window.openEmailModalForSelected = function () {
+        const ids = Array.from(selectedIds);
+        if (!ids.length) return;
+        openEmailModalWithIds(ids);
+    };
+
+    window.closeEmailModal = function () {
+        document.getElementById("emailModal").style.display = "none";
+    };
+
+    window.sendSelectedEmail = function () {
+        const recipients = parseEmailList(document.getElementById("emailTo").value || "");
+        const subject = encodeURIComponent(document.getElementById("emailSubject").value || "");
+        const body = encodeURIComponent(document.getElementById("emailBody").value || "");
+        if (!recipients.length) {
+            alert("Συμπληρώστε τουλάχιστον μία διεύθυνση email παραλήπτη.");
+            return;
+        }
+        const toEncoded = recipients.map((addr) => encodeURIComponent(addr)).join(",");
+        window.location.href = `mailto:${toEncoded}?subject=${subject}&body=${body}`;
+        closeEmailModal();
+    };
+
+    document.addEventListener("click", function (e) {
+        const box = document.getElementById("customerSearchBox");
+        if (box && !box.contains(e.target)) {
+            closeCustomerDropdown();
+        }
+        const expWrap = document.getElementById("exportDropdownWrap");
+        if (expWrap && !expWrap.contains(e.target)) {
+            closeExportMenu();
+        }
+    });
+
+    function initPage() {
+        document.getElementById("btnRefreshInvoices")?.addEventListener("click", function () {
+            window.loadInvoices();
+        });
+        document.getElementById("btnExportMenu")?.addEventListener("click", function (e) {
+            window.toggleExportMenu(e);
+        });
+        document.getElementById("btnExportCsvItem")?.addEventListener("click", function (e) {
+            e.stopPropagation();
+            window.exportCsv();
+            window.closeExportMenu();
+        });
+        document.getElementById("btnExportPdfItem")?.addEventListener("click", function (e) {
+            e.stopPropagation();
+            window.exportPdf();
+            window.closeExportMenu();
+        });
+        document.getElementById("btnPrintList")?.addEventListener("click", function () {
+            window.print();
+        });
+        window.loadInvoices();
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initPage);
+    } else {
+        initPage();
+    }
+})();
+</script>
+</body>
+</html>

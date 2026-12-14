@@ -1,4 +1,4 @@
-         <!DOCTYPE html>
+          <!DOCTYPE html>
 <html lang="el">
 <head>
   <meta charset="UTF-8">
@@ -6529,28 +6529,31 @@ function _getCustomerPricingForProduct(prodOrQuery) {
 
     var _branchModalEl = null;
 
-    function _isUuid(v) {
-        return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v || "").trim());
-    }
+   function _isUuid(v) {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v || "").trim());
+}
 
-    function _getTenantId() {
-        try {
-            var p = new URLSearchParams(window.location.search || "");
-            var q = p.get("tenant_id") || p.get("user_id") || p.get("profile_id");
-            if (_isUuid(q)) return String(q).trim();
-        } catch (_) {}
-        var list = [
-            window.__TRITON_TENANT_ID__,
-            window.ACTIVE_TENANT_ID,
-            sessionStorage.getItem("active_tenant_id"),
-            sessionStorage.getItem("active_profile_id"),
-            localStorage.getItem("triton_active_tenant_id")
-        ];
-        for (var i = 0; i < list.length; i++) {
-            if (_isUuid(list[i])) return String(list[i]).trim();
-        }
-        return "";
+function _getTenantId() {
+    try {
+        var p = new URLSearchParams(window.location.search || "");
+        var q = p.get("tenant_id") || p.get("user_id") || p.get("profile_id");
+        if (_isUuid(q)) return String(q).trim();
+    } catch (_) {}
+
+    var list = [
+        window.__TRITON_TENANT_ID__,
+        window.ACTIVE_TENANT_ID,
+        window.activeTenantId,
+        sessionStorage.getItem("active_tenant_id"),
+        sessionStorage.getItem("active_profile_id"),
+        localStorage.getItem("triton_active_tenant_id")
+    ];
+
+    for (var i = 0; i < list.length; i++) {
+        if (_isUuid(list[i])) return String(list[i]).trim();
     }
+    return "";
+}
 
     function _fitJobFieldForBranchBtn() {
         var btn = document.getElementById("btnAddBranch");
@@ -9649,7 +9652,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
 //]]>
 </script>
         
-     <script>
+<script>
 (function () {
     function num(v, fallback) {
         if (v === undefined || v === null || v === "") return fallback ?? 0;
@@ -9698,72 +9701,33 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         });
     }
 
-function hideUnwantedBottomButtonsAndAddRouteFields(orderData) {
-    const printBtn = Array.from(document.querySelectorAll("button")).find(b =>
-        /ΟΛΟΚΛΗΡΩΣΗ\s*&\s*ΕΚΤΥΠΩΣΗ/i.test(b.textContent || "")
-    );
+    function clickCustomerSuggestionCard(customerName) {
+        const target = typeof clean === "function" ? clean(customerName).toLowerCase() : String(customerName || "").trim().toLowerCase();
+        if (!target) return;
 
-    if (printBtn) {
-        printBtn.style.setProperty("margin-left", "48px", "important");
-        printBtn.style.setProperty("white-space", "nowrap", "important");
-        printBtn.style.setProperty("flex", "0 0 auto", "important");
-        printBtn.style.setProperty("flex-shrink", "0", "important");
+        let attempts = 0;
+        const timer = setInterval(() => {
+            attempts++;
+            const cards = Array.from(document.querySelectorAll("div, li, button, tr")).filter(el => {
+                if (el.id === "tritonInvoiceRouteBar" || el.closest("#tritonInvoiceRouteBar")) return false;
+                if (el.children.length > 5) return false;
+                const txt = typeof clean === "function" ? clean(el.textContent || "") : String(el.textContent || "").trim();
+                const r = el.getBoundingClientRect();
+                return r.width > 80 && r.height > 28 && r.height < 140 &&
+                       txt.toLowerCase().includes(target) &&
+                       (/αφμ/i.test(txt) || /μεταμορφωση/i.test(txt));
+            });
+
+            if (cards.length) {
+                cards[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+                cards[0].click();
+                clearInterval(timer);
+            } else if (attempts >= 15) {
+                clearInterval(timer);
+            }
+        }, 120);
     }
 
-    if (!orderData) return;
-
-    const distEl = document.getElementById("invDistributionText");
-    const transEl = document.getElementById("invTransporterText");
-    const transBadge = document.getElementById("invTransporterBadge");
-
-    const notes = typeof clean === "function" ? clean(orderData.notes || "") : String(orderData.notes || "").trim();
-    const distVal = (typeof clean === "function" ? clean(orderData.distribution || "") : String(orderData.distribution || "").trim())
-        || (typeof extractFromNotes === "function" ? extractFromNotes(notes, /^Distribution:\s*/i) : "");
-    let agencyVal = (typeof clean === "function" ? clean(orderData.transporter || orderData.transport_company || "") : String(orderData.transporter || orderData.transport_company || "").trim())
-        || (typeof extractFromNotes === "function" ? extractFromNotes(notes, /^Transporter:\s*/i) : "");
-
-    if (agencyVal && notes && !agencyVal.toLowerCase().includes(notes.toLowerCase())) {
-        agencyVal = agencyVal + " (" + notes + ")";
-    }
-
-    if (distEl && distVal) {
-        distEl.textContent = distVal;
-    }
-    if (transEl && agencyVal) {
-        transEl.textContent = agencyVal;
-        transEl.title = agencyVal;
-    }
-    if (transBadge && agencyVal) {
-        transBadge.title = agencyVal;
-    }
-}
-
-function clickCustomerSuggestionCard(customerName) {
-    const target = typeof clean === "function" ? clean(customerName).toLowerCase() : String(customerName || "").trim().toLowerCase();
-    if (!target) return;
-
-    let attempts = 0;
-    const timer = setInterval(() => {
-        attempts++;
-        const cards = Array.from(document.querySelectorAll("div, li, button, tr")).filter(el => {
-            if (el.id === "tritonInvoiceRouteBar" || el.closest("#tritonInvoiceRouteBar")) return false;
-            if (el.children.length > 5) return false;
-            const txt = typeof clean === "function" ? clean(el.textContent || "") : String(el.textContent || "").trim();
-            const r = el.getBoundingClientRect();
-            return r.width > 80 && r.height > 28 && r.height < 140 &&
-                   txt.toLowerCase().includes(target) &&
-                   (/αφμ/i.test(txt) || /μεταμορφωση/i.test(txt));
-        });
-
-        if (cards.length) {
-            cards[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-            cards[0].click();
-            clearInterval(timer);
-        } else if (attempts >= 15) {
-            clearInterval(timer);
-        }
-    }, 120);
-}
     function fillCustomerDetailsIfPresent(cust) {
         if (!cust || typeof cust !== "object") return;
         setFieldByIds(["custAfm", "customerAfm", "invCustAfm", "afm"], cust.afm || cust.vat_number || "");
@@ -9776,322 +9740,256 @@ function clickCustomerSuggestionCard(customerName) {
         setFieldByIds(["custJob", "customerJob", "invCustJob", "job"], cust.job || "");
     }
 
-   function findInvoiceBranchInput() {
-    const direct = document.getElementById("deliveryPoint") || document.getElementById("deliveryPlace");
-    if (direct) return direct;
+    function findInvoiceBranchInput() {
+        const direct = document.getElementById("deliveryPoint") || document.getElementById("deliveryPlace");
+        if (direct) return direct;
 
-    const candidates = Array.from(document.querySelectorAll("input, select")).filter(el => {
-        if (el.closest("textarea")) return false;
-        const ph = (el.getAttribute("placeholder") || "").toLowerCase();
-        const val = (el.value || "").toLowerCase();
-        if (ph.includes("αναζήτηση") || val === "αναζήτηση") return false;
+        const candidates = Array.from(document.querySelectorAll("input, select")).filter(el => {
+            if (el.closest("textarea")) return false;
+            const ph = (el.getAttribute("placeholder") || "").toLowerCase();
+            const val = (el.value || "").toLowerCase();
+            if (ph.includes("αναζήτηση") || val === "αναζήτηση") return false;
 
-        const label = el.id ? document.querySelector(`label[for="${el.id}"]`) : null;
-        const parentText = (el.parentElement && el.parentElement.textContent) || "";
-        const ctx = ((label && label.textContent) || "") + " " + parentText;
-        return /ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ|ΠΑΡΑΔΟΣΗ/i.test(ctx);
-    });
+            const label = el.id ? document.querySelector(`label[for="${el.id}"]`) : null;
+            const parentText = (el.parentElement && el.parentElement.textContent) || "";
+            const ctx = ((label && label.textContent) || "") + " " + parentText;
+            return /ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ|ΠΑΡΑΔΟΣΗ/i.test(ctx);
+        });
 
-    return candidates[0] || null;
-}
+        return candidates[0] || null;
+    }
 
-function getInvoiceBranchField() {
-    const direct = document.getElementById("deliveryPoint") || document.getElementById("deliveryPlace");
-    if (direct) return direct;
+    function getInvoiceBranchField() {
+        const direct = document.getElementById("deliveryPoint") || document.getElementById("deliveryPlace");
+        if (direct) return direct;
 
-    const candidates = Array.from(document.querySelectorAll("input, select")).filter(el => {
-        if (el.closest("textarea")) return false;
-        const ph = (el.getAttribute("placeholder") || "").toLowerCase();
-        const val = (el.value || "").toLowerCase();
-        if (ph.includes("αναζήτηση") || val === "αναζήτηση") return false;
+        const candidates = Array.from(document.querySelectorAll("input, select")).filter(el => {
+            if (el.closest("textarea")) return false;
+            const ph = (el.getAttribute("placeholder") || "").toLowerCase();
+            const val = (el.value || "").toLowerCase();
+            if (ph.includes("αναζήτηση") || val === "αναζήτηση") return false;
 
-        const label = el.id ? document.querySelector(`label[for="${el.id}"]`) : null;
-        const parentText = (el.parentElement && el.parentElement.textContent) || "";
-        const ctx = ((label && label.textContent) || "") + " " + parentText;
-        return /ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ|ΠΑΡΑΔΟΣΗ/i.test(ctx);
-    });
+            const label = el.id ? document.querySelector(`label[for="${el.id}"]`) : null;
+            const parentText = (el.parentElement && el.parentElement.textContent) || "";
+            const ctx = ((label && label.textContent) || "") + " " + parentText;
+            return /ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ|ΠΑΡΑΔΟΣΗ/i.test(ctx);
+        });
 
-    return candidates[0] || null;
-}
+        return candidates[0] || null;
+    }
 
-function readPendingInvoiceOrderPayload() {
-    let orderData = null;
+    function readRouteFallbackFromStorage() {
+        let dist = "";
+        let trans = "";
+        let notes = "";
+        let branch = "";
 
-    try {
-        const rawSession = sessionStorage.getItem("triton_order_for_invoice");
-        if (rawSession) {
-            orderData = JSON.parse(rawSession);
-            sessionStorage.removeItem("triton_order_for_invoice");
+        const keys = [
+            "triton_order_for_invoice",
+            "triton_order_for_invoice_backup",
+            "triton_pending_invoice_route",
+            "triton_pending_invoice_branch"
+        ];
+
+        for (const k of keys) {
+            try {
+                const store = k === "triton_order_for_invoice" ? sessionStorage : localStorage;
+                const raw = store.getItem(k);
+                if (!raw) continue;
+                const parsed = JSON.parse(raw);
+                const obj = parsed && parsed.data ? parsed.data : parsed;
+                if (!obj || typeof obj !== "object") continue;
+
+                if (!dist) dist = clean(obj.distribution || "");
+                if (!trans) trans = clean(obj.transporter || obj.transport_company || "");
+                if (!notes) notes = clean(obj.notes || "");
+                if (!branch) branch = clean(obj.deliveryPlace || obj.branchName || obj.branch || "");
+            } catch (_) {}
         }
-    } catch (_) {}
 
-    if (!orderData || typeof orderData !== "object") {
+        return { distribution: dist, transporter: trans, notes, branch };
+    }
+
+    function hideUnwantedBottomButtonsAndAddRouteFields(orderData) {
+        const printBtn = Array.from(document.querySelectorAll("button")).find(b =>
+            /ΟΛΟΚΛΗΡΩΣΗ\s*&\s*ΕΚΤΥΠΩΣΗ/i.test(b.textContent || "")
+        );
+
+        if (printBtn) {
+            printBtn.style.setProperty("margin-left", "48px", "important");
+            printBtn.style.setProperty("white-space", "nowrap", "important");
+            printBtn.style.setProperty("flex", "0 0 auto", "important");
+            printBtn.style.setProperty("flex-shrink", "0", "important");
+        }
+
+        const fb = readRouteFallbackFromStorage();
+        const src = (orderData && typeof orderData === "object") ? orderData : {};
+
+        const distEl = document.getElementById("invDistributionText");
+        const transEl = document.getElementById("invTransporterText");
+        const transBadge = document.getElementById("invTransporterBadge");
+
+        const notes = clean(src.notes || fb.notes || "");
+        const distVal = clean(src.distribution || "")
+            || (typeof extractFromNotes === "function" ? extractFromNotes(notes, /^Distribution:\s*/i) : "")
+            || fb.distribution;
+
+        let agencyVal = clean(src.transporter || src.transport_company || "")
+            || (typeof extractFromNotes === "function" ? extractFromNotes(notes, /^Transporter:\s*/i) : "")
+            || fb.transporter;
+
+        if (agencyVal && notes && !agencyVal.toLowerCase().includes(notes.toLowerCase())) {
+            agencyVal = agencyVal + " (" + notes + ")";
+        }
+
+        if (distEl && distVal) {
+            distEl.textContent = "ΔΙΑΝΟΜΗ: " + distVal;
+        }
+        if (transEl && agencyVal) {
+            transEl.textContent = "ΜΕΤΑΦΟΡΙΚΗ: " + agencyVal;
+            transEl.title = agencyVal;
+        }
+        if (transBadge && agencyVal) {
+            transBadge.title = agencyVal;
+        }
+    }
+
+    function readPendingInvoiceOrderPayload() {
+        let orderData = null;
+
         try {
-            const rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
-            if (rawBackup) {
-                const parsedBackup = JSON.parse(rawBackup);
-                const candidate = parsedBackup && parsedBackup.data ? parsedBackup.data : parsedBackup;
-                const ts = parsedBackup && parsedBackup.ts ? Number(parsedBackup.ts) : 0;
-                if (candidate && typeof candidate === "object" && (!ts || (Date.now() - ts) < 1000 * 60 * 15)) {
-                    orderData = candidate;
+            const rawSession = sessionStorage.getItem("triton_order_for_invoice");
+            if (rawSession) {
+                orderData = JSON.parse(rawSession);
+                sessionStorage.removeItem("triton_order_for_invoice");
+            }
+        } catch (_) {}
+
+        if (!orderData || typeof orderData !== "object") {
+            try {
+                const rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
+                if (rawBackup) {
+                    const parsedBackup = JSON.parse(rawBackup);
+                    const candidate = parsedBackup && parsedBackup.data ? parsedBackup.data : parsedBackup;
+                    const ts = parsedBackup && parsedBackup.ts ? Number(parsedBackup.ts) : 0;
+                    if (candidate && typeof candidate === "object" && (!ts || (Date.now() - ts) < 1000 * 60 * 30)) {
+                        orderData = candidate;
+                    }
                 }
+            } catch (_) {}
+        }
+
+        const fb = readRouteFallbackFromStorage();
+        if (!orderData && (fb.distribution || fb.transporter || fb.branch)) {
+            orderData = {};
+        }
+
+        if (orderData) {
+            if (!clean(orderData.distribution) && fb.distribution) orderData.distribution = fb.distribution;
+            if (!clean(orderData.transporter) && fb.transporter) orderData.transporter = fb.transporter;
+            if (!clean(orderData.notes) && fb.notes) orderData.notes = fb.notes;
+            if (!clean(orderData.deliveryPlace) && !clean(orderData.branchName) && fb.branch) {
+                orderData.deliveryPlace = fb.branch;
+                orderData.branchName = fb.branch;
             }
-        } catch (_) {}
-    }
-
-    let pendingRoute = null;
-    try {
-        const rawRoute = localStorage.getItem("triton_pending_invoice_route");
-        if (rawRoute) {
-            const parsedRoute = JSON.parse(rawRoute);
-            pendingRoute = parsedRoute && parsedRoute.data ? parsedRoute.data : parsedRoute;
         }
-    } catch (_) {}
 
-    let pendingBranch = null;
-    try {
-        const rawBranch = localStorage.getItem("triton_pending_invoice_branch");
-        if (rawBranch) {
-            const parsedBranch = JSON.parse(rawBranch);
-            pendingBranch = parsedBranch && parsedBranch.data ? parsedBranch.data : parsedBranch;
+        return orderData;
+    }
+
+    function applyRouteFieldsWithRetry(orderData) {
+        hideUnwantedBottomButtonsAndAddRouteFields(orderData);
+        [200, 600, 1200].forEach(delay => {
+            setTimeout(() => {
+                hideUnwantedBottomButtonsAndAddRouteFields(orderData);
+            }, delay);
+        });
+    }
+
+    async function hydrateInvoiceFromOrder() {
+        const orderData = readPendingInvoiceOrderPayload();
+        applyRouteFieldsWithRetry(orderData);
+        if (!orderData) return;
+
+        const targetBranch = clean(
+            orderData.deliveryPlace ||
+            orderData.branchName ||
+            (orderData.branch && typeof branchText === "function" ? branchText(orderData.branch) : "") ||
+            ""
+        ) || "ΕΔΡΑ";
+
+        const custEl = document.getElementById("invCustomer") || document.getElementById("custName");
+        if (custEl && orderData.customerName) {
+            custEl.value = orderData.customerName;
+            custEl.dispatchEvent(new Event("input", { bubbles: true }));
+            custEl.dispatchEvent(new Event("change", { bubbles: true }));
+            if (typeof clickCustomerSuggestionCard === "function") {
+                clickCustomerSuggestionCard(orderData.customerName);
+            }
         }
-    } catch (_) {}
 
-    if (!orderData && (pendingRoute || pendingBranch)) {
-        orderData = {};
-    }
-
-    if (orderData && pendingRoute && typeof pendingRoute === "object") {
-        if (!clean(orderData.distribution) && clean(pendingRoute.distribution)) {
-            orderData.distribution = clean(pendingRoute.distribution);
+        if (typeof fillCustomerDetailsIfPresent === "function") {
+            fillCustomerDetailsIfPresent(orderData.customer);
         }
-        if (!clean(orderData.transporter) && clean(pendingRoute.transporter)) {
-            orderData.transporter = clean(pendingRoute.transporter);
+
+        if (orderData.customer && (orderData.customer.id || orderData.customer.afm || orderData.customerName)) {
+            window.currentCustomer = orderData.customer;
+            if (orderData.customer.id) {
+                window.currentCustomerId = orderData.customer.id;
+            }
+            if (typeof window.applyCustomerPricingContext === "function") {
+                await window.applyCustomerPricingContext(orderData.customer);
+            }
         }
-    }
 
-    if (orderData && pendingBranch && typeof pendingBranch === "object") {
-        const bVal = clean(pendingBranch.branch || pendingBranch.deliveryPlace || pendingBranch.branchName || "");
-        if (bVal && !clean(orderData.deliveryPlace) && !clean(orderData.branchName)) {
-            orderData.deliveryPlace = bVal;
-            orderData.branchName = bVal;
-        }
-    }
+        setDeliveryPointClean(targetBranch, orderData.branch || null);
 
-    return orderData;
-}
-
-function readRouteFallbackFromStorage() {
-    let dist = "";
-    let trans = "";
-    let notes = "";
-    let branch = "";
-
-    const keys = [
-        "triton_order_for_invoice",
-        "triton_order_for_invoice_backup",
-        "triton_pending_invoice_route",
-        "triton_pending_invoice_branch"
-    ];
-
-    for (const k of keys) {
-        try {
-            const store = k === "triton_order_for_invoice" ? sessionStorage : localStorage;
-            const raw = store.getItem(k);
-            if (!raw) continue;
-            const parsed = JSON.parse(raw);
-            const obj = parsed && parsed.data ? parsed.data : parsed;
-            if (!obj || typeof obj !== "object") continue;
-
-            if (!dist) dist = clean(obj.distribution || "");
-            if (!trans) trans = clean(obj.transporter || obj.transport_company || "");
-            if (!notes) notes = clean(obj.notes || "");
-            if (!branch) branch = clean(obj.deliveryPlace || obj.branchName || obj.branch || "");
-        } catch (_) {}
-    }
-
-    return { distribution: dist, transporter: trans, notes, branch };
-}
-
-function hideUnwantedBottomButtonsAndAddRouteFields(orderData) {
-    const printBtn = Array.from(document.querySelectorAll("button")).find(b =>
-        /ΟΛΟΚΛΗΡΩΣΗ\s*&\s*ΕΚΤΥΠΩΣΗ/i.test(b.textContent || "")
-    );
-
-    if (printBtn) {
-        printBtn.style.setProperty("margin-left", "48px", "important");
-        printBtn.style.setProperty("white-space", "nowrap", "important");
-        printBtn.style.setProperty("flex", "0 0 auto", "important");
-        printBtn.style.setProperty("flex-shrink", "0", "important");
-    }
-
-    const fb = readRouteFallbackFromStorage();
-    const src = (orderData && typeof orderData === "object") ? orderData : {};
-
-    const distEl = document.getElementById("invDistributionText");
-    const transEl = document.getElementById("invTransporterText");
-    const transBadge = document.getElementById("invTransporterBadge");
-
-    const notes = clean(src.notes || fb.notes || "");
-    const distVal = clean(src.distribution || "")
-        || (typeof extractFromNotes === "function" ? extractFromNotes(notes, /^Distribution:\s*/i) : "")
-        || fb.distribution;
-
-    let agencyVal = clean(src.transporter || src.transport_company || "")
-        || (typeof extractFromNotes === "function" ? extractFromNotes(notes, /^Transporter:\s*/i) : "")
-        || fb.transporter;
-
-    if (agencyVal && notes && !agencyVal.toLowerCase().includes(notes.toLowerCase())) {
-        agencyVal = agencyVal + " (" + notes + ")";
-    }
-
-    if (distEl && distVal) {
-        distEl.textContent = "ΔΙΑΝΟΜΗ: " + distVal;
-    }
-    if (transEl && agencyVal) {
-        transEl.textContent = "ΜΕΤΑΦΟΡΙΚΗ: " + agencyVal;
-        transEl.title = agencyVal;
-    }
-    if (transBadge && agencyVal) {
-        transBadge.title = agencyVal;
-    }
-}
-
-function readPendingInvoiceOrderPayload() {
-    let orderData = null;
-
-    try {
-        const rawSession = sessionStorage.getItem("triton_order_for_invoice");
-        if (rawSession) {
-            orderData = JSON.parse(rawSession);
-            sessionStorage.removeItem("triton_order_for_invoice");
-        }
-    } catch (_) {}
-
-    if (!orderData || typeof orderData !== "object") {
-        try {
-            const rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
-            if (rawBackup) {
-                const parsedBackup = JSON.parse(rawBackup);
-                const candidate = parsedBackup && parsedBackup.data ? parsedBackup.data : parsedBackup;
-                const ts = parsedBackup && parsedBackup.ts ? Number(parsedBackup.ts) : 0;
-                if (candidate && typeof candidate === "object" && (!ts || (Date.now() - ts) < 1000 * 60 * 30)) {
-                    orderData = candidate;
+        [250, 700, 1400].forEach(delay => {
+            setTimeout(() => {
+                const el = getInvoiceBranchField();
+                if (!el) return;
+                const cur = clean(el.value);
+                if (!cur || (cur === "ΕΔΡΑ" && targetBranch !== "ΕΔΡΑ") || cur !== targetBranch) {
+                    setDeliveryPointClean(targetBranch, orderData.branch || null);
                 }
-            }
-        } catch (_) {}
-    }
+            }, delay);
+        });
 
-    const fb = readRouteFallbackFromStorage();
-    if (!orderData && (fb.distribution || fb.transporter || fb.branch)) {
-        orderData = {};
-    }
+        const itemsContainer = document.getElementById("itemsList") || document.getElementById("itemsContainer");
+        if (itemsContainer && typeof window.addNewRowWithData === "function") {
+            itemsContainer.innerHTML = "";
+            const rows = Array.isArray(orderData.items) && orderData.items.length
+                ? orderData.items
+                : [{ description: "", quantity: 1, price: 0, vat: 24, discount: 0 }];
 
-    if (orderData) {
-        if (!clean(orderData.distribution) && fb.distribution) orderData.distribution = fb.distribution;
-        if (!clean(orderData.transporter) && fb.transporter) orderData.transporter = fb.transporter;
-        if (!clean(orderData.notes) && fb.notes) orderData.notes = fb.notes;
-        if (!clean(orderData.deliveryPlace) && !clean(orderData.branchName) && fb.branch) {
-            orderData.deliveryPlace = fb.branch;
-            orderData.branchName = fb.branch;
-        }
-    }
+            for (const item of rows) {
+                const rawVat = num(item.vat, 24);
+                const vatRate = rawVat > 1 ? rawVat / 100 : rawVat;
+                window.addNewRowWithData(
+                    item.description || item.product_name || "",
+                    num(item.quantity, 1),
+                    num(item.price, 0),
+                    vatRate
+                );
 
-    return orderData;
-}
-
-function applyRouteFieldsWithRetry(orderData) {
-    hideUnwantedBottomButtonsAndAddRouteFields(orderData);
-    [200, 600, 1200].forEach(delay => {
-        setTimeout(() => {
-            hideUnwantedBottomButtonsAndAddRouteFields(orderData);
-        }, delay);
-    });
-}
-
-async function hydrateInvoiceFromOrder() {
-    const orderData = readPendingInvoiceOrderPayload();
-    applyRouteFieldsWithRetry(orderData);
-    if (!orderData) return;
-
-    const targetBranch = clean(
-        orderData.deliveryPlace ||
-        orderData.branchName ||
-        (orderData.branch && typeof branchText === "function" ? branchText(orderData.branch) : "") ||
-        ""
-    ) || "ΕΔΡΑ";
-
-    const custEl = document.getElementById("invCustomer") || document.getElementById("custName");
-    if (custEl && orderData.customerName) {
-        custEl.value = orderData.customerName;
-        custEl.dispatchEvent(new Event("input", { bubbles: true }));
-        custEl.dispatchEvent(new Event("change", { bubbles: true }));
-        if (typeof clickCustomerSuggestionCard === "function") {
-            clickCustomerSuggestionCard(orderData.customerName);
-        }
-    }
-
-    if (typeof fillCustomerDetailsIfPresent === "function") {
-        fillCustomerDetailsIfPresent(orderData.customer);
-    }
-
-    if (orderData.customer && (orderData.customer.id || orderData.customer.afm || orderData.customerName)) {
-        window.currentCustomer = orderData.customer;
-        if (orderData.customer.id) {
-            window.currentCustomerId = orderData.customer.id;
-        }
-        if (typeof window.applyCustomerPricingContext === "function") {
-            await window.applyCustomerPricingContext(orderData.customer);
-        }
-    }
-
-    setDeliveryPointClean(targetBranch, orderData.branch || null);
-
-    [250, 700, 1400].forEach(delay => {
-        setTimeout(() => {
-            const el = getInvoiceBranchField();
-            if (!el) return;
-            const cur = clean(el.value);
-            if (!cur || (cur === "ΕΔΡΑ" && targetBranch !== "ΕΔΡΑ") || cur !== targetBranch) {
-                setDeliveryPointClean(targetBranch, orderData.branch || null);
-            }
-        }, delay);
-    });
-
-    const itemsContainer = document.getElementById("itemsList") || document.getElementById("itemsContainer");
-    if (itemsContainer && typeof window.addNewRowWithData === "function") {
-        itemsContainer.innerHTML = "";
-        const rows = Array.isArray(orderData.items) && orderData.items.length
-            ? orderData.items
-            : [{ description: "", quantity: 1, price: 0, vat: 24, discount: 0 }];
-
-        for (const item of rows) {
-            const rawVat = num(item.vat, 24);
-            const vatRate = rawVat > 1 ? rawVat / 100 : rawVat;
-            window.addNewRowWithData(
-                item.description || item.product_name || "",
-                num(item.quantity, 1),
-                num(item.price, 0),
-                vatRate
-            );
-
-            const lastRow = itemsContainer.lastElementChild;
-            const discVal = num(item.discount, 0);
-            if (lastRow && discVal > 0) {
-                const discInp = lastRow.querySelector(".row-disc");
-                if (discInp) {
-                    discInp.value = discVal;
-                    discInp.dispatchEvent(new Event("input", { bubbles: true }));
-                    discInp.dispatchEvent(new Event("change", { bubbles: true }));
+                const lastRow = itemsContainer.lastElementChild;
+                const discVal = num(item.discount, 0);
+                if (lastRow && discVal > 0) {
+                    const discInp = lastRow.querySelector(".row-disc");
+                    if (discInp) {
+                        discInp.value = discVal;
+                        discInp.dispatchEvent(new Event("input", { bubbles: true }));
+                        discInp.dispatchEvent(new Event("change", { bubbles: true }));
+                    }
                 }
             }
         }
-    }
 
-    if (typeof window.calculateTotal === "function") {
-        window.calculateTotal();
+        if (typeof window.calculateTotal === "function") {
+            window.calculateTotal();
+        }
     }
-}
+})();
 </script>
    <script>
 (function () {
@@ -10365,27 +10263,27 @@ async function hydrateInvoiceFromOrder() {
   function tritonCleanValue(val) {
     if (val === undefined || val === null) return "";
     if (typeof val === "object") {
-      const parts = [
+      var parts = [
         val.name || val.title || val.company || "",
         val.address || val.street || "",
         val.city || val.area || "",
         val.zip || val.postal_code || "",
         val.phone || val.tel || val.mobile || ""
       ]
-        .map(x => String(x || "").trim())
+        .map(function (x) { return String(x || "").trim(); })
         .filter(Boolean);
       return parts.join(" · ");
     }
-    const s = String(val).trim();
+    var s = String(val).trim();
     if (!s || s === "undefined" || s === "null" || s === "—" || s === "-") return "";
     return s;
   }
 
   function tritonLookupTransporterDetails(transName) {
     if (!transName) return { address: "", phone: "" };
-    const needle = transName.toLowerCase().trim();
+    var needle = transName.toLowerCase().trim();
 
-    const candidateKeys = [
+    var candidateKeys = [
       "triton_transporters",
       "transporters",
       "carriers",
@@ -10393,36 +10291,37 @@ async function hydrateInvoiceFromOrder() {
       "triton_data"
     ];
 
-    for (const k of candidateKeys) {
+    for (var i = 0; i < candidateKeys.length; i++) {
+      var k = candidateKeys[i];
       try {
-        const raw = localStorage.getItem(k);
+        var raw = localStorage.getItem(k);
         if (!raw) continue;
-        const parsed = JSON.parse(raw);
-        const list = Array.isArray(parsed)
+        var parsed = JSON.parse(raw);
+        var list = Array.isArray(parsed)
           ? parsed
-          : Array.isArray(parsed?.transporters)
+          : Array.isArray(parsed && parsed.transporters)
           ? parsed.transporters
-          : Array.isArray(parsed?.carriers)
+          : Array.isArray(parsed && parsed.carriers)
           ? parsed.carriers
           : [];
 
-        const hit = list.find(item => {
+        var hit = list.find(function (item) {
           if (!item || typeof item !== "object") return false;
-          const n = String(item.name || item.title || item.company || "").toLowerCase().trim();
-          return n && (n === needle || n.includes(needle) || needle.includes(n));
+          var n = String(item.name || item.title || item.company || "").toLowerCase().trim();
+          return n && (n === needle || n.indexOf(needle) !== -1 || needle.indexOf(n) !== -1);
         });
 
         if (hit) {
-          const addr = [
+          var addr = [
             hit.address || hit.street || "",
             hit.city || hit.area || "",
             hit.zip || hit.postal_code || ""
           ]
-            .map(x => String(x || "").trim())
+            .map(function (x) { return String(x || "").trim(); })
             .filter(Boolean)
             .join(", ");
-          const phone = String(hit.phone || hit.tel || hit.mobile || hit.phones || "").trim();
-          if (addr || phone) return { address: addr, phone };
+          var phone = String(hit.phone || hit.tel || hit.mobile || hit.phones || "").trim();
+          if (addr || phone) return { address: addr, phone: phone };
         }
       } catch (e) {}
     }
@@ -10431,66 +10330,71 @@ async function hydrateInvoiceFromOrder() {
   }
 
   function tritonReadRoutePayload() {
-    let dist = "";
-    let trans = "";
-    let transAddr = "";
-    let transPhone = "";
-    let notes = "";
+    var dist = "";
+    var trans = "";
+    var transAddr = "";
+    var transPhone = "";
+    var notes = "";
 
-    const sources = [];
+    var sources = [];
     try {
-      const rawRoute = localStorage.getItem("triton_pending_invoice_route");
+      var rawRoute = localStorage.getItem("triton_pending_invoice_route");
       if (rawRoute) {
-        const r = JSON.parse(rawRoute);
+        var r = JSON.parse(rawRoute);
         sources.push(r && r.data ? r.data : r);
       }
     } catch (e) {}
 
     try {
-      const rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
+      var rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
       if (rawBackup) {
-        const b = JSON.parse(rawBackup);
+        var b = JSON.parse(rawBackup);
         sources.push(b && b.data ? b.data : b);
       }
     } catch (e) {}
 
     try {
-      const rawSess = sessionStorage.getItem("triton_order_for_invoice");
+      var rawSess = sessionStorage.getItem("triton_order_for_invoice");
       if (rawSess) {
-        const s = JSON.parse(rawSess);
+        var s = JSON.parse(rawSess);
         sources.push(s && s.data ? s.data : s);
       }
     } catch (e) {}
 
-    for (const d of sources) {
+    if (window.__tritonOrderForInvoice && typeof window.__tritonOrderForInvoice === "object") {
+      sources.push(window.__tritonOrderForInvoice);
+    }
+
+    for (var i = 0; i < sources.length; i++) {
+      var d = sources[i];
       if (!d || typeof d !== "object") continue;
 
       if (!dist) {
         dist = tritonCleanValue(d.distribution || d.route || d.deliveryZone);
       }
 
-      const candidateTrans = tritonCleanValue(
+      var candidateTrans = tritonCleanValue(
         d.transporter || d.transport || d.carrier || d.transporterName || d.transport_name
       );
       if (candidateTrans && candidateTrans.length > trans.length) {
         trans = candidateTrans;
       }
 
-      const addrCandidate = tritonCleanValue(
+      var addrCandidate = tritonCleanValue(
         d.transporterAddress ||
         d.transporter_address ||
         d.transportAddress ||
         d.transport_address ||
         d.carrierAddress ||
         d.carrier_address ||
-        d.transporter?.address ||
-        d.transport?.address
+        (d.transporter && d.transporter.address) ||
+        (d.transport && d.transport.address)
       );
       if (addrCandidate && addrCandidate.length > transAddr.length) {
         transAddr = addrCandidate;
       }
 
-      const phoneCandidate = tritonCleanValue(
+      var phoneCandidate = tritonCleanValue(
         d.transporterPhone ||
         d.transporter_phone ||
         d.transportPhone ||
@@ -10499,10 +10403,8 @@ async function hydrateInvoiceFromOrder() {
         d.carrier_phone ||
         d.transporterTel ||
         d.transporter_tel ||
-        d.transporter?.phone ||
-        d.transporter?.tel ||
-        d.transport?.phone ||
-        d.transport?.tel
+        (d.transporter && (d.transporter.phone || d.transporter.tel)) ||
+        (d.transport && (d.transport.phone || d.transport.tel))
       );
       if (phoneCandidate && phoneCandidate.length > transPhone.length) {
         transPhone = phoneCandidate;
@@ -10514,136 +10416,188 @@ async function hydrateInvoiceFromOrder() {
     }
 
     if ((!transAddr || !transPhone) && trans) {
-      const baseName = trans.split("—")[0].split("|")[0].split("·")[0].trim();
-      const looked = tritonLookupTransporterDetails(baseName);
+      var baseName = trans.split("—")[0].split("|")[0].split("·")[0].trim();
+      var looked = tritonLookupTransporterDetails(baseName);
       if (!transAddr && looked.address) transAddr = looked.address;
       if (!transPhone && looked.phone) transPhone = looked.phone;
     }
 
-    let fullTrans = trans;
-    const extraInfo = [];
-    if (transAddr && !fullTrans.toLowerCase().includes(transAddr.toLowerCase())) {
+    var fullTrans = trans;
+    var extraInfo = [];
+    if (transAddr && fullTrans.toLowerCase().indexOf(transAddr.toLowerCase()) === -1) {
       extraInfo.push("Διεύθ.: " + transAddr);
     }
-    if (transPhone && !fullTrans.toLowerCase().includes(transPhone.toLowerCase())) {
+    if (transPhone && fullTrans.toLowerCase().indexOf(transPhone.toLowerCase()) === -1) {
       extraInfo.push("Τηλ.: " + transPhone);
     }
     if (extraInfo.length && fullTrans) {
       fullTrans = fullTrans + " | " + extraInfo.join(" | ");
     }
 
-    if (fullTrans && notes && !fullTrans.includes(notes)) {
-      const cleanNote = notes.replace(/^ΠΑΡΑΤΗΡΗΣΕΙΣ\s*:\s*/i, "").trim();
-      if (cleanNote && !fullTrans.toLowerCase().includes(cleanNote.toLowerCase())) {
+    if (fullTrans && notes && fullTrans.indexOf(notes) === -1) {
+      var cleanNote = notes.replace(/^ΠΑΡΑΤΗΡΗΣΕΙΣ\s*:\s*/i, "").trim();
+      if (cleanNote && fullTrans.toLowerCase().indexOf(cleanNote.toLowerCase()) === -1) {
         fullTrans = fullTrans + " — " + cleanNote;
       }
     }
 
-    return { dist, trans: fullTrans };
+    return { dist: dist, trans: fullTrans };
+  }
+
+  function makeBadgeLabel(text, color, emoji) {
+    var lbl = document.createElement("span");
+    lbl.style.cssText = "font-weight:800;font-size:0.78rem;letter-spacing:0.03em;color:" + color + ";white-space:nowrap;";
+    lbl.textContent = (emoji ? emoji + " " : "") + text;
+    return lbl;
   }
 
   function tritonUpgradeBadges() {
-    const distBadge = document.getElementById("invDistributionBadge");
-    const distSpan = document.getElementById("invDistributionText");
-    const transBadge = document.getElementById("invTransporterBadge");
-    const transSpan = document.getElementById("invTransporterText");
+    var distBadge = document.getElementById("invDistributionBadge");
+    var distSpan = document.getElementById("invDistributionText");
+    var transBadge = document.getElementById("invTransporterBadge");
+    var transSpan = document.getElementById("invTransporterText");
 
     if (distBadge && distSpan && !distBadge.dataset.tritonUpgraded) {
       distBadge.dataset.tritonUpgraded = "1";
       distBadge.style.cssText =
         "background:#e0f7fa;color:#002d5c;border:1px solid #00b4d8;padding:6px 12px;border-radius:8px;display:flex;align-items:center;gap:8px;min-width:220px;";
-      const prevEmoji = distBadge.querySelector("span:first-child");
-      const emojiText = prevEmoji && prevEmoji.textContent.trim().length <= 3 ? prevEmoji.textContent.trim() : "🚚";
-      distBadge.innerHTML =
-        '<span style="font-weight:800;font-size:0.78rem;letter-spacing:0.03em;color:#0077b6;white-space:nowrap;">' +
-        emojiText +
-        ' ΔΙΑΝΟΜΗ:</span>' +
-        '<span id="invDistributionText" style="background:#ffffff;color:#002d5c;border:1px solid #00b4d8;border-radius:6px;padding:5px 10px;font-weight:700;font-size:0.85rem;min-width:115px;display:inline-block;white-space:nowrap;">—</span>';
+      var prevEmoji = distBadge.querySelector("span:first-child");
+      var rawEmoji = prevEmoji ? prevEmoji.textContent.trim().split(/\s+/)[0] : "";
+      var emojiText = rawEmoji && rawEmoji.length <= 4 ? rawEmoji : "🚚";
+
+      var newDistSpan = document.createElement("span");
+      newDistSpan.id = "invDistributionText";
+      newDistSpan.style.cssText =
+        "background:#ffffff;color:#002d5c;border:1px solid #00b4d8;border-radius:6px;padding:5px 10px;font-weight:700;font-size:0.85rem;min-width:115px;display:inline-block;white-space:nowrap;";
+      newDistSpan.textContent = "—";
+
+      distBadge.textContent = "";
+      distBadge.appendChild(makeBadgeLabel("ΔΙΑΝΟΜΗ:", "#0077b6", emojiText));
+      distBadge.appendChild(newDistSpan);
     }
 
     if (transBadge && transSpan && !transBadge.dataset.tritonUpgraded) {
       transBadge.dataset.tritonUpgraded = "1";
       transBadge.style.cssText =
         "background:#ffffff;color:#002d5c;border:1px solid #002d5c;padding:6px 12px;border-radius:8px;display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:360px;";
-      const prevEmojiT = transBadge.querySelector("span:first-child");
-      const emojiTextT = prevEmojiT && prevEmojiT.textContent.trim().length <= 3 ? prevEmojiT.textContent.trim() : "🚛";
-      transBadge.innerHTML =
-        '<span style="font-weight:800;font-size:0.78rem;letter-spacing:0.03em;color:#002d5c;white-space:nowrap;">' +
-        emojiTextT +
-        ' ΜΕΤΑΦΟΡΙΚΗ:</span>' +
-        '<span id="invTransporterText" style="background:#f4fbfd;color:#002d5c;border:1px solid #0077b6;border-radius:6px;padding:5px 10px;font-weight:700;font-size:0.85rem;flex:1 1 auto;display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="">—</span>';
+      var prevEmojiT = transBadge.querySelector("span:first-child");
+      var rawEmojiT = prevEmojiT ? prevEmojiT.textContent.trim().split(/\s+/)[0] : "";
+      var emojiTextT = rawEmojiT && rawEmojiT.length <= 4 ? rawEmojiT : "🚛";
+
+      var newTransSpan = document.createElement("span");
+      newTransSpan.id = "invTransporterText";
+      newTransSpan.style.cssText =
+        "background:#f4fbfd;color:#002d5c;border:1px solid #0077b6;border-radius:6px;padding:5px 10px;font-weight:700;font-size:0.85rem;flex:1 1 auto;display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+      newTransSpan.title = "";
+      newTransSpan.textContent = "—";
+
+      transBadge.textContent = "";
+      transBadge.appendChild(makeBadgeLabel("ΜΕΤΑΦΟΡΙΚΗ:", "#002d5c", emojiTextT));
+      transBadge.appendChild(newTransSpan);
     }
   }
 
   function tritonApplyRouteValues() {
     tritonUpgradeBadges();
-    const { dist, trans } = tritonReadRoutePayload();
-    const dEl = document.getElementById("invDistributionText");
-    const tEl = document.getElementById("invTransporterText");
+    var payload = tritonReadRoutePayload();
+    var dEl = document.getElementById("invDistributionText");
+    var tEl = document.getElementById("invTransporterText");
 
     if (dEl) {
-      dEl.textContent = dist || "—";
+      dEl.textContent = payload.dist || "—";
     }
     if (tEl) {
-      tEl.textContent = trans || "—";
-      tEl.title = trans || "";
+      tEl.textContent = payload.trans || "—";
+      tEl.title = payload.trans || "";
     }
+    return Boolean(payload.dist && payload.trans);
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    tritonApplyRouteValues();
-    let attempts = 0;
-    const timer = setInterval(function () {
+    if (tritonApplyRouteValues()) return;
+    var attempts = 0;
+    var timer = setInterval(function () {
       attempts++;
-      tritonApplyRouteValues();
-      if (attempts >= 8) clearInterval(timer);
+      var complete = tritonApplyRouteValues();
+      if (complete || attempts >= 8) clearInterval(timer);
     }, 300);
   }, { once: true });
 
   window.addEventListener("load", tritonApplyRouteValues, { once: true });
 })();
 </script>
-           <script>
+      <script>
 (function () {
-    let userTouchedDist = false;
-    let userTouchedTr = false;
+  if (window.__tritonInvoiceLogisticsAndOrderControllerInstalled) return;
+  window.__tritonInvoiceLogisticsAndOrderControllerInstalled = true;
 
-    function enforceBlankLogistics() {
-        const dist = document.getElementById("tritonDistributionField");
-        const tr = document.getElementById("tritonTransportField");
+  var userTouchedDist = false;
+  var userTouchedTr = false;
+  var appliedOnce = false;
+  var watcherTimerId = null;
+  var domObserver = null;
 
-        if (dist && !userTouchedDist && (dist.value.trim() === "ΓΕΝΙΚΟ / ΑΛΛΟ" || dist.dataset.autoFilled === "1")) {
-            dist.value = "";
-        }
-        if (tr && !userTouchedTr && (tr.value.includes("ΜΑΡΙΝΟΣ") || tr.dataset.autoFilled === "1")) {
-            tr.value = "";
-        }
+  function cTxt(v) {
+    return String(v || "").replace(/\s+/g, " ").trim();
+  }
+
+  function nVal(v, fb) {
+    if (v === undefined || v === null || v === "") return fb !== undefined ? fb : 0;
+    var n = parseFloat(String(v).replace(/[€\s]/g, "").replace(",", ".").trim());
+    return Number.isFinite(n) ? n : (fb !== undefined ? fb : 0);
+  }
+
+  function hasPendingOrderOrRoute() {
+    if (window.__tritonOrderForInvoice && typeof window.__tritonOrderForInvoice === "object") return true;
+    try {
+      if (sessionStorage.getItem("triton_order_for_invoice")) return true;
+    } catch (_) {}
+    try {
+      if (localStorage.getItem("triton_order_for_invoice_backup")) return true;
+      if (localStorage.getItem("triton_pending_invoice_route")) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function enforceBlankLogistics() {
+    if (hasPendingOrderOrRoute()) return;
+
+    var dist = document.getElementById("tritonDistributionField");
+    var tr = document.getElementById("tritonTransportField");
+
+    if (dist && !userTouchedDist && (dist.value.trim() === "ΓΕΝΙΚΟ / ΑΛΛΟ" || dist.dataset.autoFilled === "1")) {
+      dist.value = "";
     }
+    if (tr && !userTouchedTr && (tr.value.indexOf("ΜΑΡΙΝΟΣ") !== -1 || tr.dataset.autoFilled === "1")) {
+      tr.value = "";
+    }
+  }
 
-    document.addEventListener("input", (e) => {
-        if (e.target?.id === "tritonDistributionField") userTouchedDist = true;
-        if (e.target?.id === "tritonTransportField") userTouchedTr = true;
-    }, true);
-
-    document.addEventListener("change", (e) => {
-        if (e.target?.id === "tritonDistributionField") userTouchedDist = true;
-        if (e.target?.id === "tritonTransportField") userTouchedTr = true;
-    }, true);
-
-    // Όταν αλλάζει πελάτης, ξανα-μηδενίζουμε την αυτόματη προεπιλογή μέχρι να διαλέξεις εσύ
-    document.addEventListener("change", (e) => {
-        if (e.target?.id === "custName" || e.target?.id === "custAfm") {
-            userTouchedDist = false;
-            userTouchedTr = false;
-            [100, 300, 700, 1500].forEach(ms => setTimeout(enforceBlankLogistics, ms));
-        }
-    }, true);
-
-    window.addEventListener("DOMContentLoaded", () => {
-        [100, 300, 700, 1500, 2500].forEach(ms => setTimeout(enforceBlankLogistics, ms));
+  function scheduleBlankLogisticsCheck(delays) {
+    (delays || [100, 300, 700, 1500]).forEach(function (ms) {
+      setTimeout(enforceBlankLogistics, ms);
     });
-})();
-                  (function () {
+  }
+
+  document.addEventListener("input", function (e) {
+    var id = e.target && e.target.id;
+    if (id === "tritonDistributionField") userTouchedDist = true;
+    if (id === "tritonTransportField") userTouchedTr = true;
+  }, true);
+
+  document.addEventListener("change", function (e) {
+    var target = e.target;
+    var id = target && target.id;
+    if (id === "tritonDistributionField") userTouchedDist = true;
+    if (id === "tritonTransportField") userTouchedTr = true;
+
+    if (id === "custName" || id === "custAfm") {
+      userTouchedDist = false;
+      userTouchedTr = false;
+      scheduleBlankLogisticsCheck([100, 300, 700, 1500]);
+    }
+  }, true);
+
   function runInvoiceCustomerLogisticsSync() {
     if (typeof window.tritonSyncInvoiceLogisticsFromCustomer !== "function") return;
 
@@ -10686,177 +10640,6 @@ async function hydrateInvoiceFromOrder() {
   });
 
   window.tritonRefreshInvoiceLogistics = runInvoiceCustomerLogisticsSync;
-})();
-                  (function () {
-  function numVal(v, fb) {
-    if (v === undefined || v === null || v === "") return fb ?? 0;
-    var n = parseFloat(String(v).replace(/[€\s]/g, "").replace(",", ".").trim());
-    return Number.isFinite(n) ? n : (fb ?? 0);
-  }
-
-  function cleanTxt(v) {
-    return String(v || "").replace(/\s+/g, " ").trim();
-  }
-
-  function ensureInvoiceItemRows(count) {
-    var tbody =
-      document.getElementById("itemsBody") ||
-      document.getElementById("invoiceItemsBody") ||
-      document.querySelector("table tbody");
-    if (!tbody) return [];
-
-    var existing = Array.from(tbody.querySelectorAll("tr")).filter(function (tr) {
-      return tr.querySelector(".item-desc, input[name*='desc' i], input[name*='product' i], input[placeholder*='είδος' i]");
-    });
-
-    while (existing.length < count) {
-      var template = existing[existing.length - 1] || tbody.querySelector("tr");
-      var clone = template ? template.cloneNode(true) : document.createElement("tr");
-      clone.querySelectorAll("input").forEach(function (inp) {
-        if (inp.classList.contains("item-qty")) inp.value = "1";
-        else if (inp.classList.contains("item-price")) inp.value = "0.00";
-        else if (inp.classList.contains("item-disc")) inp.value = "0";
-        else if (inp.classList.contains("item-vat")) inp.value = "13";
-        else inp.value = "";
-      });
-      tbody.appendChild(clone);
-      existing.push(clone);
-    }
-
-    return existing;
-  }
-
-  function triggerInvoiceRecalc() {
-    var fnNames = [
-      "recalcInvoiceTotals",
-      "calculateTotals",
-      "updateTotals",
-      "updateLineAndTotals",
-      "computeTotals",
-      "recalculateAll"
-    ];
-    for (var i = 0; i < fnNames.length; i++) {
-      if (typeof window[fnNames[i]] === "function") {
-        try { window[fnNames[i]](); } catch (_) {}
-      }
-    }
-
-    document.querySelectorAll(".item-qty, .item-price, .item-disc, .item-vat").forEach(function (inp) {
-      inp.dispatchEvent(new Event("input", { bubbles: true }));
-      inp.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-  }
-
-  function applyOrderItemsAndNotesToInvoice(orderData) {
-    if (!orderData || typeof orderData !== "object") return false;
-
-    var applied = false;
-    var items = Array.isArray(orderData.items) ? orderData.items : [];
-
-    if (items.length > 0) {
-      var rows = ensureInvoiceItemRows(items.length);
-      items.forEach(function (it, idx) {
-        var row = rows[idx];
-        if (!row) return;
-
-        var descInp =
-          row.querySelector(".item-desc") ||
-          row.querySelector("input[name*='desc' i], input[name*='product' i], input[placeholder*='είδος' i]");
-        var qtyInp =
-          row.querySelector(".item-qty") ||
-          row.querySelector("input[name*='qty' i], input[placeholder*='ποσ' i]");
-        var priceInp =
-          row.querySelector(".item-price") ||
-          row.querySelector("input[name*='price' i], input[placeholder*='τιμ' i]");
-        var discInp =
-          row.querySelector(".item-disc") ||
-          row.querySelector("input[name*='disc' i], input[placeholder*='εκπτ' i]");
-        var vatInp =
-          row.querySelector(".item-vat") ||
-          row.querySelector("input[name*='vat' i], input[placeholder*='φπα' i]");
-
-        var descVal = cleanTxt(it.description || it.product_name || it.name || it.title || "");
-        var qtyVal = numVal(it.quantity ?? it.qty, 1);
-        var priceVal = numVal(it.price ?? it.unit_price, 0);
-        var discVal = numVal(it.discount ?? it.disc, 0);
-        var vatVal = numVal(it.vat ?? it.vat_rate, 13);
-
-        if (descInp && descVal) descInp.value = descVal;
-        if (qtyInp) qtyInp.value = String(qtyVal);
-        if (priceInp) priceInp.value = priceVal.toFixed(2);
-        if (discInp) discInp.value = String(discVal);
-        if (vatInp) vatInp.value = String(vatVal);
-
-        applied = true;
-      });
-
-      triggerInvoiceRecalc();
-    }
-
-    var notesText = cleanTxt(orderData.notes || "");
-    if (notesText) {
-      var notesArea =
-        document.getElementById("invoiceNotes") ||
-        document.getElementById("invNotes") ||
-        document.getElementById("docNotes") ||
-        document.querySelector("textarea");
-      if (notesArea && !cleanTxt(notesArea.value)) {
-        notesArea.value = notesText;
-        notesArea.dispatchEvent(new Event("input", { bubbles: true }));
-        notesArea.dispatchEvent(new Event("change", { bubbles: true }));
-        applied = true;
-      }
-    }
-
-    if (typeof window.hideUnwantedBottomButtonsAndAddRouteFields === "function") {
-      window.hideUnwantedBottomButtonsAndAddRouteFields(orderData);
-    }
-
-    return applied;
-  }
-
-  window.tritonApplyPendingOrderToInvoice = function () {
-    var payload = null;
-    if (typeof window.readPendingInvoiceOrderPayload === "function") {
-      payload = window.readPendingInvoiceOrderPayload();
-    }
-    if (!payload && window.__tritonOrderForInvoice && typeof window.__tritonOrderForInvoice === "object") {
-      payload = window.__tritonOrderForInvoice;
-    }
-    if (!payload) return false;
-
-    var ok = applyOrderItemsAndNotesToInvoice(payload);
-    if (ok) {
-      try { localStorage.removeItem("triton_order_for_invoice_backup"); } catch (_) {}
-    }
-    return ok;
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () {
-      setTimeout(window.tritonApplyPendingOrderToInvoice, 120);
-      setTimeout(window.tritonApplyPendingOrderToInvoice, 500);
-    });
-  } else {
-    setTimeout(window.tritonApplyPendingOrderToInvoice, 120);
-    setTimeout(window.tritonApplyPendingOrderToInvoice, 500);
-  }
-})();
-                  (function () {
-  if (window.__tritonInvoicePayloadWatcherInstalled) return;
-  window.__tritonInvoicePayloadWatcherInstalled = true;
-
-  var appliedOnce = false;
-
-  function cTxt(v) {
-    return String(v || "").replace(/\s+/g, " ").trim();
-  }
-
-  function nVal(v, fb) {
-    if (v === undefined || v === null || v === "") return fb ?? 0;
-    var n = parseFloat(String(v).replace(/[€\s]/g, "").replace(",", ".").trim());
-    return Number.isFinite(n) ? n : (fb ?? 0);
-  }
 
   function hasInvoiceFormRendered() {
     if (document.getElementById("masterKey") && !document.querySelector("table tbody tr")) {
@@ -10872,12 +10655,19 @@ async function hydrateInvoiceFromOrder() {
   function readPayloadNow() {
     var orderData = null;
 
-    try {
-      var rawS = sessionStorage.getItem("triton_order_for_invoice");
-      if (rawS) {
-        orderData = JSON.parse(rawS);
-      }
-    } catch (_) {}
+    if (typeof window.readPendingInvoiceOrderPayload === "function") {
+      try {
+        var fromHelper = window.readPendingInvoiceOrderPayload();
+        if (fromHelper && typeof fromHelper === "object") orderData = fromHelper;
+      } catch (_) {}
+    }
+
+    if (!orderData) {
+      try {
+        var rawS = sessionStorage.getItem("triton_order_for_invoice");
+        if (rawS) orderData = JSON.parse(rawS);
+      } catch (_) {}
+    }
 
     if (!orderData || typeof orderData !== "object") {
       try {
@@ -10891,6 +10681,10 @@ async function hydrateInvoiceFromOrder() {
           }
         }
       } catch (_) {}
+    }
+
+    if (!orderData && window.__tritonOrderForInvoice && typeof window.__tritonOrderForInvoice === "object") {
+      orderData = window.__tritonOrderForInvoice;
     }
 
     var pendingRoute = null;
@@ -10923,7 +10717,10 @@ async function hydrateInvoiceFromOrder() {
 
   function ensureRows(tbody, neededCount) {
     var existing = Array.from(tbody.querySelectorAll("tr")).filter(function (tr) {
-      return tr.querySelector("input");
+      return Boolean(
+        tr.querySelector(".item-desc, input[name*='desc' i], input[name*='product' i], input[placeholder*='είδος' i]") ||
+        tr.querySelector("input")
+      );
     });
 
     while (existing.length < neededCount) {
@@ -10932,9 +10729,10 @@ async function hydrateInvoiceFromOrder() {
       var clone = base.cloneNode(true);
       clone.querySelectorAll("input").forEach(function (inp) {
         var k = ((inp.name || "") + " " + (inp.id || "") + " " + (inp.className || "") + " " + (inp.placeholder || "")).toLowerCase();
-        if (k.includes("qty") || k.includes("ποσ")) inp.value = "1";
-        else if (k.includes("vat") || k.includes("φπα")) inp.value = "13";
-        else if (k.includes("disc") || k.includes("εκπτ")) inp.value = "0";
+        if (inp.classList.contains("item-qty") || k.includes("qty") || k.includes("ποσ")) inp.value = "1";
+        else if (inp.classList.contains("item-price")) inp.value = "0.00";
+        else if (inp.classList.contains("item-disc") || k.includes("disc") || k.includes("εκπτ")) inp.value = "0";
+        else if (inp.classList.contains("item-vat") || k.includes("vat") || k.includes("φπα")) inp.value = "13";
         else inp.value = "";
       });
       tbody.appendChild(clone);
@@ -10944,167 +10742,205 @@ async function hydrateInvoiceFromOrder() {
     return existing;
   }
 
-  function fillItemsIntoInvoice(items) {
-    if (!Array.isArray(items) || !items.length) return false;
-    var tbody =
-      document.getElementById("itemsBody") ||
-      document.getElementById("invoiceItemsBody") ||
-      document.querySelector("table tbody");
-    if (!tbody) return false;
-
-    var rows = ensureRows(tbody, items.length);
-    var filled = false;
-
-    items.forEach(function (it, idx) {
-      var row = rows[idx];
-      if (!row) return;
-
-      var inputs = Array.from(row.querySelectorAll("input"));
-      if (!inputs.length) return;
-
-      var descInp =
-        row.querySelector(".item-desc") ||
-        inputs.find(function (i) {
-          var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
-          return s.includes("desc") || s.includes("prod") || s.includes("είδος") || s.includes("περιγρ");
-        }) ||
-        inputs[0];
-
-      var qtyInp =
-        row.querySelector(".item-qty") ||
-        inputs.find(function (i) {
-          var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
-          return s.includes("qty") || s.includes("ποσ");
-        }) ||
-        inputs[1];
-
-      var priceInp =
-        row.querySelector(".item-price") ||
-        inputs.find(function (i) {
-          var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
-          return s.includes("price") || s.includes("τιμ") || s.includes("ax") || s.includes("αξ");
-        }) ||
-        inputs[2];
-
-      var discInp =
-        row.querySelector(".item-disc") ||
-        inputs.find(function (i) {
-          var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
-          return s.includes("disc") || s.includes("εκπτ");
-        });
-
-      var vatInp =
-        row.querySelector(".item-vat") ||
-        inputs.find(function (i) {
-          var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
-          return s.includes("vat") || s.includes("φπα");
-        });
-
-      var descVal = cTxt(it.description || it.product_name || it.name || it.title || "");
-      var qtyVal = nVal(it.quantity ?? it.qty, 1);
-      var priceVal = nVal(it.price ?? it.unit_price, 0);
-      var discVal = nVal(it.discount ?? it.disc, 0);
-      var vatVal = nVal(it.vat ?? it.vat_rate, 13);
-
-      if (descInp && descVal) {
-        descInp.value = descVal;
-        descInp.dispatchEvent(new Event("input", { bubbles: true }));
-        descInp.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      if (qtyInp) {
-        qtyInp.value = String(qtyVal);
-        qtyInp.dispatchEvent(new Event("input", { bubbles: true }));
-        qtyInp.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      if (priceInp) {
-        priceInp.value = priceVal.toFixed(2);
-        priceInp.dispatchEvent(new Event("input", { bubbles: true }));
-        priceInp.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      if (discInp) {
-        discInp.value = String(discVal);
-        discInp.dispatchEvent(new Event("input", { bubbles: true }));
-        discInp.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      if (vatInp) {
-        vatInp.value = String(vatVal);
-        vatInp.dispatchEvent(new Event("input", { bubbles: true }));
-        vatInp.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-
-      filled = true;
-    });
-
-    ["recalcInvoiceTotals", "calculateTotals", "updateTotals", "updateLineAndTotals", "computeTotals"].forEach(function (fn) {
+  function triggerInvoiceRecalc() {
+    ["recalcInvoiceTotals", "calculateTotals", "updateTotals", "updateLineAndTotals", "computeTotals", "recalculateAll"].forEach(function (fn) {
       if (typeof window[fn] === "function") {
         try { window[fn](); } catch (_) {}
       }
     });
 
-    return filled;
+    document.querySelectorAll(".item-qty, .item-price, .item-disc, .item-vat").forEach(function (inp) {
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+    });
   }
 
-  function tryApplyWhenReady() {
-    if (appliedOnce || !hasInvoiceFormRendered()) return;
-    var orderData = readPayloadNow();
-    if (!orderData) return;
+  function dispatchFieldChange(el) {
+    if (!el) return;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
 
-    var itemsDone = fillItemsIntoInvoice(orderData.items);
+  function applyOrderDataToInvoice(orderData) {
+    if (!orderData || typeof orderData !== "object") return false;
+
+    var applied = false;
+    var items = Array.isArray(orderData.items) ? orderData.items : [];
+
+    if (items.length > 0) {
+      var tbody =
+        document.getElementById("itemsBody") ||
+        document.getElementById("invoiceItemsBody") ||
+        document.querySelector("table tbody");
+
+      if (tbody) {
+        var rows = ensureRows(tbody, items.length);
+        items.forEach(function (it, idx) {
+          var row = rows[idx];
+          if (!row) return;
+
+          var inputs = Array.from(row.querySelectorAll("input"));
+          var descInp =
+            row.querySelector(".item-desc") ||
+            inputs.find(function (i) {
+              var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
+              return s.includes("desc") || s.includes("prod") || s.includes("είδος") || s.includes("περιγρ");
+            }) ||
+            inputs[0];
+
+          var qtyInp =
+            row.querySelector(".item-qty") ||
+            inputs.find(function (i) {
+              var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
+              return s.includes("qty") || s.includes("ποσ");
+            }) ||
+            inputs[1];
+
+          var priceInp =
+            row.querySelector(".item-price") ||
+            inputs.find(function (i) {
+              var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
+              return s.includes("price") || s.includes("τιμ") || s.includes("ax") || s.includes("αξ");
+            }) ||
+            inputs[2];
+
+          var discInp =
+            row.querySelector(".item-disc") ||
+            inputs.find(function (i) {
+              var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
+              return s.includes("disc") || s.includes("εκπτ");
+            });
+
+          var vatInp =
+            row.querySelector(".item-vat") ||
+            inputs.find(function (i) {
+              var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
+              return s.includes("vat") || s.includes("φπα");
+            });
+
+          var descVal = cTxt(it.description || it.product_name || it.name || it.title || "");
+          var qtyVal = nVal(it.quantity !== undefined ? it.quantity : it.qty, 1);
+          var priceVal = nVal(it.price !== undefined ? it.price : it.unit_price, 0);
+          var discVal = nVal(it.discount !== undefined ? it.discount : it.disc, 0);
+          var vatVal = nVal(it.vat !== undefined ? it.vat : it.vat_rate, 13);
+
+          if (descInp && descVal) {
+            descInp.value = descVal;
+            dispatchFieldChange(descInp);
+          }
+          if (qtyInp) {
+            qtyInp.value = String(qtyVal);
+            dispatchFieldChange(qtyInp);
+          }
+          if (priceInp) {
+            priceInp.value = priceVal.toFixed(2);
+            dispatchFieldChange(priceInp);
+          }
+          if (discInp) {
+            discInp.value = String(discVal);
+            dispatchFieldChange(discInp);
+          }
+          if (vatInp) {
+            vatInp.value = String(vatVal);
+            dispatchFieldChange(vatInp);
+          }
+
+          applied = true;
+        });
+
+        triggerInvoiceRecalc();
+      }
+    }
 
     var notesText = cTxt(orderData.notes || "");
     if (notesText) {
-      var ta = document.querySelector("textarea");
-      if (ta && !cTxt(ta.value)) {
-        ta.value = notesText;
-        ta.dispatchEvent(new Event("input", { bubbles: true }));
-        ta.dispatchEvent(new Event("change", { bubbles: true }));
+      var notesArea =
+        document.getElementById("invoiceNotes") ||
+        document.getElementById("invNotes") ||
+        document.getElementById("docNotes") ||
+        document.querySelector("textarea");
+      if (notesArea && !cTxt(notesArea.value)) {
+        notesArea.value = notesText;
+        dispatchFieldChange(notesArea);
+        applied = true;
       }
     }
 
     if (typeof window.hideUnwantedBottomButtonsAndAddRouteFields === "function") {
-      try { window.hideUnwantedBottomButtonsAndAddRouteFields(orderData); } catch (_) {}
+      try {
+        window.hideUnwantedBottomButtonsAndAddRouteFields(orderData);
+        applied = true;
+      } catch (_) {}
     }
 
-    if (itemsDone || cTxt(orderData.distribution) || cTxt(orderData.transporter)) {
+    return applied;
+  }
+
+  function stopWatcher() {
+    if (domObserver) {
+      try { domObserver.disconnect(); } catch (_) {}
+      domObserver = null;
+    }
+    if (watcherTimerId) {
+      clearInterval(watcherTimerId);
+      watcherTimerId = null;
+    }
+  }
+
+  function tryApplyWhenReady(force) {
+    if (appliedOnce && !force) return true;
+    if (!hasInvoiceFormRendered()) return false;
+
+    var orderData = readPayloadNow();
+    if (!orderData) return false;
+
+    var done = applyOrderDataToInvoice(orderData);
+    if (done || cTxt(orderData.distribution) || cTxt(orderData.transporter)) {
       appliedOnce = true;
+      stopWatcher();
       try {
         sessionStorage.removeItem("triton_order_for_invoice");
         localStorage.removeItem("triton_order_for_invoice_backup");
       } catch (_) {}
+      return true;
     }
+    return false;
   }
 
-  var obs = new MutationObserver(function () {
-    if (!appliedOnce) tryApplyWhenReady();
-  });
-  obs.observe(document.documentElement, { childList: true, subtree: true });
+  window.tritonApplyPendingOrderToInvoice = function () {
+    return tryApplyWhenReady(true);
+  };
 
-  setInterval(function () {
-    if (!appliedOnce) tryApplyWhenReady();
-  }, 400);
+  function boot() {
+    scheduleBlankLogisticsCheck([100, 300, 700, 1500, 2500]);
+    tryApplyWhenReady(false);
+
+    if (!appliedOnce) {
+      domObserver = new MutationObserver(function () {
+        if (!appliedOnce) tryApplyWhenReady(false);
+      });
+      domObserver.observe(document.documentElement, { childList: true, subtree: true });
+
+      watcherTimerId = setInterval(function () {
+        if (!appliedOnce) tryApplyWhenReady(false);
+      }, 400);
+    }
+  }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", tryApplyWhenReady);
+    document.addEventListener("DOMContentLoaded", function () {
+      boot();
+      setTimeout(function () { if (!appliedOnce) tryApplyWhenReady(false); }, 120);
+      setTimeout(function () { if (!appliedOnce) tryApplyWhenReady(false); }, 500);
+    });
   } else {
-    tryApplyWhenReady();
+    boot();
+    setTimeout(function () { if (!appliedOnce) tryApplyWhenReady(false); }, 120);
+    setTimeout(function () { if (!appliedOnce) tryApplyWhenReady(false); }, 500);
   }
 })();
-                    function clearInvoiceFormAndRoute() {
-    try {
-        localStorage.removeItem("triton_pending_invoice_route");
-        localStorage.removeItem("triton_pending_invoice_branch");
-    } catch (_) {}
-
-    window.currentCustomer = null;
-    window.currentCustomerId = null;
-    window.currentBranch = null;
-    window.currentTransportCompany = null;
-
-    if (typeof setDraftLogisticsFields === "function") {
-        setDraftLogisticsFields("", "", null);
-    }
-}
 </script>
 </body>
 </html>
             
+ 

@@ -2250,74 +2250,100 @@ async function autoSuggestTransporterByCity() {
         return cleaned;
     }
 
-    function collectOrderDataForInvoice() {
-        const safeLookup = typeof window.findValueNearLabel === "function" ? window.findValueNearLabel : () => "";
-        const cust = window.currentCustomer || {};
-        const custName = clean((document.getElementById("custName") || {}).value || cust.name || "");
-        const deliveryPlace = clean(
-            (document.getElementById("deliveryPlace") || {}).value ||
-            safeLookup(/ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ ΠΑΡΑΔΟΣΗΣ/i) ||
-            ""
-        );
-        const distVal = clean(
-            (document.getElementById("tritonDistributionField") || {}).value ||
-            safeLookup(/ΔΙΑΝΟΜΗ/i) ||
-            ""
-        );
-        const rawTrVal = clean(
-            (document.getElementById("tritonTransportField") || {}).value ||
-            safeLookup(/ΜΕΤΑΦΟΡΙΚΗ|ΠΡΑΚΤΟΡΕΙΟ/i) ||
-            ""
-        );
-        const reason = clean(
-            (document.getElementById("creditReason") || {}).value ||
-            safeLookup(/ΑΙΤΙΟΛΟΓΙΑ ΠΡΟΣΧΕΔΙΟΥ/i) ||
-            "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ"
-        );
-        const notes = normalizeNotesTextarea();
+     function collectOrderDataForInvoice() {
+    const safeLookup = typeof window.findValueNearLabel === "function" ? window.findValueNearLabel : () => "";
+    const cust = window.currentCustomer || {};
+    const custName = clean((document.getElementById("custName") || {}).value || cust.name || "");
+    const deliveryPlace = clean(
+        (document.getElementById("deliveryPlace") || {}).value ||
+        safeLookup(/ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ ΠΑΡΑΔΟΣΗΣ/i) ||
+        ""
+    );
+    const distVal = clean(
+        (document.getElementById("tritonDistributionField") || {}).value ||
+        safeLookup(/ΔΙΑΝΟΜΗ/i) ||
+        ""
+    );
+    const rawTrVal = clean(
+        (document.getElementById("tritonTransportField") || {}).value ||
+        safeLookup(/ΜΕΤΑΦΟΡΙΚΗ|ΠΡΑΚΤΟΡΕΙΟ/i) ||
+        ""
+    );
+    const reason = clean(
+        (document.getElementById("creditReason") || {}).value ||
+        safeLookup(/ΑΙΤΙΟΛΟΓΙΑ ΠΡΟΣΧΕΔΙΟΥ/i) ||
+        "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ"
+    );
+    const notes = typeof normalizeNotesTextarea === "function"
+        ? normalizeNotesTextarea()
+        : clean((document.getElementById("docNotes") || {}).value || "");
 
-        let fullTransporter = rawTrVal;
-        if (rawTrVal && notes && !notes.toLowerCase().includes(rawTrVal.toLowerCase())) {
+    let fullTransporter = rawTrVal;
+    if (rawTrVal && notes && !notes.toLowerCase().includes(rawTrVal.toLowerCase())) {
+        fullTransporter = rawTrVal + " — " + notes;
+    } else if (rawTrVal && notes && notes.length > rawTrVal.length) {
+        if (!notes.toLowerCase().startsWith(rawTrVal.toLowerCase())) {
             fullTransporter = rawTrVal + " — " + notes;
-        } else if (rawTrVal && notes && notes.length > rawTrVal.length) {
-            if (!notes.toLowerCase().startsWith(rawTrVal.toLowerCase())) {
-                fullTransporter = rawTrVal + " — " + notes;
-            }
         }
-
-        const items = [];
-        document.querySelectorAll("#itemsBody tr").forEach(r => {
-            const desc = clean((r.querySelector(".item-desc") || {}).value);
-            const qty = num((r.querySelector(".item-qty") || {}).value);
-            const price = num((r.querySelector(".item-price") || {}).value);
-            const disc = num((r.querySelector(".item-disc") || {}).value);
-            const vat = num((r.querySelector(".item-vat") || {}).value, 13);
-            if (desc || qty > 0 || price > 0) {
-                items.push({
-                    description: desc,
-                    product_name: desc,
-                    quantity: qty || 1,
-                    price: price,
-                    discount: disc,
-                    vat: vat
-                });
-            }
-        });
-
-        return {
-            sourceOrderId: window.__editingOrderId || null,
-            customer: Object.assign({}, cust, { name: custName }),
-            customerName: custName,
-            deliveryPlace,
-            branchName: deliveryPlace,
-            distribution: distVal,
-            transporter: fullTransporter,
-            purpose: "Πώληση",
-            reason,
-            notes,
-            items
-        };
     }
+
+    const parseNum = (val, fallback = 0) => {
+        if (typeof num === "function") {
+            const s = String(val ?? "").trim().replace(",", ".");
+            return s === "" ? fallback : num(s, fallback);
+        }
+        const n = parseFloat(String(val ?? "").trim().replace(",", "."));
+        return Number.isFinite(n) ? n : fallback;
+    };
+
+    const items = [];
+    document.querySelectorAll("#itemsBody tr").forEach(r => {
+        const codeEl = r.querySelector(".item-code, .prod-code, [data-code], [data-sku]");
+        const code = clean(
+            codeEl
+                ? (codeEl.value || codeEl.dataset?.code || codeEl.dataset?.sku || codeEl.textContent || "")
+                : (r.dataset?.code || r.dataset?.productCode || "")
+        );
+
+        const desc = clean((r.querySelector(".item-desc") || {}).value);
+        const qty = parseNum((r.querySelector(".item-qty") || {}).value, 1);
+        const price = parseNum((r.querySelector(".item-price") || {}).value, 0);
+        const disc = parseNum((r.querySelector(".item-disc") || {}).value, 0);
+        const vat = parseNum((r.querySelector(".item-vat") || {}).value, 13);
+
+        if (desc || code) {
+            const finalDesc = desc || code;
+            items.push({
+                code: code,
+                sku: code,
+                product_code: code,
+                description: finalDesc,
+                product_name: finalDesc,
+                name: finalDesc,
+                quantity: qty > 0 ? qty : 1,
+                qty: qty > 0 ? qty : 1,
+                price: price,
+                unit_price: price,
+                discount: disc,
+                vat: vat
+            });
+        }
+    });
+
+    return {
+        sourceOrderId: window.__editingOrderId || null,
+        customer: Object.assign({}, cust, { name: custName }),
+        customerName: custName,
+        deliveryPlace,
+        branchName: deliveryPlace,
+        distribution: distVal,
+        transporter: fullTransporter,
+        purpose: "Πώληση",
+        reason,
+        notes,
+        items
+    };
+}
 
     function getInvoicePageUrl() {
         const loc = window.location;

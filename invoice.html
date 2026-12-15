@@ -10113,8 +10113,9 @@ function _getTenantId() {
         return null;
     }
 
-    function fillInvoiceFromPayload(order) {
+     function fillInvoiceFromPayload(order) {
         if (!order || typeof order !== "object") return false;
+        window.__tritonLastImportedOrder = order;
 
         const cust = order.customer || {};
         const custName = clean(order.customerName || cust.name || cust.company_name || "");
@@ -10165,7 +10166,7 @@ function _getTenantId() {
         }
 
         const items = Array.isArray(order.items) ? order.items.filter(it => {
-            return clean(it.description || it.product_name || it.name) || num(it.quantity) > 0 || num(it.price) > 0;
+            return Boolean(clean(it.description || it.product_name || it.name || it.code || it.sku)) || num(it.quantity) > 0 || num(it.price) > 0;
         }) : [];
 
         if (items.length) {
@@ -10195,19 +10196,41 @@ function _getTenantId() {
                 if (!row) return;
 
                 const inputs = Array.from(row.querySelectorAll("input"));
-                const codeInp = row.querySelector(".item-code, input[placeholder*='ΚΩΔ' i]") || (inputs.length >= 3 ? inputs[0] : null);
-                const descInp = row.querySelector(".item-desc, input[placeholder*='Περιγραφ' i], input[placeholder*='Είδος' i]") || inputs.find(i => i.type === "text" && i !== codeInp) || inputs[0];
-                const numInputs = inputs.filter(i => i.type === "number" || i.classList.contains("num-inp"));
+                const codeInp =
+                    row.querySelector(".item-code, .row-code, input[placeholder*='ΚΩΔ' i]") ||
+                    inputs.find(i => /κωδ/i.test((i.id || "") + " " + (i.name || "") + " " + (i.placeholder || ""))) ||
+                    (inputs.length >= 4 ? inputs[0] : null);
 
-                const qtyInp = row.querySelector(".item-qty") || numInputs[0] || null;
-                const priceInp = row.querySelector(".item-price") || numInputs[1] || null;
-                const discInp = row.querySelector(".item-disc") || numInputs[2] || null;
-                const vatInp = row.querySelector(".item-vat") || numInputs[3] || null;
+                const descInp =
+                    row.querySelector(".item-desc, .row-desc, input[placeholder*='Περιγραφ' i], input[placeholder*='Είδος' i]") ||
+                    inputs.find(i => i !== codeInp && i.type === "text" && !/0\.00/.test(i.placeholder || "")) ||
+                    inputs[1] ||
+                    inputs[0];
 
-                const codeVal = clean(it.code || it.sku || "");
+                const remainingInputs = inputs.filter(i => i !== codeInp && i !== descInp);
+                const qtyInp =
+                    row.querySelector(".item-qty, .row-qty, input[placeholder*='Ποσ' i]") ||
+                    remainingInputs[0] ||
+                    null;
+
+                const priceInp =
+                    row.querySelector(".item-price, .row-price, input[placeholder*='0.00'], input[placeholder*='Τιμ' i]") ||
+                    remainingInputs[1] ||
+                    null;
+
+                const discInp =
+                    row.querySelector(".item-disc, .row-disc, input[placeholder*='Εκπτ' i], input[placeholder*='Έκπτ' i]") ||
+                    remainingInputs[2] ||
+                    null;
+
+                const vatInp =
+                    row.querySelector(".item-vat, .row-vat, input[placeholder*='ΦΠΑ' i]") ||
+                    null;
+
+                const codeVal = clean(it.code || it.sku || it.product_code || "");
                 const descVal = clean(it.description || it.product_name || it.name || "");
-                const qtyVal = num(it.quantity, 1);
-                const priceVal = num(it.price, 0);
+                const qtyVal = num(it.quantity != null ? it.quantity : it.qty, 1);
+                const priceVal = num(it.price != null ? it.price : it.unit_price, 0);
                 const discVal = num(it.discount, 0);
                 const vatVal = num(it.vat, 13);
 
@@ -10218,18 +10241,59 @@ function _getTenantId() {
                 if (discInp) setFieldValue(discInp, discVal, false);
                 if (vatInp && vatInp.closest("tr")) setFieldValue(vatInp, vatVal, false);
 
+                if (typeof qdoNormalizeVatRate === "function") {
+                    row.dataset.vat = String(qdoNormalizeVatRate(vatVal) || vatVal || 13);
+                }
+
                 const lineNet = qtyVal * priceVal * (1 - discVal / 100);
                 const lineGross = lineNet * (1 + vatVal / 100);
-                const totalCell = row.querySelector(".item-total, strong");
-                if (totalCell && /€/.test(totalCell.textContent || "")) {
+                const totalCell = row.querySelector(".item-total, .row-total, strong");
+                if (totalCell) {
                     totalCell.textContent = lineGross.toFixed(2).replace(".", ",") + " €";
                 }
             });
+
+            if (typeof qdoTriggerMainCalc === "function") {
+                try { qdoTriggerMainCalc(); } catch (_) {}
+            }
         }
 
         setTimeout(closeDropdownOverlaysOnly, 120);
         return true;
     }
+
+    let __tritonImportDone = false;
+
+    function runImport() {
+        const order = readTransferredOrder() || window.__tritonLastImportedOrder || null;
+        if (!order) return;
+
+        fillInvoiceFromPayload(order);
+        closeDropdownOverlaysOnly();
+
+        if (!__tritonImportDone) {
+            __tritonImportDone = true;
+            setTimeout(() => {
+                const currentOrder = window.__tritonLastImportedOrder || order;
+                const firstDesc = document.querySelector("tbody tr input[placeholder*='Περιγραφ' i], tbody tr .item-desc, tbody tr .row-desc");
+                if (currentOrder && firstDesc && !clean(firstDesc.value)) {
+                    fillInvoiceFromPayload(currentOrder);
+                }
+                try {
+                    sessionStorage.removeItem("triton_order_for_invoice");
+                    localStorage.removeItem("triton_order_for_invoice_backup");
+                } catch (_) {}
+            }, 250);
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", runImport, { once: true });
+    } else {
+        runImport();
+    }
+    window.addEventListener("load", () => setTimeout(runImport, 120), { once: true });
+})();
 
     let __tritonImportDone = false;
 

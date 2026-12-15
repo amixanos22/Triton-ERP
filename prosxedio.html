@@ -2452,13 +2452,51 @@ function enrichInvoicePayloadWithRoute(payload) {
  (function ensureTritonFinalizeBridge() {
     const safeClean = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
     const safeNum = (v, fb = 0) => {
-        const n = parseFloat(String(v == null ? "" : v).replace(",", ".").replace(/[^\d.-]/g, ""));
+        const s = String(v == null ? "" : v).trim().replace(",", ".");
+        if (s === "") return fb;
+        const n = parseFloat(s.replace(/[^\d.-]/g, ""));
         return Number.isFinite(n) ? n : fb;
     };
     const safeNotes = () => {
         const el = document.getElementById("docNotes") || document.querySelector("textarea");
         return el ? safeClean(el.value) : "";
     };
+
+    function extractItemsFromDom() {
+        const items = [];
+        document.querySelectorAll("#itemsBody tr").forEach(r => {
+            const codeEl = r.querySelector(".item-code, .prod-code, [data-code], [data-sku]");
+            const code = safeClean(
+                codeEl
+                    ? (codeEl.value || codeEl.dataset?.code || codeEl.dataset?.sku || codeEl.textContent || "")
+                    : (r.dataset?.code || r.dataset?.productCode || "")
+            );
+            const desc = safeClean((r.querySelector(".item-desc") || {}).value);
+            const qty = safeNum((r.querySelector(".item-qty") || {}).value, 1);
+            const price = safeNum((r.querySelector(".item-price") || {}).value, 0);
+            const disc = safeNum((r.querySelector(".item-disc") || {}).value, 0);
+            const vat = safeNum((r.querySelector(".item-vat") || {}).value, 13);
+
+            if (desc || code) {
+                const finalDesc = desc || code;
+                items.push({
+                    code,
+                    sku: code,
+                    product_code: code,
+                    description: finalDesc,
+                    product_name: finalDesc,
+                    name: finalDesc,
+                    quantity: qty > 0 ? qty : 1,
+                    qty: qty > 0 ? qty : 1,
+                    price,
+                    unit_price: price,
+                    discount: disc,
+                    vat
+                });
+            }
+        });
+        return items;
+    }
 
     function buildDirectFallbackPayload() {
         const custName = safeClean((document.getElementById("custName") || {}).value);
@@ -2472,18 +2510,6 @@ function enrichInvoicePayloadWithRoute(payload) {
             fullTransporter = fullTransporter + " — " + notes;
         }
 
-        const items = [];
-        document.querySelectorAll("#itemsBody tr").forEach(r => {
-            const desc = safeClean((r.querySelector(".item-desc") || {}).value);
-            const qty = safeNum((r.querySelector(".item-qty") || {}).value, 1);
-            const price = safeNum((r.querySelector(".item-price") || {}).value, 0);
-            const disc = safeNum((r.querySelector(".item-disc") || {}).value, 0);
-            const vat = safeNum((r.querySelector(".item-vat") || {}).value, 13);
-            if (desc || qty > 0 || price > 0) {
-                items.push({ description: desc, product_name: desc, quantity: qty || 1, price, discount: disc, vat });
-            }
-        });
-
         return {
             sourceOrderId: window.__editingOrderId || null,
             customer: Object.assign({}, window.currentCustomer || {}, { name: custName }),
@@ -2495,7 +2521,7 @@ function enrichInvoicePayloadWithRoute(payload) {
             purpose: "Πώληση",
             reason: safeClean((document.getElementById("creditReason") || {}).value) || "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ",
             notes,
-            items
+            items: extractItemsFromDom()
         };
     }
 
@@ -2507,9 +2533,8 @@ function enrichInvoicePayloadWithRoute(payload) {
         const btn = document.getElementById("btnFinalizePrint");
         if (!btn) return;
 
-        // Καθαρίζουμε παλιό listener αν υπήρχε, βάζοντας ένα flag για ανανέωση
-        if (btn.dataset.tritonDirectBridgeBound === "2") return;
-        btn.dataset.tritonDirectBridgeBound = "2";
+        if (btn.dataset.tritonDirectBridgeBound === "3") return;
+        btn.dataset.tritonDirectBridgeBound = "3";
 
         btn.addEventListener("click", function (ev) {
             ev.preventDefault();
@@ -2526,6 +2551,8 @@ function enrichInvoicePayloadWithRoute(payload) {
 
             if (!payload || typeof payload !== "object") {
                 payload = buildDirectFallbackPayload();
+            } else if (!Array.isArray(payload.items) || !payload.items.length) {
+                payload.items = extractItemsFromDom();
             }
 
             const distVal = safeClean((document.getElementById("tritonDistributionField") || {}).value) || safeClean(payload.distribution);
@@ -2568,7 +2595,6 @@ function enrichInvoicePayloadWithRoute(payload) {
     }
     window.addEventListener("load", () => setTimeout(runBridge, 150));
 })();
-//]]>
 </script>
 
 <!-- 3. ΤΡΙΤΟ SCRIPT -->

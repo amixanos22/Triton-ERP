@@ -10939,6 +10939,74 @@ function _getTenantId() {
     setTimeout(function () { if (!appliedOnce) tryApplyWhenReady(false); }, 500);
   }
 })();
+                window.tritonFillInvoiceRows = function(payload) {
+    const list = document.getElementById('itemsList');
+    if (!list || typeof window.addRow !== 'function') {
+        console.warn('Λείπει το #itemsList ή η window.addRow', { hasList: !!list, hasAddRow: typeof window.addRow });
+        return false;
+    }
+
+    const src = payload && payload.data ? payload.data : (payload || {});
+    const items = Array.isArray(src.items) && src.items.length
+        ? src.items
+        : (src.sourceOrder && Array.isArray(src.sourceOrder.items) ? src.sourceOrder.items : []);
+
+    if (!items.length) return false;
+
+    Array.from(list.querySelectorAll('.inv-row')).forEach(row => {
+        const textInputs = Array.from(row.querySelectorAll('input[type="text"]'));
+        const hasDesc = textInputs.some(inp => (inp.value || '').trim() !== '');
+        const priceVal = parseFloat(row.querySelector('.row-price')?.value || '0') || 0;
+        if (!hasDesc && priceVal === 0) {
+            row.remove();
+        }
+    });
+
+    items.forEach((item, index) => {
+        window.addRow();
+        const row = list.lastElementChild;
+        if (!row) return;
+
+        if (row.firstElementChild) {
+            row.firstElementChild.textContent = String(index + 1);
+        }
+
+        const descInput = row.querySelector('.row-desc, input[type="text"]');
+        const qtyInput = row.querySelector('.row-qty');
+        const priceInput = row.querySelector('.row-price');
+        const vatInput = row.querySelector('.row-vat');
+
+        if (descInput) {
+            descInput.value = item.product_name || item.description || item.name || '';
+        }
+        if (qtyInput) {
+            qtyInput.value = item.quantity ?? item.qty ?? 1;
+        }
+        if (priceInput) {
+            priceInput.value = item.price ?? item.unit_price ?? 0;
+        }
+        if (vatInput && item.vat !== undefined && item.vat !== null && item.vat !== '') {
+            let vatNum = parseFloat(item.vat);
+            if (!Number.isNaN(vatNum) && vatNum > 1) {
+                vatNum = vatNum / 100;
+            }
+            if (!Number.isNaN(vatNum)) {
+                vatInput.value = String(vatNum);
+            }
+        }
+    });
+
+    if (typeof window.calcInv === 'function') {
+        window.calcInv();
+    }
+    return true;
+};
+
+window.tritonFillInvoiceRows({
+  items: [
+    { product_name: "ΧΑΛΒΑΣ ΦΑΡΣΑΛΩΝ 500ΓΡ.", quantity: 10, price: 2.50, vat: 0.13 }
+  ]
+});
 </script>
 </body>
 </html>

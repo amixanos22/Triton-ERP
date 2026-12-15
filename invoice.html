@@ -9810,6 +9810,34 @@ function _getTenantId() {
         return { distribution: dist, transporter: trans, notes, branch };
     }
 
+   function tritonCleanRouteValue(val) {
+        const s = typeof clean === "function"
+            ? clean(val)
+            : String(val || "").replace(/📍/g, " ").replace(/\s+/g, " ").trim();
+        if (!s || /^ΠΑΡΑΓΓΕΛΙΑ\s*ΔΙΑΝΟΜΗΣ$/i.test(s)) return "";
+        return s;
+    }
+
+    function tritonCloseAllItemDropdowns() {
+        document.querySelectorAll("tbody tr input, #itemsList input, #itemsContainer input").forEach(inp => {
+            try { inp.blur(); } catch (_) {}
+        });
+        if (typeof closeDropdownOverlaysOnly === "function") {
+            try { closeDropdownOverlaysOnly(); } catch (_) {}
+        }
+        document.querySelectorAll(
+            "[id*='prod' i], [id*='dropdown' i], [id*='suggest' i], [id*='autocomplete' i], [id*='searchResults' i], [class*='autocomplete' i], [class*='dropdown' i], [class*='suggest' i], [class*='popup' i]"
+        ).forEach(el => {
+            if (!el || el.tagName === "BODY" || el.tagName === "HTML") return;
+            if (el.id === "invDistributionBadge" || el.id === "invTransporterBadge") return;
+            if (el.querySelector("input, select, textarea, table")) return;
+            const cs = window.getComputedStyle ? getComputedStyle(el) : null;
+            if (cs && (cs.position === "fixed" || cs.position === "absolute") && cs.display !== "none") {
+                el.style.setProperty("display", "none", "important");
+            }
+        });
+    }
+
     function hideUnwantedBottomButtonsAndAddRouteFields(orderData) {
         const printBtn = Array.from(document.querySelectorAll("button")).find(b =>
             /ΟΛΟΚΛΗΡΩΣΗ\s*&\s*ΕΚΤΥΠΩΣΗ/i.test(b.textContent || "")
@@ -9822,35 +9850,35 @@ function _getTenantId() {
             printBtn.style.setProperty("flex-shrink", "0", "important");
         }
 
-        const fb = readRouteFallbackFromStorage();
+        const fb = typeof readRouteFallbackFromStorage === "function" ? readRouteFallbackFromStorage() : {};
         const src = (orderData && typeof orderData === "object") ? orderData : {};
 
         const distEl = document.getElementById("invDistributionText");
         const transEl = document.getElementById("invTransporterText");
         const transBadge = document.getElementById("invTransporterBadge");
 
-        const notes = clean(src.notes || fb.notes || "");
-        const distVal = clean(src.distribution || "")
-            || (typeof extractFromNotes === "function" ? extractFromNotes(notes, /^Distribution:\s*/i) : "")
-            || fb.distribution;
+        const notes = tritonCleanRouteValue(src.notes || fb.notes || "");
+        const distVal = tritonCleanRouteValue(src.distribution || "")
+            || (typeof extractFromNotes === "function" ? tritonCleanRouteValue(extractFromNotes(notes, /^Distribution:\s*/i)) : "")
+            || tritonCleanRouteValue(fb.distribution);
 
-        let agencyVal = clean(src.transporter || src.transport_company || "")
-            || (typeof extractFromNotes === "function" ? extractFromNotes(notes, /^Transporter:\s*/i) : "")
-            || fb.transporter;
+        let agencyVal = tritonCleanRouteValue(src.transporter || src.transport_company || "")
+            || (typeof extractFromNotes === "function" ? tritonCleanRouteValue(extractFromNotes(notes, /^Transporter:\s*/i)) : "")
+            || tritonCleanRouteValue(fb.transporter);
 
         if (agencyVal && notes && !agencyVal.toLowerCase().includes(notes.toLowerCase())) {
             agencyVal = agencyVal + " (" + notes + ")";
         }
 
-        if (distEl && distVal) {
-            distEl.textContent = "ΔΙΑΝΟΜΗ: " + distVal;
+        if (distEl) {
+            distEl.textContent = distVal || "—";
         }
-        if (transEl && agencyVal) {
-            transEl.textContent = "ΜΕΤΑΦΟΡΙΚΗ: " + agencyVal;
-            transEl.title = agencyVal;
+        if (transEl) {
+            transEl.textContent = agencyVal || "—";
+            transEl.title = agencyVal || "";
         }
-        if (transBadge && agencyVal) {
-            transBadge.title = agencyVal;
+        if (transBadge) {
+            transBadge.title = agencyVal || "";
         }
     }
 
@@ -9879,18 +9907,21 @@ function _getTenantId() {
             } catch (_) {}
         }
 
-        const fb = readRouteFallbackFromStorage();
-        if (!orderData && (fb.distribution || fb.transporter || fb.branch)) {
+        const fb = typeof readRouteFallbackFromStorage === "function" ? readRouteFallbackFromStorage() : {};
+        if (!orderData && (tritonCleanRouteValue(fb.distribution) || tritonCleanRouteValue(fb.transporter) || tritonCleanRouteValue(fb.branch))) {
             orderData = {};
         }
 
         if (orderData) {
-            if (!clean(orderData.distribution) && fb.distribution) orderData.distribution = fb.distribution;
-            if (!clean(orderData.transporter) && fb.transporter) orderData.transporter = fb.transporter;
-            if (!clean(orderData.notes) && fb.notes) orderData.notes = fb.notes;
-            if (!clean(orderData.deliveryPlace) && !clean(orderData.branchName) && fb.branch) {
-                orderData.deliveryPlace = fb.branch;
-                orderData.branchName = fb.branch;
+            const cleanDist = tritonCleanRouteValue(orderData.distribution) || tritonCleanRouteValue(fb.distribution);
+            const cleanTrans = tritonCleanRouteValue(orderData.transporter) || tritonCleanRouteValue(fb.transporter);
+            orderData.distribution = cleanDist;
+            orderData.transporter = cleanTrans;
+            if (!tritonCleanRouteValue(orderData.notes) && tritonCleanRouteValue(fb.notes)) orderData.notes = tritonCleanRouteValue(fb.notes);
+            const cleanBranch = tritonCleanRouteValue(orderData.deliveryPlace) || tritonCleanRouteValue(orderData.branchName) || tritonCleanRouteValue(fb.branch);
+            if (cleanBranch) {
+                orderData.deliveryPlace = cleanBranch;
+                orderData.branchName = cleanBranch;
             }
         }
 
@@ -9911,7 +9942,7 @@ function _getTenantId() {
         applyRouteFieldsWithRetry(orderData);
         if (!orderData) return;
 
-        const targetBranch = clean(
+        const targetBranch = tritonCleanRouteValue(
             orderData.deliveryPlace ||
             orderData.branchName ||
             (orderData.branch && typeof branchText === "function" ? branchText(orderData.branch) : "") ||
@@ -9942,15 +9973,19 @@ function _getTenantId() {
             }
         }
 
-        setDeliveryPointClean(targetBranch, orderData.branch || null);
+        if (typeof setDeliveryPointClean === "function") {
+            setDeliveryPointClean(targetBranch, orderData.branch || null);
+        }
 
         [250, 700, 1400].forEach(delay => {
             setTimeout(() => {
-                const el = getInvoiceBranchField();
+                const el = typeof getInvoiceBranchField === "function" ? getInvoiceBranchField() : null;
                 if (!el) return;
-                const cur = clean(el.value);
+                const cur = typeof clean === "function" ? clean(el.value) : String(el.value || "").trim();
                 if (!cur || (cur === "ΕΔΡΑ" && targetBranch !== "ΕΔΡΑ") || cur !== targetBranch) {
-                    setDeliveryPointClean(targetBranch, orderData.branch || null);
+                    if (typeof setDeliveryPointClean === "function") {
+                        setDeliveryPointClean(targetBranch, orderData.branch || null);
+                    }
                 }
             }, delay);
         });
@@ -9963,17 +9998,17 @@ function _getTenantId() {
                 : [{ description: "", quantity: 1, price: 0, vat: 24, discount: 0 }];
 
             for (const item of rows) {
-                const rawVat = num(item.vat, 24);
+                const rawVat = typeof num === "function" ? num(item.vat, 24) : (Number(item.vat) || 24);
                 const vatRate = rawVat > 1 ? rawVat / 100 : rawVat;
                 window.addNewRowWithData(
                     item.description || item.product_name || "",
-                    num(item.quantity, 1),
-                    num(item.price, 0),
+                    typeof num === "function" ? num(item.quantity, 1) : (Number(item.quantity) || 1),
+                    typeof num === "function" ? num(item.price, 0) : (Number(item.price) || 0),
                     vatRate
                 );
 
                 const lastRow = itemsContainer.lastElementChild;
-                const discVal = num(item.discount, 0);
+                const discVal = typeof num === "function" ? num(item.discount, 0) : (Number(item.discount) || 0);
                 if (lastRow && discVal > 0) {
                     const discInp = lastRow.querySelector(".row-disc");
                     if (discInp) {
@@ -9988,6 +10023,11 @@ function _getTenantId() {
         if (typeof window.calculateTotal === "function") {
             window.calculateTotal();
         }
+
+        tritonCloseAllItemDropdowns();
+        [150, 450, 900].forEach(delay => {
+            setTimeout(tritonCloseAllItemDropdowns, delay);
+        });
     }
 })();
 </script>

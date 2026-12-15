@@ -2450,11 +2450,11 @@ function enrichInvoicePayloadWithRoute(payload) {
     };
 })();
  (function ensureTritonFinalizeBridge() {
-    const safeClean = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+    const safeClean = (v) => String(v == null ? "" : v).replace(/📍/g, " ").replace(/\s+/g, " ").trim();
     const safeNum = (v, fb = 0) => {
-        const s = String(v == null ? "" : v).trim().replace(",", ".");
+        const s = String(v == null ? "" : v).replace(/[€\s]/g, "").trim().replace(",", ".");
         if (s === "") return fb;
-        const n = parseFloat(s.replace(/[^\d.-]/g, ""));
+        const n = parseFloat(s);
         return Number.isFinite(n) ? n : fb;
     };
     const safeNotes = () => {
@@ -2462,7 +2462,7 @@ function enrichInvoicePayloadWithRoute(payload) {
         return el ? safeClean(el.value) : "";
     };
 
-    function extractItemsFromDom() {
+    function extractPastryItemsFromDom() {
         const items = [];
         document.querySelectorAll("#itemsBody tr").forEach(r => {
             const codeEl = r.querySelector(".item-code, .prod-code, [data-code], [data-sku]");
@@ -2477,8 +2477,9 @@ function enrichInvoicePayloadWithRoute(payload) {
             const disc = safeNum((r.querySelector(".item-disc") || {}).value, 0);
             const vat = safeNum((r.querySelector(".item-vat") || {}).value, 13);
 
-            if (desc || code) {
+            if (desc || code || price > 0) {
                 const finalDesc = desc || code;
+                const finalQty = qty > 0 ? qty : 1;
                 items.push({
                     code,
                     sku: code,
@@ -2486,8 +2487,10 @@ function enrichInvoicePayloadWithRoute(payload) {
                     description: finalDesc,
                     product_name: finalDesc,
                     name: finalDesc,
-                    quantity: qty > 0 ? qty : 1,
-                    qty: qty > 0 ? qty : 1,
+                    category: "pastry",
+                    department: "pastry",
+                    quantity: finalQty,
+                    qty: finalQty,
                     price,
                     unit_price: price,
                     discount: disc,
@@ -2499,8 +2502,13 @@ function enrichInvoicePayloadWithRoute(payload) {
     }
 
     function buildDirectFallbackPayload() {
-        const custName = safeClean((document.getElementById("custName") || {}).value);
-        const deliveryPlace = safeClean((document.getElementById("deliveryPlace") || {}).value);
+        const cust = window.currentCustomer || {};
+        const custName = safeClean((document.getElementById("custName") || {}).value || cust.name || "");
+        const deliveryPlace = safeClean(
+            (document.getElementById("deliveryPlace") || {}).value ||
+            window.__tritonSelectedBranch ||
+            ""
+        );
         const distVal = safeClean((document.getElementById("tritonDistributionField") || {}).value);
         const rawTrVal = safeClean((document.getElementById("tritonTransportField") || {}).value);
         const notes = safeNotes();
@@ -2512,16 +2520,18 @@ function enrichInvoicePayloadWithRoute(payload) {
 
         return {
             sourceOrderId: window.__editingOrderId || null,
-            customer: Object.assign({}, window.currentCustomer || {}, { name: custName }),
+            customer: Object.assign({}, cust, { name: custName }),
             customerName: custName,
             deliveryPlace,
             branchName: deliveryPlace,
             distribution: distVal,
             transporter: fullTransporter,
-            purpose: "Πώληση",
+            purpose: safeClean((document.getElementById("movePurpose") || {}).value) || "Πώληση",
             reason: safeClean((document.getElementById("creditReason") || {}).value) || "ΠΑΡΑΓΓΕΛΙΑ ΔΙΑΝΟΜΗΣ",
+            category: "pastry",
+            department: "pastry",
             notes,
-            items: extractItemsFromDom()
+            items: extractPastryItemsFromDom()
         };
     }
 
@@ -2533,8 +2543,8 @@ function enrichInvoicePayloadWithRoute(payload) {
         const btn = document.getElementById("btnFinalizePrint");
         if (!btn) return;
 
-        if (btn.dataset.tritonDirectBridgeBound === "3") return;
-        btn.dataset.tritonDirectBridgeBound = "3";
+        if (btn.dataset.tritonDirectBridgeBound === "5") return;
+        btn.dataset.tritonDirectBridgeBound = "5";
 
         btn.addEventListener("click", function (ev) {
             ev.preventDefault();
@@ -2549,11 +2559,20 @@ function enrichInvoicePayloadWithRoute(payload) {
                 console.warn("Χρήση fallback payload λόγω σφάλματος στη collectOrderDataForInvoice:", err);
             }
 
+            const domItems = extractPastryItemsFromDom();
             if (!payload || typeof payload !== "object") {
                 payload = buildDirectFallbackPayload();
             } else if (!Array.isArray(payload.items) || !payload.items.length) {
-                payload.items = extractItemsFromDom();
+                payload.items = domItems;
+            } else {
+                payload.items = payload.items.map(it => Object.assign({}, it, {
+                    category: "pastry",
+                    department: "pastry"
+                }));
             }
+
+            payload.category = "pastry";
+            payload.department = "pastry";
 
             const distVal = safeClean((document.getElementById("tritonDistributionField") || {}).value) || safeClean(payload.distribution);
             const rawTrVal = safeClean((document.getElementById("tritonTransportField") || {}).value);

@@ -1082,7 +1082,7 @@ async function autoSuggestTransporterByCity() {
         });
     }
 
-    async function saveOrderDraft() {
+   async function saveOrderDraft() {
         var sb = getSb();
         if (!sb) {
             alert("Δεν υπάρχει σύνδεση με τη βάση.");
@@ -1093,7 +1093,10 @@ async function autoSuggestTransporterByCity() {
 
         try {
             var cust = window.currentCustomer || {};
-            var deliveryPlace = clean((document.getElementById("deliveryPlace") || {}).value || "");
+            var delEl = (typeof getDeliveryInput === "function")
+                ? getDeliveryInput()
+                : (document.getElementById("deliveryPlace") || document.getElementById("deliveryPoint"));
+            var deliveryPlace = clean((delEl && delEl.value) || window.__tritonSelectedBranch || "");
             var distVal = clean((document.getElementById("tritonDistributionField") || {}).value || "");
             var trVal = clean((document.getElementById("tritonTransportField") || {}).value || "");
             var reason = clean((document.getElementById("creditReason") || {}).value || "ΠΑΡΑΓΓΕΛΙΑ");
@@ -1115,6 +1118,7 @@ async function autoSuggestTransporterByCity() {
                 var lTot = lNet * (1 + vat / 100);
                 if (desc || qty > 0 || price > 0) {
                     itemsPayload.push({
+                        description: desc,
                         product_name: desc,
                         quantity: qty,
                         price: price,
@@ -1164,7 +1168,34 @@ async function autoSuggestTransporterByCity() {
                 }));
             }
 
-            alert("Η παραγγελία αποθηκεύτηκε!");
+            var transferPackage = {
+                source: "prosxedio_draft",
+                transactionId: createdTx && createdTx.id ? createdTx.id : null,
+                customerName: clean(cust.name || cust.company_name || (document.getElementById("custName") || {}).value || ""),
+                customer: cust,
+                branch: window.currentBranch || null,
+                deliveryPlace: deliveryPlace,
+                distribution: distVal,
+                transporter: trVal,
+                transporterAddress: clean((window.currentTransportCompany && window.currentTransportCompany.address) || ""),
+                transporterPhone: clean((window.currentTransportCompany && window.currentTransportCompany.phone) || ""),
+                notes: notes,
+                items: itemsPayload,
+                updatedAt: Date.now()
+            };
+
+            try {
+                var serialized = JSON.stringify(transferPackage);
+                localStorage.setItem("triton_order_for_invoice_backup", serialized);
+                sessionStorage.setItem("triton_order_for_invoice", serialized);
+                localStorage.setItem("triton_pending_invoice_route", JSON.stringify({
+                    distribution: distVal,
+                    transporter: trVal,
+                    updatedAt: Date.now()
+                }));
+            } catch (_) {}
+
+            alert("Η παραγγελία αποθηκεύτηκε και ετοιμάστηκε για το τιμολόγιο!");
         } catch (err) {
             alert("Σφάλμα αποθήκευσης: " + (err && err.message ? err.message : err));
         } finally {

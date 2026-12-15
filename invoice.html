@@ -10113,7 +10113,7 @@ function _getTenantId() {
         return null;
     }
 
-     function fillInvoiceFromPayload(order) {
+    function fillInvoiceFromPayload(order) {
         if (!order || typeof order !== "object") return false;
         window.__tritonLastImportedOrder = order;
 
@@ -10253,6 +10253,32 @@ function _getTenantId() {
                 }
             });
 
+            document.querySelectorAll("tbody tr input").forEach(inp => {
+                inp.blur();
+            });
+            if (typeof closeDropdownOverlaysOnly === "function") {
+                closeDropdownOverlaysOnly();
+            }
+            document.querySelectorAll(
+                "[id*='prod' i][id*='box' i], [id*='dropdown' i], [id*='suggest' i], [id*='autocomplete' i], [id*='searchResults' i], [class*='autocomplete' i], [class*='dropdown-menu' i]"
+            ).forEach(el => {
+                if (el.tagName !== "BODY" && el.tagName !== "HTML") {
+                    el.style.setProperty("display", "none", "important");
+                }
+            });
+            setTimeout(() => {
+                if (typeof closeDropdownOverlaysOnly === "function") {
+                    closeDropdownOverlaysOnly();
+                }
+                document.querySelectorAll(
+                    "[id*='prod' i][id*='box' i], [id*='dropdown' i], [id*='suggest' i], [id*='autocomplete' i], [id*='searchResults' i], [class*='autocomplete' i], [class*='dropdown-menu' i]"
+                ).forEach(el => {
+                    if (el.tagName !== "BODY" && el.tagName !== "HTML") {
+                        el.style.setProperty("display", "none", "important");
+                    }
+                });
+            }, 180);
+
             if (typeof qdoTriggerMainCalc === "function") {
                 try { qdoTriggerMainCalc(); } catch (_) {}
             }
@@ -10262,6 +10288,38 @@ function _getTenantId() {
         return true;
     }
 
+    let __tritonImportDone = false;
+
+    function runImport() {
+        const order = readTransferredOrder() || window.__tritonLastImportedOrder || null;
+        if (!order) return;
+
+        fillInvoiceFromPayload(order);
+        closeDropdownOverlaysOnly();
+
+        if (!__tritonImportDone) {
+            __tritonImportDone = true;
+            setTimeout(() => {
+                const currentOrder = window.__tritonLastImportedOrder || order;
+                const firstDesc = document.querySelector("tbody tr input[placeholder*='Περιγραφ' i], tbody tr .item-desc, tbody tr .row-desc");
+                if (currentOrder && firstDesc && !clean(firstDesc.value)) {
+                    fillInvoiceFromPayload(currentOrder);
+                }
+                try {
+                    sessionStorage.removeItem("triton_order_for_invoice");
+                    localStorage.removeItem("triton_order_for_invoice_backup");
+                } catch (_) {}
+            }, 250);
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", runImport, { once: true });
+    } else {
+        runImport();
+    }
+    window.addEventListener("load", () => setTimeout(runImport, 120), { once: true });
+})();
     let __tritonImportDone = false;
 
     function runImport() {

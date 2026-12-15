@@ -10758,22 +10758,30 @@ function _getTenantId() {
       sources.push(window.__tritonOrderForInvoice);
     }
 
+    function sanitizeRouteVal(val) {
+      var v = typeof tritonCleanValue === "function"
+        ? tritonCleanValue(val)
+        : String(val || "").replace(/\s+/g, " ").trim();
+      if (!v || /^ΠΑΡΑΓΓΕΛΙΑ\s*ΔΙΑΝΟΜΗΣ$/i.test(v)) return "";
+      return v;
+    }
+
     for (var i = 0; i < sources.length; i++) {
       var d = sources[i];
       if (!d || typeof d !== "object") continue;
 
       if (!dist) {
-        dist = tritonCleanValue(d.distribution || d.route || d.deliveryZone);
+        dist = sanitizeRouteVal(d.distribution || d.route || d.deliveryZone);
       }
 
-      var candidateTrans = tritonCleanValue(
+      var candidateTrans = sanitizeRouteVal(
         d.transporter || d.transport || d.carrier || d.transporterName || d.transport_name
       );
       if (candidateTrans && candidateTrans.length > trans.length) {
         trans = candidateTrans;
       }
 
-      var addrCandidate = tritonCleanValue(
+      var addrCandidate = sanitizeRouteVal(
         d.transporterAddress ||
         d.transporter_address ||
         d.transportAddress ||
@@ -10787,7 +10795,7 @@ function _getTenantId() {
         transAddr = addrCandidate;
       }
 
-      var phoneCandidate = tritonCleanValue(
+      var phoneCandidate = sanitizeRouteVal(
         d.transporterPhone ||
         d.transporter_phone ||
         d.transportPhone ||
@@ -10804,15 +10812,17 @@ function _getTenantId() {
       }
 
       if (!notes) {
-        notes = tritonCleanValue(d.notes);
+        notes = sanitizeRouteVal(d.notes);
       }
     }
 
-    if ((!transAddr || !transPhone) && trans) {
+    if ((!transAddr || !transPhone) && trans && typeof tritonLookupTransporterDetails === "function") {
       var baseName = trans.split("—")[0].split("|")[0].split("·")[0].trim();
       var looked = tritonLookupTransporterDetails(baseName);
-      if (!transAddr && looked.address) transAddr = looked.address;
-      if (!transPhone && looked.phone) transPhone = looked.phone;
+      if (looked) {
+        if (!transAddr && looked.address) transAddr = sanitizeRouteVal(looked.address);
+        if (!transPhone && looked.phone) transPhone = sanitizeRouteVal(looked.phone);
+      }
     }
 
     var fullTrans = trans;
@@ -10890,24 +10900,52 @@ function _getTenantId() {
     }
   }
 
+  function tritonCloseItemPopups() {
+    document.querySelectorAll("tbody tr input").forEach(function (inp) {
+      try { inp.blur(); } catch (_) {}
+    });
+    if (typeof closeDropdownOverlaysOnly === "function") {
+      try { closeDropdownOverlaysOnly(); } catch (_) {}
+    }
+    document.querySelectorAll(
+      "[id*='prod' i], [id*='dropdown' i], [id*='suggest' i], [id*='autocomplete' i], [id*='searchResults' i], [class*='autocomplete' i], [class*='dropdown' i], [class*='suggest' i], [class*='popup' i]"
+    ).forEach(function (el) {
+      if (!el || el.tagName === "BODY" || el.tagName === "HTML") return;
+      if (el.id === "invDistributionBadge" || el.id === "invTransporterBadge") return;
+      var styleAttr = (el.getAttribute("style") || "").toLowerCase();
+      if (el.offsetParent !== null || styleAttr.indexOf("position: fixed") !== -1 || styleAttr.indexOf("position:fixed") !== -1 || styleAttr.indexOf("position: absolute") !== -1 || styleAttr.indexOf("position:absolute") !== -1) {
+        if (!el.querySelector("input, select, textarea, table")) {
+          el.style.setProperty("display", "none", "important");
+        }
+      }
+    });
+  }
+
   function tritonApplyRouteValues() {
     tritonUpgradeBadges();
     var payload = tritonReadRoutePayload();
     var dEl = document.getElementById("invDistributionText");
     var tEl = document.getElementById("invTransporterText");
 
+    var cleanDist = (!payload.dist || /^ΠΑΡΑΓΓΕΛΙΑ\s*ΔΙΑΝΟΜΗΣ$/i.test(payload.dist)) ? "" : payload.dist;
+    var cleanTrans = (!payload.trans || /^ΠΑΡΑΓΓΕΛΙΑ\s*ΔΙΑΝΟΜΗΣ$/i.test(payload.trans)) ? "" : payload.trans;
+
     if (dEl) {
-      dEl.textContent = payload.dist || "—";
+      dEl.textContent = cleanDist || "—";
     }
     if (tEl) {
-      tEl.textContent = payload.trans || "—";
-      tEl.title = payload.trans || "";
+      tEl.textContent = cleanTrans || "—";
+      tEl.title = cleanTrans || "";
     }
-    return Boolean(payload.dist && payload.trans);
+    tritonCloseItemPopups();
+    return Boolean(cleanDist && cleanTrans);
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    if (tritonApplyRouteValues()) return;
+    if (tritonApplyRouteValues()) {
+      setTimeout(tritonCloseItemPopups, 180);
+      return;
+    }
     var attempts = 0;
     var timer = setInterval(function () {
       attempts++;
@@ -10916,7 +10954,10 @@ function _getTenantId() {
     }, 300);
   }, { once: true });
 
-  window.addEventListener("load", tritonApplyRouteValues, { once: true });
+  window.addEventListener("load", function () {
+    tritonApplyRouteValues();
+    setTimeout(tritonCloseItemPopups, 220);
+  }, { once: true });
 })();
 </script>
 

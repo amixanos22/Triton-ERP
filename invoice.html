@@ -10528,12 +10528,285 @@ function _getTenantId() {
 </script>
       <script>
 (function () {
+  if (window.__tritonRouteBadgesInitialized) return;
+  window.__tritonRouteBadgesInitialized = true;
+
+  function tritonCleanValue(val) {
+    if (val === undefined || val === null) return "";
+    if (typeof val === "object") {
+      var parts = [
+        val.name || val.title || val.company || "",
+        val.address || val.street || "",
+        val.city || val.area || "",
+        val.zip || val.postal_code || "",
+        val.phone || val.tel || val.mobile || ""
+      ]
+        .map(function (x) { return String(x || "").trim(); })
+        .filter(Boolean);
+      return parts.join(" · ");
+    }
+    var s = String(val).trim();
+    if (!s || s === "undefined" || s === "null" || s === "—" || s === "-") return "";
+    return s;
+  }
+
+  function tritonLookupTransporterDetails(transName) {
+    if (!transName) return { address: "", phone: "" };
+    var needle = transName.toLowerCase().trim();
+
+    var candidateKeys = [
+      "triton_transporters",
+      "transporters",
+      "carriers",
+      "triton_carriers",
+      "triton_data"
+    ];
+
+    for (var i = 0; i < candidateKeys.length; i++) {
+      var k = candidateKeys[i];
+      try {
+        var raw = localStorage.getItem(k);
+        if (!raw) continue;
+        var parsed = JSON.parse(raw);
+        var list = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(parsed && parsed.transporters)
+          ? parsed.transporters
+          : Array.isArray(parsed && parsed.carriers)
+          ? parsed.carriers
+          : [];
+
+        var hit = list.find(function (item) {
+          if (!item || typeof item !== "object") return false;
+          var n = String(item.name || item.title || item.company || "").toLowerCase().trim();
+          return n && (n === needle || n.indexOf(needle) !== -1 || needle.indexOf(n) !== -1);
+        });
+
+        if (hit) {
+          var addr = [
+            hit.address || hit.street || "",
+            hit.city || hit.area || "",
+            hit.zip || hit.postal_code || ""
+          ]
+            .map(function (x) { return String(x || "").trim(); })
+            .filter(Boolean)
+            .join(", ");
+          var phone = String(hit.phone || hit.tel || hit.mobile || hit.phones || "").trim();
+          if (addr || phone) return { address: addr, phone: phone };
+        }
+      } catch (e) {}
+    }
+
+    return { address: "", phone: "" };
+  }
+
+  function tritonReadRoutePayload() {
+    var dist = "";
+    var trans = "";
+    var transAddr = "";
+    var transPhone = "";
+    var notes = "";
+
+    var sources = [];
+    try {
+      var rawRoute = localStorage.getItem("triton_pending_invoice_route");
+      if (rawRoute) {
+        var r = JSON.parse(rawRoute);
+        sources.push(r && r.data ? r.data : r);
+      }
+    } catch (e) {}
+
+    try {
+      var rawBackup = localStorage.getItem("triton_order_for_invoice_backup");
+      if (rawBackup) {
+        var b = JSON.parse(rawBackup);
+        sources.push(b && b.data ? b.data : b);
+      }
+    } catch (e) {}
+
+    try {
+      var rawSess = sessionStorage.getItem("triton_order_for_invoice");
+      if (rawSess) {
+        var s = JSON.parse(rawSess);
+        sources.push(s && s.data ? s.data : s);
+      }
+    } catch (e) {}
+
+    if (window.__tritonOrderForInvoice && typeof window.__tritonOrderForInvoice === "object") {
+      sources.push(window.__tritonOrderForInvoice);
+    }
+
+    for (var i = 0; i < sources.length; i++) {
+      var d = sources[i];
+      if (!d || typeof d !== "object") continue;
+
+      if (!dist) {
+        dist = tritonCleanValue(d.distribution || d.route || d.deliveryZone);
+      }
+
+      var candidateTrans = tritonCleanValue(
+        d.transporter || d.transport || d.carrier || d.transporterName || d.transport_name
+      );
+      if (candidateTrans && candidateTrans.length > trans.length) {
+        trans = candidateTrans;
+      }
+
+      var addrCandidate = tritonCleanValue(
+        d.transporterAddress ||
+        d.transporter_address ||
+        d.transportAddress ||
+        d.transport_address ||
+        d.carrierAddress ||
+        d.carrier_address ||
+        (d.transporter && d.transporter.address) ||
+        (d.transport && d.transport.address)
+      );
+      if (addrCandidate && addrCandidate.length > transAddr.length) {
+        transAddr = addrCandidate;
+      }
+
+      var phoneCandidate = tritonCleanValue(
+        d.transporterPhone ||
+        d.transporter_phone ||
+        d.transportPhone ||
+        d.transport_phone ||
+        d.carrierPhone ||
+        d.carrier_phone ||
+        d.transporterTel ||
+        d.transporter_tel ||
+        (d.transporter && (d.transporter.phone || d.transporter.tel)) ||
+        (d.transport && (d.transport.phone || d.transport.tel))
+      );
+      if (phoneCandidate && phoneCandidate.length > transPhone.length) {
+        transPhone = phoneCandidate;
+      }
+
+      if (!notes) {
+        notes = tritonCleanValue(d.notes);
+      }
+    }
+
+    if ((!transAddr || !transPhone) && trans) {
+      var baseName = trans.split("—")[0].split("|")[0].split("·")[0].trim();
+      var looked = tritonLookupTransporterDetails(baseName);
+      if (!transAddr && looked.address) transAddr = looked.address;
+      if (!transPhone && looked.phone) transPhone = looked.phone;
+    }
+
+    var fullTrans = trans;
+    var extraInfo = [];
+    if (transAddr && fullTrans.toLowerCase().indexOf(transAddr.toLowerCase()) === -1) {
+      extraInfo.push("Διεύθ.: " + transAddr);
+    }
+    if (transPhone && fullTrans.toLowerCase().indexOf(transPhone.toLowerCase()) === -1) {
+      extraInfo.push("Τηλ.: " + transPhone);
+    }
+    if (extraInfo.length && fullTrans) {
+      fullTrans = fullTrans + " | " + extraInfo.join(" | ");
+    }
+
+    if (fullTrans && notes && fullTrans.indexOf(notes) === -1) {
+      var cleanNote = notes.replace(/^ΠΑΡΑΤΗΡΗΣΕΙΣ\s*:\s*/i, "").trim();
+      if (cleanNote && fullTrans.toLowerCase().indexOf(cleanNote.toLowerCase()) === -1) {
+        fullTrans = fullTrans + " — " + cleanNote;
+      }
+    }
+
+    return { dist: dist, trans: fullTrans };
+  }
+
+  function makeBadgeLabel(text, color, emoji) {
+    var lbl = document.createElement("span");
+    lbl.style.cssText = "font-weight:800;font-size:0.78rem;letter-spacing:0.03em;color:" + color + ";white-space:nowrap;";
+    lbl.textContent = (emoji ? emoji + " " : "") + text;
+    return lbl;
+  }
+
+  function tritonUpgradeBadges() {
+    var distBadge = document.getElementById("invDistributionBadge");
+    var distSpan = document.getElementById("invDistributionText");
+    var transBadge = document.getElementById("invTransporterBadge");
+    var transSpan = document.getElementById("invTransporterText");
+
+    if (distBadge && distSpan && !distBadge.dataset.tritonUpgraded) {
+      distBadge.dataset.tritonUpgraded = "1";
+      distBadge.style.cssText =
+        "background:#e0f7fa;color:#002d5c;border:1px solid #00b4d8;padding:6px 12px;border-radius:8px;display:flex;align-items:center;gap:8px;min-width:220px;";
+      var prevEmoji = distBadge.querySelector("span:first-child");
+      var rawEmoji = prevEmoji ? prevEmoji.textContent.trim().split(/\s+/)[0] : "";
+      var emojiText = rawEmoji && rawEmoji.length <= 4 ? rawEmoji : "🚚";
+
+      var newDistSpan = document.createElement("span");
+      newDistSpan.id = "invDistributionText";
+      newDistSpan.style.cssText =
+        "background:#ffffff;color:#002d5c;border:1px solid #00b4d8;border-radius:6px;padding:5px 10px;font-weight:700;font-size:0.85rem;min-width:115px;display:inline-block;white-space:nowrap;";
+      newDistSpan.textContent = "—";
+
+      distBadge.textContent = "";
+      distBadge.appendChild(makeBadgeLabel("ΔΙΑΝΟΜΗ:", "#0077b6", emojiText));
+      distBadge.appendChild(newDistSpan);
+    }
+
+    if (transBadge && transSpan && !transBadge.dataset.tritonUpgraded) {
+      transBadge.dataset.tritonUpgraded = "1";
+      transBadge.style.cssText =
+        "background:#ffffff;color:#002d5c;border:1px solid #002d5c;padding:6px 12px;border-radius:8px;display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:360px;";
+      var prevEmojiT = transBadge.querySelector("span:first-child");
+      var rawEmojiT = prevEmojiT ? prevEmojiT.textContent.trim().split(/\s+/)[0] : "";
+      var emojiTextT = rawEmojiT && rawEmojiT.length <= 4 ? rawEmojiT : "🚛";
+
+      var newTransSpan = document.createElement("span");
+      newTransSpan.id = "invTransporterText";
+      newTransSpan.style.cssText =
+        "background:#f4fbfd;color:#002d5c;border:1px solid #0077b6;border-radius:6px;padding:5px 10px;font-weight:700;font-size:0.85rem;flex:1 1 auto;display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+      newTransSpan.title = "";
+      newTransSpan.textContent = "—";
+
+      transBadge.textContent = "";
+      transBadge.appendChild(makeBadgeLabel("ΜΕΤΑΦΟΡΙΚΗ:", "#002d5c", emojiTextT));
+      transBadge.appendChild(newTransSpan);
+    }
+  }
+
+  function tritonApplyRouteValues() {
+    tritonUpgradeBadges();
+    var payload = tritonReadRoutePayload();
+    var dEl = document.getElementById("invDistributionText");
+    var tEl = document.getElementById("invTransporterText");
+
+    if (dEl) {
+      dEl.textContent = payload.dist || "—";
+    }
+    if (tEl) {
+      tEl.textContent = payload.trans || "—";
+      tEl.title = payload.trans || "";
+    }
+    return Boolean(payload.dist && payload.trans);
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    if (tritonApplyRouteValues()) return;
+    var attempts = 0;
+    var timer = setInterval(function () {
+      attempts++;
+      var complete = tritonApplyRouteValues();
+      if (complete || attempts >= 8) clearInterval(timer);
+    }, 300);
+  }, { once: true });
+
+  window.addEventListener("load", tritonApplyRouteValues, { once: true });
+})();
+</script>
+
+<script>
+(function () {
   if (window.__tritonInvoiceLogisticsAndOrderControllerInstalled) return;
   window.__tritonInvoiceLogisticsAndOrderControllerInstalled = true;
 
   var userTouchedDist = false;
   var userTouchedTr = false;
   var appliedOnce = false;
+  var applyingNow = false;
   var watcherTimerId = null;
   var domObserver = null;
 
@@ -10642,10 +10915,11 @@ function _getTenantId() {
   window.tritonRefreshInvoiceLogistics = runInvoiceCustomerLogisticsSync;
 
   function hasInvoiceFormRendered() {
-    if (document.getElementById("masterKey") && !document.querySelector("table tbody tr")) {
+    if (document.getElementById("masterKey") && !document.querySelector("table tbody tr, #itemsContainer .item-row")) {
       return false;
     }
     return Boolean(
+      document.getElementById("itemsContainer") ||
       document.querySelector("table tbody tr") ||
       document.getElementById("itemsBody") ||
       document.querySelector("textarea")
@@ -10665,7 +10939,10 @@ function _getTenantId() {
     if (!orderData) {
       try {
         var rawS = sessionStorage.getItem("triton_order_for_invoice");
-        if (rawS) orderData = JSON.parse(rawS);
+        if (rawS) {
+          var pS = JSON.parse(rawS);
+          orderData = pS && pS.data ? pS.data : pS;
+        }
       } catch (_) {}
     }
 
@@ -10715,27 +10992,136 @@ function _getTenantId() {
     return orderData;
   }
 
-  function ensureRows(tbody, neededCount) {
-    var existing = Array.from(tbody.querySelectorAll("tr")).filter(function (tr) {
+  async function ensureCustomerPricingLoaded(orderData) {
+    if (typeof window.applyCustomerPricingContext !== "function") return;
+
+    var custId =
+      orderData.customerId ||
+      orderData.customer_id ||
+      (orderData.customer && orderData.customer.id) ||
+      (orderData.sourceOrder && (orderData.sourceOrder.customerId || orderData.sourceOrder.customer_id)) ||
+      window.currentCustomerId ||
+      null;
+
+    var custAfm =
+      orderData.customerAfm ||
+      orderData.afm ||
+      (orderData.customer && orderData.customer.afm) ||
+      (orderData.sourceOrder && (orderData.sourceOrder.afm || orderData.sourceOrder.customer_afm)) ||
+      (window.currentCustomer && window.currentCustomer.afm) ||
+      null;
+
+    if (!custId && !custAfm) {
+      try {
+        var rawBranch = localStorage.getItem("triton_pending_invoice_branch");
+        if (rawBranch) {
+          var b = JSON.parse(rawBranch);
+          var bData = b && b.data ? b.data : b;
+          custId = (bData && (bData.customerId || bData.customer_id)) || null;
+          custAfm = (bData && bData.afm) || null;
+        }
+      } catch (_) {}
+    }
+
+    if (custId || custAfm) {
+      var sameLoaded =
+        window.currentCustomerId &&
+        custId &&
+        String(window.currentCustomerId) === String(custId) &&
+        Array.isArray(window.currentCustomerPricelist) &&
+        window.currentCustomerPricelist.length > 0;
+
+      if (!sameLoaded) {
+        try {
+          await window.applyCustomerPricingContext({ id: custId, afm: custAfm });
+        } catch (_) {}
+      }
+    }
+  }
+
+  function resolveItemPriceAndDiscount(it) {
+    var qtyVal = nVal(it.quantity !== undefined ? it.quantity : it.qty, 1);
+    var resolved = typeof window.resolveProductForCustomer === "function"
+      ? window.resolveProductForCustomer(it)
+      : null;
+
+    var allProds = Array.isArray(window.allProducts) ? window.allProducts : [];
+    var iCode = cTxt(it.code || it.sku || "").toLowerCase();
+    var iName = cTxt(it.description || it.product_name || it.name || it.title || "").toLowerCase();
+
+    var catalogProd = allProds.find(function (p) {
+      if (!p) return false;
+      var pCode = cTxt(p.code || p.sku).toLowerCase();
+      var pName = cTxt(p.name || p.description || p.title).toLowerCase();
+      return (iCode && pCode === iCode) || (iName && pName === iName);
+    });
+
+    var custPrice = resolved && resolved.source === "customer_pricelist" ? nVal(resolved.price, NaN) : NaN;
+    var catPrice = catalogProd ? nVal(catalogProd.price, NaN) : (resolved ? nVal(resolved.price, NaN) : NaN);
+    var itemPrice = nVal(it.price !== undefined ? it.price : it.unit_price, NaN);
+
+    var priceVal = 0;
+    if (Number.isFinite(custPrice) && custPrice > 0) {
+      priceVal = custPrice;
+    } else if (Number.isFinite(catPrice) && catPrice > 0) {
+      priceVal = catPrice;
+    } else if (Number.isFinite(itemPrice)) {
+      priceVal = itemPrice;
+    }
+
+    var discVal = 0;
+    if (it.discount !== undefined || it.disc !== undefined) {
+      discVal = Math.abs(nVal(it.discount !== undefined ? it.discount : it.disc, 0));
+    } else if (resolved && resolved.source === "customer_pricelist" && resolved.discount !== undefined) {
+      discVal = Math.abs(nVal(resolved.discount, 0));
+    } else if (window.currentCustomerDiscount !== undefined && window.currentCustomerDiscount !== null) {
+      discVal = Math.abs(nVal(window.currentCustomerDiscount, 0));
+    }
+
+    var rawVat = it.vat !== undefined ? it.vat : (it.vat_rate !== undefined ? it.vat_rate : (resolved && resolved.vat !== undefined ? resolved.vat : (catalogProd && (catalogProd.vat_percent !== undefined ? catalogProd.vat_percent : catalogProd.vat))));
+    var vatVal = nVal(rawVat, 13);
+    if (vatVal > 0 && vatVal <= 1) vatVal = vatVal * 100;
+
+    var codeVal = cTxt(it.code || it.sku || (resolved && resolved.code) || (catalogProd && catalogProd.code) || "");
+    var descVal = cTxt(it.description || it.product_name || it.name || it.title || (resolved && resolved.name) || (catalogProd && catalogProd.name) || "");
+
+    return {
+      codeVal: codeVal,
+      descVal: descVal,
+      qtyVal: qtyVal,
+      priceVal: priceVal,
+      discVal: discVal,
+      vatVal: vatVal
+    };
+  }
+
+  function ensureRows(container, neededCount) {
+    var isItemsContainer = container && container.id === "itemsContainer";
+    var rowSelector = isItemsContainer
+      ? ".item-row"
+      : "tr";
+
+    var existing = Array.from(container.querySelectorAll(rowSelector)).filter(function (row) {
+      if (isItemsContainer) return true;
       return Boolean(
-        tr.querySelector(".item-desc, input[name*='desc' i], input[name*='product' i], input[placeholder*='είδος' i]") ||
-        tr.querySelector("input")
+        row.querySelector(".item-desc, .row-desc, input[name*='desc' i], input[name*='product' i], input[placeholder*='είδος' i], input[placeholder*='περιγρ' i]") ||
+        row.querySelector("input")
       );
     });
 
     while (existing.length < neededCount) {
-      var base = existing[existing.length - 1] || tbody.querySelector("tr");
+      var base = existing[existing.length - 1] || container.querySelector(rowSelector);
       if (!base) break;
       var clone = base.cloneNode(true);
       clone.querySelectorAll("input").forEach(function (inp) {
         var k = ((inp.name || "") + " " + (inp.id || "") + " " + (inp.className || "") + " " + (inp.placeholder || "")).toLowerCase();
-        if (inp.classList.contains("item-qty") || k.includes("qty") || k.includes("ποσ")) inp.value = "1";
-        else if (inp.classList.contains("item-price")) inp.value = "0.00";
-        else if (inp.classList.contains("item-disc") || k.includes("disc") || k.includes("εκπτ")) inp.value = "0";
+        if (inp.classList.contains("item-qty") || inp.classList.contains("row-qty") || k.includes("qty") || k.includes("ποσ")) inp.value = "1";
+        else if (inp.classList.contains("item-price") || inp.classList.contains("row-price")) inp.value = "0.00";
+        else if (inp.classList.contains("item-disc") || inp.classList.contains("row-disc") || k.includes("disc") || k.includes("εκπτ")) inp.value = "0";
         else if (inp.classList.contains("item-vat") || k.includes("vat") || k.includes("φπα")) inp.value = "13";
         else inp.value = "";
       });
-      tbody.appendChild(clone);
+      container.appendChild(clone);
       existing.push(clone);
     }
 
@@ -10743,13 +11129,13 @@ function _getTenantId() {
   }
 
   function triggerInvoiceRecalc() {
-    ["recalcInvoiceTotals", "calculateTotals", "updateTotals", "updateLineAndTotals", "computeTotals", "recalculateAll"].forEach(function (fn) {
+    ["calcInv", "recalcInvoiceTotals", "calculateTotals", "updateTotals", "updateLineAndTotals", "computeTotals", "recalculateAll"].forEach(function (fn) {
       if (typeof window[fn] === "function") {
         try { window[fn](); } catch (_) {}
       }
     });
 
-    document.querySelectorAll(".item-qty, .item-price, .item-disc, .item-vat").forEach(function (inp) {
+    document.querySelectorAll(".item-qty, .item-price, .item-disc, .item-vat, .row-qty, .row-price, .row-disc").forEach(function (inp) {
       inp.dispatchEvent(new Event("input", { bubbles: true }));
       inp.dispatchEvent(new Event("change", { bubbles: true }));
     });
@@ -10761,27 +11147,46 @@ function _getTenantId() {
     el.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
-  function applyOrderDataToInvoice(orderData) {
-    if (!orderData || typeof orderData !== "object") return false;
+  async function applyOrderDataToInvoice(orderData) {
+    if (!orderData || typeof orderData !== "object") return { applied: false, itemsApplied: false };
 
     var applied = false;
+    var itemsApplied = false;
     var items = Array.isArray(orderData.items) ? orderData.items : [];
 
     if (items.length > 0) {
-      var tbody =
+      await ensureCustomerPricingLoaded(orderData);
+
+      var container =
+        document.getElementById("itemsContainer") ||
         document.getElementById("itemsBody") ||
         document.getElementById("invoiceItemsBody") ||
         document.querySelector("table tbody");
 
-      if (tbody) {
-        var rows = ensureRows(tbody, items.length);
+      if (container) {
+        var rows = ensureRows(container, items.length);
+        var sumDisc = 0;
+        var sumNetAfterDisc = 0;
+        var sumVat = 0;
+        var sumGross = 0;
+
         items.forEach(function (it, idx) {
           var row = rows[idx];
           if (!row) return;
 
+          var resolvedVals = resolveItemPriceAndDiscount(it);
           var inputs = Array.from(row.querySelectorAll("input"));
+
+          var codeInp =
+            row.querySelector(".row-code") ||
+            inputs.find(function (i) {
+              var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
+              return s.includes("code") || s.includes("κωδ");
+            });
+
           var descInp =
             row.querySelector(".item-desc") ||
+            row.querySelector(".row-desc") ||
             inputs.find(function (i) {
               var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
               return s.includes("desc") || s.includes("prod") || s.includes("είδος") || s.includes("περιγρ");
@@ -10790,6 +11195,7 @@ function _getTenantId() {
 
           var qtyInp =
             row.querySelector(".item-qty") ||
+            row.querySelector(".row-qty") ||
             inputs.find(function (i) {
               var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
               return s.includes("qty") || s.includes("ποσ");
@@ -10798,6 +11204,7 @@ function _getTenantId() {
 
           var priceInp =
             row.querySelector(".item-price") ||
+            row.querySelector(".row-price") ||
             inputs.find(function (i) {
               var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
               return s.includes("price") || s.includes("τιμ") || s.includes("ax") || s.includes("αξ");
@@ -10806,6 +11213,7 @@ function _getTenantId() {
 
           var discInp =
             row.querySelector(".item-disc") ||
+            row.querySelector(".row-disc") ||
             inputs.find(function (i) {
               var s = ((i.name || "") + " " + (i.id || "") + " " + (i.className || "") + " " + (i.placeholder || "")).toLowerCase();
               return s.includes("disc") || s.includes("εκπτ");
@@ -10818,35 +11226,77 @@ function _getTenantId() {
               return s.includes("vat") || s.includes("φπα");
             });
 
-          var descVal = cTxt(it.description || it.product_name || it.name || it.title || "");
-          var qtyVal = nVal(it.quantity !== undefined ? it.quantity : it.qty, 1);
-          var priceVal = nVal(it.price !== undefined ? it.price : it.unit_price, 0);
-          var discVal = nVal(it.discount !== undefined ? it.discount : it.disc, 0);
-          var vatVal = nVal(it.vat !== undefined ? it.vat : it.vat_rate, 13);
-
-          if (descInp && descVal) {
-            descInp.value = descVal;
+          if (codeInp && resolvedVals.codeVal) {
+            codeInp.value = resolvedVals.codeVal;
+            dispatchFieldChange(codeInp);
+          }
+          if (descInp && resolvedVals.descVal) {
+            descInp.value = resolvedVals.descVal;
             dispatchFieldChange(descInp);
           }
           if (qtyInp) {
-            qtyInp.value = String(qtyVal);
+            qtyInp.value = String(resolvedVals.qtyVal);
             dispatchFieldChange(qtyInp);
           }
           if (priceInp) {
-            priceInp.value = priceVal.toFixed(2);
+            priceInp.value = resolvedVals.priceVal.toFixed(2);
             dispatchFieldChange(priceInp);
           }
           if (discInp) {
-            discInp.value = String(discVal);
+            discInp.value = String(resolvedVals.discVal);
             dispatchFieldChange(discInp);
           }
           if (vatInp) {
-            vatInp.value = String(vatVal);
+            vatInp.value = String(resolvedVals.vatVal);
             dispatchFieldChange(vatInp);
           }
 
+          row.dataset.vat = String(resolvedVals.vatVal);
+          row.setAttribute("data-vat", String(resolvedVals.vatVal));
+
+          var grossBeforeDisc = resolvedVals.qtyVal * resolvedVals.priceVal;
+          var discAmt = grossBeforeDisc * (resolvedVals.discVal / 100);
+          var netAfterDisc = grossBeforeDisc - discAmt;
+          var vatAmt = netAfterDisc * (resolvedVals.vatVal / 100);
+          var lineTotal = netAfterDisc + vatAmt;
+
+          sumDisc += discAmt;
+          sumNetAfterDisc += netAfterDisc;
+          sumVat += vatAmt;
+          sumGross += lineTotal;
+
+          var totalEl = row.querySelector(".row-total");
+          if (totalEl) {
+            totalEl.textContent = (Math.round(lineTotal * 100) / 100)
+              .toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+          }
+
           applied = true;
+          if (resolvedVals.descVal || resolvedVals.codeVal) {
+            itemsApplied = true;
+          }
         });
+
+        var fmt = function (v) {
+          return (Math.round(v * 100) / 100)
+            .toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+        };
+        var setSummary = function (id, val) {
+          if (typeof window.updateFooterField === "function") {
+            try { window.updateFooterField(id, val); } catch (_) {}
+          }
+          var el = document.getElementById(id);
+          if (!el) return;
+          var r = Math.round(val * 100) / 100;
+          if (el.tagName === "INPUT") el.value = r.toFixed(2);
+          else el.textContent = fmt(r);
+        };
+
+        setSummary("netAmount", sumNetAfterDisc);
+        setSummary("vatAmount", sumVat);
+        setSummary("discountAmount", sumDisc);
+        setSummary("finalValue", sumGross);
+        setSummary("totalAmount", sumGross);
 
         triggerInvoiceRecalc();
       }
@@ -10873,7 +11323,7 @@ function _getTenantId() {
       } catch (_) {}
     }
 
-    return applied;
+    return { applied: applied, itemsApplied: itemsApplied };
   }
 
   function stopWatcher() {
@@ -10887,27 +11337,34 @@ function _getTenantId() {
     }
   }
 
-  function tryApplyWhenReady(force) {
+  async function tryApplyWhenReady(force) {
+    if (applyingNow) return false;
     if (appliedOnce && !force) return true;
     if (!hasInvoiceFormRendered()) return false;
 
     var orderData = readPayloadNow();
     if (!orderData) return false;
 
-    var done = applyOrderDataToInvoice(orderData);
-    if (done || cTxt(orderData.distribution) || cTxt(orderData.transporter)) {
-      appliedOnce = true;
-      stopWatcher();
-      try {
-        sessionStorage.removeItem("triton_order_for_invoice");
-        localStorage.removeItem("triton_order_for_invoice_backup");
-      } catch (_) {}
-      return true;
+    applyingNow = true;
+    try {
+      var res = await applyOrderDataToInvoice(orderData);
+      if (res.itemsApplied) {
+        appliedOnce = true;
+        stopWatcher();
+        try {
+          sessionStorage.removeItem("triton_order_for_invoice");
+          localStorage.removeItem("triton_order_for_invoice_backup");
+        } catch (_) {}
+        return true;
+      }
+      return false;
+    } finally {
+      applyingNow = false;
     }
-    return false;
   }
 
   window.tritonApplyPendingOrderToInvoice = function () {
+    appliedOnce = false;
     return tryApplyWhenReady(true);
   };
 
@@ -10939,74 +11396,6 @@ function _getTenantId() {
     setTimeout(function () { if (!appliedOnce) tryApplyWhenReady(false); }, 500);
   }
 })();
-                window.tritonFillInvoiceRows = function(payload) {
-    const list = document.getElementById('itemsList');
-    if (!list || typeof window.addRow !== 'function') {
-        console.warn('Λείπει το #itemsList ή η window.addRow', { hasList: !!list, hasAddRow: typeof window.addRow });
-        return false;
-    }
-
-    const src = payload && payload.data ? payload.data : (payload || {});
-    const items = Array.isArray(src.items) && src.items.length
-        ? src.items
-        : (src.sourceOrder && Array.isArray(src.sourceOrder.items) ? src.sourceOrder.items : []);
-
-    if (!items.length) return false;
-
-    Array.from(list.querySelectorAll('.inv-row')).forEach(row => {
-        const textInputs = Array.from(row.querySelectorAll('input[type="text"]'));
-        const hasDesc = textInputs.some(inp => (inp.value || '').trim() !== '');
-        const priceVal = parseFloat(row.querySelector('.row-price')?.value || '0') || 0;
-        if (!hasDesc && priceVal === 0) {
-            row.remove();
-        }
-    });
-
-    items.forEach((item, index) => {
-        window.addRow();
-        const row = list.lastElementChild;
-        if (!row) return;
-
-        if (row.firstElementChild) {
-            row.firstElementChild.textContent = String(index + 1);
-        }
-
-        const descInput = row.querySelector('.row-desc, input[type="text"]');
-        const qtyInput = row.querySelector('.row-qty');
-        const priceInput = row.querySelector('.row-price');
-        const vatInput = row.querySelector('.row-vat');
-
-        if (descInput) {
-            descInput.value = item.product_name || item.description || item.name || '';
-        }
-        if (qtyInput) {
-            qtyInput.value = item.quantity ?? item.qty ?? 1;
-        }
-        if (priceInput) {
-            priceInput.value = item.price ?? item.unit_price ?? 0;
-        }
-        if (vatInput && item.vat !== undefined && item.vat !== null && item.vat !== '') {
-            let vatNum = parseFloat(item.vat);
-            if (!Number.isNaN(vatNum) && vatNum > 1) {
-                vatNum = vatNum / 100;
-            }
-            if (!Number.isNaN(vatNum)) {
-                vatInput.value = String(vatNum);
-            }
-        }
-    });
-
-    if (typeof window.calcInv === 'function') {
-        window.calcInv();
-    }
-    return true;
-};
-
-window.tritonFillInvoiceRows({
-  items: [
-    { product_name: "ΧΑΛΒΑΣ ΦΑΡΣΑΛΩΝ 500ΓΡ.", quantity: 10, price: 2.50, vat: 0.13 }
-  ]
-});
 </script>
 </body>
 </html>

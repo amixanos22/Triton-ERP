@@ -10155,183 +10155,247 @@ function _getTenantId() {
     }
 
     function fillInvoiceFromPayload(order) {
-        if (!order || typeof order !== "object") return false;
-        window.__tritonLastImportedOrder = order;
+    if (!order || typeof order !== "object") return false;
+    window.__tritonLastImportedOrder = order;
 
-        const cust = order.customer || {};
-        const custName = clean(order.customerName || cust.name || cust.company_name || "");
-        const afm = clean(cust.afm || "");
-        const doy = clean(cust.doy || "");
-        const city = clean(cust.city || cust.area || "");
-        const zip = clean(cust.zip || cust.postal_code || "");
-        const address = clean(cust.address || cust.street || "");
-        const phone = clean(cust.phone || cust.tel || "");
-        const email = clean(cust.email || "");
+    const cust = (order.customer && typeof order.customer === "object") ? order.customer : {};
+    const custName = clean(order.customerName || order.customer_name || cust.name || cust.company_name || cust.epwnymia || "");
+    const afm = clean(order.afm || order.customerAfm || cust.afm || cust.vat_number || cust.tax_id || "");
+    const doy = clean(order.doy || cust.doy || cust.tax_office || "");
+    const city = clean(order.city || cust.city || cust.area || cust.dimos || "");
+    const zip = clean(order.zip || order.postalCode || cust.zip || cust.postal_code || cust.tk || "");
+    const address = clean(order.address || cust.address || cust.street || cust.dieuthinsi || "");
+    const phone = clean(order.phone || cust.phone || cust.tel || cust.telephone || cust.mobile || "");
+    const email = clean(order.email || cust.email || "");
 
-        const deliveryPlace = clean(
-            order.deliveryPlace ||
-            order.branchName ||
-            (typeof order.branch === "string" ? order.branch : "") ||
-            ""
-        );
+    const deliveryPlace = clean(
+      order.deliveryPlace ||
+      order.delivery_place ||
+      order.branchName ||
+      order.branch_name ||
+      (typeof order.branch === "string" ? order.branch : "") ||
+      ""
+    );
 
-        const nameInp = findInputByLabelOrPlaceholder(["custName", /ΕΠΩΝΥΜΙΑ|ΟΝΟΜΑΤΕΠΩΝΥΜΟ|ΠΕΛΑΤΗΣ|Αναζήτηση/i]);
-        const afmInp = findInputByLabelOrPlaceholder(["custAfm", /Α\.?Φ\.?Μ\.?|9 ψηφία/i]);
-        const doyInp = findInputByLabelOrPlaceholder(["custDoy", /Δ\.?Ο\.?Υ\.?/i]);
-        const cityInp = findInputByLabelOrPlaceholder(["custCity", /ΠΟΛΗ/i]);
-        const zipInp = findInputByLabelOrPlaceholder(["custZip", /Τ\.?Κ\.?/i]);
-        const addrInp = findInputByLabelOrPlaceholder(["custAddress", /ΔΙΕΥΘΥΝΣΗ ΕΔΡΑΣ|ΔΙΕΥΘΥΝΣΗ/i]);
-        const phoneInp = findInputByLabelOrPlaceholder(["custPhone", /ΤΗΛΕΦΩΝΟ|ΤΗΛ\.?/i]);
-        const emailInp = findInputByLabelOrPlaceholder(["custEmail", /EMAIL/i]);
-        const delInp = findInputByLabelOrPlaceholder(["deliveryPlace", "deliveryPoint", /ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ/i]);
+    const nameInp =
+      document.getElementById("invCustomer") ||
+      document.getElementById("custName") ||
+      (typeof findInputByLabelOrPlaceholder === "function"
+        ? findInputByLabelOrPlaceholder(["invCustomer", "custName", /ΕΠΩΝΥΜΙΑ|ΟΝΟΜΑΤΕΠΩΝΥΜΟ|ΠΕΛΑΤΗΣ|Αναζήτηση/i])
+        : null);
 
-        setFieldValue(nameInp, custName, false);
-        setFieldValue(afmInp, afm, false);
-        setFieldValue(doyInp, doy, false);
-        setFieldValue(cityInp, city, false);
-        setFieldValue(zipInp, zip, false);
-        setFieldValue(addrInp, address, false);
-        setFieldValue(phoneInp, phone, false);
-        setFieldValue(emailInp, email, false);
-        setFieldValue(delInp, deliveryPlace, false);
+    const afmInp =
+      document.getElementById("invAfm") ||
+      document.getElementById("custAfm") ||
+      (typeof findInputByLabelOrPlaceholder === "function"
+        ? findInputByLabelOrPlaceholder(["invAfm", "custAfm", /Α\.?Φ\.?Μ\.?|9 ψηφία/i])
+        : null);
 
-        const notesParts = [
-            clean(order.notes || ""),
-            clean(order.transporter || ""),
-            clean(order.distribution || "")
-        ].filter(Boolean);
-        const notesCombined = notesParts.join(" | ");
-        const notesInp = findInputByLabelOrPlaceholder(["docNotes", "notes", /ΠΑΡΑΤΗΡΗΣΕΙΣ|ΣΗΜΕΙΩΣΕΙΣ/i]);
-        if (notesInp && notesCombined) {
-            setFieldValue(notesInp, notesCombined, false);
-        }
+    const doyInp =
+      document.getElementById("invDoy") ||
+      document.getElementById("custDoy") ||
+      (typeof findInputByLabelOrPlaceholder === "function"
+        ? findInputByLabelOrPlaceholder(["invDoy", "custDoy", /Δ\.?Ο\.?Υ\.?/i])
+        : null);
 
-        const items = Array.isArray(order.items) ? order.items.filter(it => {
-            return Boolean(clean(it.description || it.product_name || it.name || it.code || it.sku)) || num(it.quantity) > 0 || num(it.price) > 0;
-        }) : [];
+    const cityInp =
+      document.getElementById("invCity") ||
+      document.getElementById("custCity") ||
+      (typeof findInputByLabelOrPlaceholder === "function"
+        ? findInputByLabelOrPlaceholder(["invCity", "custCity", /ΠΟΛΗ/i])
+        : null);
 
-        if (items.length) {
-            let rows = Array.from(document.querySelectorAll("tbody tr, .item-row")).filter(r => {
-                return r.querySelector("input[type='text'], input[type='number']");
-            });
+    const zipInp =
+      document.getElementById("invZip") ||
+      document.getElementById("custZip") ||
+      (typeof findInputByLabelOrPlaceholder === "function"
+        ? findInputByLabelOrPlaceholder(["invZip", "custZip", /Τ\.?Κ\.?/i])
+        : null);
 
-            const tbody = rows.length ? rows[0].parentElement : document.querySelector("#itemsBody, table tbody");
-            if (tbody && rows.length) {
-                const templateRow = rows[0];
-                while (rows.length < items.length) {
-                    const clone = templateRow.cloneNode(true);
-                    clone.querySelectorAll("input").forEach(inp => {
-                        if (inp.type === "number") {
-                            inp.value = inp.getAttribute("value") || "0";
-                        } else {
-                            inp.value = "";
-                        }
-                    });
-                    tbody.appendChild(clone);
-                    rows = Array.from(tbody.querySelectorAll("tr"));
-                }
-            }
+    const addrInp =
+      document.getElementById("invAddress") ||
+      document.getElementById("custAddress") ||
+      (typeof findInputByLabelOrPlaceholder === "function"
+        ? findInputByLabelOrPlaceholder(["invAddress", "custAddress", /ΔΙΕΥΘΥΝΣΗ ΕΔΡΑΣ|ΔΙΕΥΘΥΝΣΗ/i])
+        : null);
 
-            items.forEach((it, idx) => {
-                const row = rows[idx];
-                if (!row) return;
+    const phoneInp =
+      document.getElementById("invPhone") ||
+      document.getElementById("custPhone") ||
+      (typeof findInputByLabelOrPlaceholder === "function"
+        ? findInputByLabelOrPlaceholder(["invPhone", "custPhone", /ΤΗΛΕΦΩΝΟ|ΤΗΛ\.?/i])
+        : null);
 
-                const inputs = Array.from(row.querySelectorAll("input"));
-                const codeInp =
-                    row.querySelector(".item-code, .row-code, input[placeholder*='ΚΩΔ' i]") ||
-                    inputs.find(i => /κωδ/i.test((i.id || "") + " " + (i.name || "") + " " + (i.placeholder || ""))) ||
-                    (inputs.length >= 4 ? inputs[0] : null);
+    const emailInp =
+      document.getElementById("invEmail") ||
+      document.getElementById("custEmail") ||
+      (typeof findInputByLabelOrPlaceholder === "function"
+        ? findInputByLabelOrPlaceholder(["invEmail", "custEmail", /EMAIL/i])
+        : null);
 
-                const descInp =
-                    row.querySelector(".item-desc, .row-desc, input[placeholder*='Περιγραφ' i], input[placeholder*='Είδος' i]") ||
-                    inputs.find(i => i !== codeInp && i.type === "text" && !/0\.00/.test(i.placeholder || "")) ||
-                    inputs[1] ||
-                    inputs[0];
+    const delInp =
+      document.getElementById("deliveryPlace") ||
+      document.getElementById("deliveryPoint") ||
+      (typeof findInputByLabelOrPlaceholder === "function"
+        ? findInputByLabelOrPlaceholder(["deliveryPlace", "deliveryPoint", /ΤΟΠΟΣ ΠΑΡΑΔΟΣΗΣ|ΥΠΟΚΑΤΑΣΤΗΜΑ/i])
+        : null);
 
-                const remainingInputs = inputs.filter(i => i !== codeInp && i !== descInp);
-                const qtyInp =
-                    row.querySelector(".item-qty, .row-qty, input[placeholder*='Ποσ' i]") ||
-                    remainingInputs[0] ||
-                    null;
-
-                const priceInp =
-                    row.querySelector(".item-price, .row-price, input[placeholder*='0.00'], input[placeholder*='Τιμ' i]") ||
-                    remainingInputs[1] ||
-                    null;
-
-                const discInp =
-                    row.querySelector(".item-disc, .row-disc, input[placeholder*='Εκπτ' i], input[placeholder*='Έκπτ' i]") ||
-                    remainingInputs[2] ||
-                    null;
-
-                const vatInp =
-                    row.querySelector(".item-vat, .row-vat, input[placeholder*='ΦΠΑ' i]") ||
-                    null;
-
-                const codeVal = clean(it.code || it.sku || it.product_code || "");
-                const descVal = clean(it.description || it.product_name || it.name || "");
-                const qtyVal = num(it.quantity != null ? it.quantity : it.qty, 1);
-                const priceVal = num(it.price != null ? it.price : it.unit_price, 0);
-                const discVal = num(it.discount, 0);
-                const vatVal = num(it.vat, 13);
-
-                if (codeInp && codeVal) setFieldValue(codeInp, codeVal, false);
-                if (descInp && descVal) setFieldValue(descInp, descVal, false);
-                if (qtyInp) setFieldValue(qtyInp, qtyVal, false);
-                if (priceInp) setFieldValue(priceInp, priceVal.toFixed(2), false);
-                if (discInp) setFieldValue(discInp, discVal, false);
-                if (vatInp && vatInp.closest("tr")) setFieldValue(vatInp, vatVal, false);
-
-                if (typeof qdoNormalizeVatRate === "function") {
-                    row.dataset.vat = String(qdoNormalizeVatRate(vatVal) || vatVal || 13);
-                }
-
-                const lineNet = qtyVal * priceVal * (1 - discVal / 100);
-                const lineGross = lineNet * (1 + vatVal / 100);
-                const totalCell = row.querySelector(".item-total, .row-total, strong");
-                if (totalCell) {
-                    totalCell.textContent = lineGross.toFixed(2).replace(".", ",") + " €";
-                }
-            });
-
-            document.querySelectorAll("tbody tr input").forEach(inp => {
-                inp.blur();
-            });
-            if (typeof closeDropdownOverlaysOnly === "function") {
-                closeDropdownOverlaysOnly();
-            }
-            document.querySelectorAll(
-                "[id*='prod' i][id*='box' i], [id*='dropdown' i], [id*='suggest' i], [id*='autocomplete' i], [id*='searchResults' i], [class*='autocomplete' i], [class*='dropdown-menu' i]"
-            ).forEach(el => {
-                if (el.tagName !== "BODY" && el.tagName !== "HTML") {
-                    el.style.setProperty("display", "none", "important");
-                }
-            });
-            setTimeout(() => {
-                if (typeof closeDropdownOverlaysOnly === "function") {
-                    closeDropdownOverlaysOnly();
-                }
-                document.querySelectorAll(
-                    "[id*='prod' i][id*='box' i], [id*='dropdown' i], [id*='suggest' i], [id*='autocomplete' i], [id*='searchResults' i], [class*='autocomplete' i], [class*='dropdown-menu' i]"
-                ).forEach(el => {
-                    if (el.tagName !== "BODY" && el.tagName !== "HTML") {
-                        el.style.setProperty("display", "none", "important");
-                    }
-                });
-            }, 180);
-
-            if (typeof qdoTriggerMainCalc === "function") {
-                try { qdoTriggerMainCalc(); } catch (_) {}
-            }
-        }
-
-        setTimeout(closeDropdownOverlaysOnly, 120);
-        return true;
+    function applyVal(inp, val) {
+      if (!inp || !val) return;
+      if (typeof setFieldValue === "function") {
+        setFieldValue(inp, val, false);
+      } else {
+        inp.value = val;
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+        inp.dispatchEvent(new Event("change", { bubbles: true }));
+      }
     }
 
-    let __tritonImportDone = false;
+    applyVal(nameInp, custName);
+    applyVal(afmInp, afm);
+    applyVal(doyInp, doy);
+    applyVal(cityInp, city);
+    applyVal(zipInp, zip);
+    applyVal(addrInp, address);
+    applyVal(phoneInp, phone);
+    applyVal(emailInp, email);
+    applyVal(delInp, deliveryPlace);
 
-   function tritonSanitizeRouteText(val) {
+    if (custName || afm) {
+      window.currentCustomer = Object.assign({}, cust, {
+        name: cust.name || custName,
+        company_name: cust.company_name || custName,
+        afm: cust.afm || afm,
+        doy: cust.doy || doy,
+        city: cust.city || city,
+        zip: cust.zip || zip,
+        address: cust.address || address,
+        phone: cust.phone || phone,
+        email: cust.email || email
+      });
+      if (cust.id) window.currentCustomerId = cust.id;
+      if (typeof fillCustomerDetailsIfPresent === "function") {
+        try { fillCustomerDetailsIfPresent(window.currentCustomer); } catch (_) {}
+      }
+      if (custName && typeof clickCustomerSuggestionCard === "function") {
+        try { clickCustomerSuggestionCard(custName); } catch (_) {}
+      }
+    }
+
+    const notesParts = [
+      tritonSanitizeRouteText(order.notes || ""),
+      tritonSanitizeRouteText(order.transporter || order.transport_company || ""),
+      tritonSanitizeRouteText(order.distribution || "")
+    ].filter(Boolean);
+    const notesCombined = notesParts.join(" | ");
+    const notesInp = typeof findInputByLabelOrPlaceholder === "function"
+      ? findInputByLabelOrPlaceholder(["docNotes", "notes", /ΠΑΡΑΤΗΡΗΣΕΙΣ|ΣΗΜΕΙΩΣΕΙΣ/i])
+      : null;
+    if (notesInp && notesCombined) {
+      applyVal(notesInp, notesCombined);
+    }
+
+    const items = Array.isArray(order.items) ? order.items.filter(it => {
+      return Boolean(clean(it.description || it.product_name || it.name || it.code || it.sku)) || num(it.quantity) > 0 || num(it.price) > 0;
+    }) : [];
+
+    if (items.length) {
+      let rows = Array.from(document.querySelectorAll("tbody tr, .item-row")).filter(r => {
+        return r.querySelector("input[type='text'], input[type='number']");
+      });
+
+      const tbody = rows.length ? rows[0].parentElement : document.querySelector("#itemsBody, table tbody");
+      if (tbody && rows.length) {
+        const templateRow = rows[0];
+        while (rows.length < items.length) {
+          const clone = templateRow.cloneNode(true);
+          clone.querySelectorAll("input").forEach(inp => {
+            if (inp.type === "number") {
+              inp.value = inp.getAttribute("value") || "0";
+            } else {
+              inp.value = "";
+            }
+          });
+          tbody.appendChild(clone);
+          rows = Array.from(tbody.querySelectorAll("tr"));
+        }
+      }
+
+      items.forEach((it, idx) => {
+        const row = rows[idx];
+        if (!row) return;
+
+        const inputs = Array.from(row.querySelectorAll("input"));
+        const codeInp =
+          row.querySelector(".item-code, .row-code, input[placeholder*='ΚΩΔ' i]") ||
+          inputs.find(i => /κωδ/i.test((i.id || "") + " " + (i.name || "") + " " + (i.placeholder || ""))) ||
+          (inputs.length >= 4 ? inputs[0] : null);
+
+        const descInp =
+          row.querySelector(".item-desc, .row-desc, input[placeholder*='Περιγραφ' i], input[placeholder*='Είδος' i]") ||
+          inputs.find(i => i !== codeInp && i.type === "text" && !/0\.00/.test(i.placeholder || "")) ||
+          inputs[1] ||
+          inputs[0];
+
+        const remainingInputs = inputs.filter(i => i !== codeInp && i !== descInp);
+        const qtyInp =
+          row.querySelector(".item-qty, .row-qty, input[placeholder*='Ποσ' i]") ||
+          remainingInputs[0] ||
+          null;
+
+        const priceInp =
+          row.querySelector(".item-price, .row-price, input[placeholder*='0.00'], input[placeholder*='Τιμ' i]") ||
+          remainingInputs[1] ||
+          null;
+
+        const discInp =
+          row.querySelector(".item-disc, .row-disc, input[placeholder*='Εκπτ' i], input[placeholder*='Έκπτ' i]") ||
+          remainingInputs[2] ||
+          null;
+
+        const vatInp =
+          row.querySelector(".item-vat, .row-vat, input[placeholder*='ΦΠΑ' i]") ||
+          null;
+
+        const codeVal = clean(it.code || it.sku || it.product_code || "");
+        const descVal = clean(it.description || it.product_name || it.name || "");
+        const qtyVal = num(it.quantity != null ? it.quantity : it.qty, 1);
+        const priceVal = num(it.price != null ? it.price : it.unit_price, 0);
+        const discVal = num(it.discount, 0);
+        const vatVal = num(it.vat, 13);
+
+        if (codeInp && codeVal) applyVal(codeInp, codeVal);
+        if (descInp && descVal) applyVal(descInp, descVal);
+        if (qtyInp) applyVal(qtyInp, qtyVal);
+        if (priceInp) applyVal(priceInp, priceVal.toFixed(2));
+        if (discInp) applyVal(discInp, discVal);
+        if (vatInp && vatInp.closest("tr")) applyVal(vatInp, vatVal);
+
+        if (typeof qdoNormalizeVatRate === "function") {
+          row.dataset.vat = String(qdoNormalizeVatRate(vatVal) || vatVal || 13);
+        }
+
+        const lineNet = qtyVal * priceVal * (1 - discVal / 100);
+        const lineGross = lineNet * (1 + vatVal / 100);
+        const totalCell = row.querySelector(".item-total, .row-total, strong");
+        if (totalCell) {
+          totalCell.textContent = lineGross.toFixed(2).replace(".", ",") + " €";
+        }
+      });
+
+      if (typeof qdoTriggerMainCalc === "function") {
+        try { qdoTriggerMainCalc(); } catch (_) {}
+      }
+    }
+
+    tritonCloseAllItemDropdowns();
+    [100, 300, 700].forEach(delay => setTimeout(tritonCloseAllItemDropdowns, delay));
+    return true;
+  }
+
+  let __tritonImportDone = false;
+
+  function tritonSanitizeRouteText(val) {
     var s = typeof tritonCleanValue === "function"
       ? tritonCleanValue(val)
       : String(val || "").replace(/\s+/g, " ").trim();
@@ -10341,7 +10405,10 @@ function _getTenantId() {
 
   function tritonCloseAllItemDropdowns() {
     document.querySelectorAll("tbody tr input, #itemsList input, #itemsContainer input").forEach(function (inp) {
-      try { inp.blur(); } catch (_) {}
+      try {
+        inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 27, bubbles: true }));
+        inp.blur();
+      } catch (_) {}
     });
     if (typeof closeDropdownOverlaysOnly === "function") {
       try { closeDropdownOverlaysOnly(); } catch (_) {}
@@ -10475,7 +10542,6 @@ function _getTenantId() {
 
     return { dist: dist, trans: fullTrans };
   }
-
   function makeBadgeLabel(text, color, emoji) {
     var lbl = document.createElement("span");
     lbl.style.cssText = "font-weight:800;font-size:0.78rem;letter-spacing:0.03em;color:" + color + ";white-space:nowrap;";

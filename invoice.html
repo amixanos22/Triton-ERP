@@ -10419,6 +10419,24 @@ var activeTenantId = rawCandidates
   window.TritonSeries = { syncUI, commitCurrentDoc };
 })();
 </script>
+ <!-- τα υπόλοιπα scripts του invoice.html -->
+  <script>
+    function callHubSearchMyData(afmOverride) {
+      const afmInput = document.querySelector('#afm, #custAfm, [name="afm"]');
+      const afm = String(afmOverride ?? (afmInput ? afmInput.value : '')).replace(/\D/g, '').trim();
+
+      if (window.parent && window.parent !== window && typeof window.parent.searchMyData === 'function') {
+        return window.parent.searchMyData(afm);
+      }
+      if (window.parent && window.parent !== window && window.parent.postMessage) {
+        window.parent.postMessage({ type: 'TRITON_SEARCH_MYDATA', afm }, '*');
+        return;
+      }
+      alert('Δεν είναι διαθέσιμη η αναζήτηση myDATA.');
+    }
+    window.searchMyData = callHubSearchMyData;
+  </script>
+ 
    
 </body>
 </html>

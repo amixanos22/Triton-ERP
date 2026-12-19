@@ -10670,8 +10670,95 @@ if (customerSelectOrInput) {
   customerSelectOrInput.addEventListener('change', scheduleClearBranchOnCustomerLoad);
 }
 </script>
-  
-  
+   
+ <!-- Όταν φορτώνει πελάτης, καθάρισε την αυτόματη προεπιλογή υποκαταστήματος και κράτα placeholder: -->  
+<script> 
+  <script>
+document.addEventListener('DOMContentLoaded', () => {
+    (function fixInvoiceLinesAndEnter() {
+        const tbody =
+            document.getElementById('invoiceLinesBody') ||
+            document.querySelector('#invoiceItemsTable tbody') ||
+            document.querySelector('.invoice-lines tbody');
+
+        if (!tbody || tbody.dataset.tritonEnterBound === '1') return;
+        tbody.dataset.tritonEnterBound = '1';
+
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        if (rows.length >= 2) {
+            const firstHasCode = Boolean(rows[0].querySelector('input[placeholder*="ΚΩΔ"], .item-code'));
+            const secondHasCode = Boolean(rows[1].querySelector('input[placeholder*="ΚΩΔ"], .item-code'));
+            if (!firstHasCode && secondHasCode) {
+                rows[0].remove();
+            }
+        }
+
+        function appendCleanRow(focusCode = false) {
+            const currentRows = tbody.querySelectorAll('tr');
+            const template = currentRows[currentRows.length - 1];
+            if (!template) return null;
+
+            const clone = template.cloneNode(true);
+            clone.querySelectorAll('input').forEach((inp) => {
+                if (inp.type === 'number') {
+                    inp.value = inp.name?.includes('qty') || inp.dataset?.field === 'qty' ? '1' : '0';
+                } else {
+                    inp.value = '';
+                }
+            });
+            clone.querySelectorAll('select').forEach((sel) => {
+                sel.selectedIndex = 0;
+            });
+
+            tbody.appendChild(clone);
+            if (focusCode) {
+                const firstInput = clone.querySelector('input:not([type="hidden"])');
+                if (firstInput) firstInput.focus();
+            }
+            return clone;
+        }
+
+        tbody.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' || e.defaultPrevented || e.__tritonEnterHandled) return;
+            if (e.isComposing || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+
+            const target = e.target;
+            if (!target || !target.closest('tr')) return;
+
+            const tag = target.tagName;
+            if (tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A') return;
+            if (tag !== 'INPUT') return;
+
+            // Αν υπάρχει ανοιχτό dropdown/datalist αναζήτησης στο ίδιο κελί, άστο να επιλέξει πρώτα
+            if (target.getAttribute('aria-expanded') === 'true') return;
+
+            const row = target.closest('tr');
+            const inputs = Array.from(row.querySelectorAll('input:not([disabled]):not([type="hidden"])'));
+            const idx = inputs.indexOf(target);
+
+            // Αν είσαι στο πεδίο κωδικού και είναι εντελώς κενό, μην πετάς νέα γραμμή
+            const isCodeInput = idx === 0 || target.matches('input[placeholder*="ΚΩΔ"], .item-code');
+            if (isCodeInput && !target.value.trim()) return;
+
+            e.__tritonEnterHandled = true;
+            e.preventDefault();
+
+            if (idx >= 0 && idx < inputs.length - 1) {
+                inputs[idx + 1].focus();
+                return;
+            }
+
+            const isLastRow = row === tbody.lastElementChild;
+            if (isLastRow) {
+                appendCleanRow(true);
+            } else {
+                const nextRowInputs = row.nextElementSibling?.querySelectorAll('input:not([disabled]):not([type="hidden"])');
+                if (nextRowInputs && nextRowInputs[0]) nextRowInputs[0].focus();
+            }
+        });
+    })();
+});
+  </script>
  
   <!-- Φόρτωση στοιχείων επιχείρησης & Logo --> 
  <script>

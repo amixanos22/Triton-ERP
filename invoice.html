@@ -10319,7 +10319,7 @@ var activeTenantId = rawCandidates
     docInput.insertAdjacentElement('afterend', wrap);
   }
 
-  function syncUI() {
+   function syncUI() {
     const tenantId = getTenantId();
     const cfg = detectDocType();
     const series = loadSeries(tenantId, cfg);
@@ -10356,8 +10356,20 @@ var activeTenantId = rawCandidates
       ensureOverrideCheckbox(docInput);
       docInput.value = formatNumber(series, series.lastNumber + 1);
     }
-  }
 
+    if (series.locked) {
+      if (typeof stopTritonHintLoop === 'function') {
+        stopTritonHintLoop();
+      } else {
+        window.__tritonInvoiceSeriesLocked = true;
+      }
+    } else {
+      window.__tritonInvoiceSeriesLocked = false;
+      if (typeof startTritonHintLoop === 'function') {
+        startTritonHintLoop();
+      }
+    }
+}
   function commitCurrentDoc() {
     const tenantId = getTenantId();
     const cfg = detectDocType();

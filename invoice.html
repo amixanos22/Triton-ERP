@@ -10436,6 +10436,126 @@ var activeTenantId = rawCandidates
     window.searchMyData = callHubSearchMyData;
   </script>
  
-   
+   // Κατάσταση κλειδώματος σειράς τιμολογίου
+window.__tritonInvoiceSeriesLocked = window.__tritonInvoiceSeriesLocked || false;
+window.__tritonHintInterval = window.__tritonHintInterval || null;
+window.__tritonHintHideTimeout = window.__tritonHintHideTimeout || null;
+window.__tritonHintRemoveTimeout = window.__tritonHintRemoveTimeout || null;
+
+function removeTritonHintBanner() {
+  clearTimeout(window.__tritonHintHideTimeout);
+  clearTimeout(window.__tritonHintRemoveTimeout);
+  window.__tritonHintHideTimeout = null;
+  window.__tritonHintRemoveTimeout = null;
+
+  document.querySelectorAll('#tritonHintBanner').forEach(el => el.remove());
+}
+
+function stopTritonHintLoop() {
+  window.__tritonInvoiceSeriesLocked = true;
+  clearInterval(window.__tritonHintInterval);
+  window.__tritonHintInterval = null;
+  removeTritonHintBanner();
+}
+
+function renderTritonHintBanner() {
+  if (window.__tritonInvoiceSeriesLocked) {
+    removeTritonHintBanner();
+    return;
+  }
+
+  removeTritonHintBanner();
+
+  const hint = document.createElement('div');
+  hint.id = 'tritonHintBanner';
+  hint.style.cssText = `
+    position: fixed;
+    top: 85px;
+    right: 20px;
+    background: #0f172a;
+    color: #0ea5e9;
+    padding: 12px 18px;
+    border-radius: 10px;
+    border: 1px solid #0ea5e9;
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+    z-index: 10005;
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 280px;
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+    pointer-events: none;
+  `;
+
+  hint.innerHTML = `
+    <div style="font-size:24px; color:#06b6d4;">🔱</div>
+    <div style="flex: 1;">
+      <strong style="display:block; color:#06b6d4; font-size:13px; margin-bottom:2px;">Triton Tip</strong>
+      <span style="font-size:11px; color:#e2e8f0; line-height:1.4; display:block;">
+        Μπορείς να ορίσεις τα στοιχεία σου αργότερα από το <b>Προφίλ</b>.
+      </span>
+    </div>
+  `;
+
+  document.body.appendChild(hint);
+
+  window.__tritonHintHideTimeout = setTimeout(() => {
+    const current = document.getElementById('tritonHintBanner');
+    if (!current) return;
+    current.style.opacity = '0';
+    current.style.transform = 'translateX(20px)';
+
+    window.__tritonHintRemoveTimeout = setTimeout(() => {
+      removeTritonHintBanner();
+    }, 600);
+  }, 4500);
+}
+
+function startTritonHintLoop() {
+  if (window.__tritonInvoiceSeriesLocked) {
+    stopTritonHintLoop();
+    return;
+  }
+
+  if (window.__tritonHintInterval) return;
+
+  renderTritonHintBanner();
+  window.__tritonHintInterval = setInterval(() => {
+    if (window.__tritonInvoiceSeriesLocked) {
+      stopTritonHintLoop();
+      return;
+    }
+    renderTritonHintBanner();
+  }, 5000);
+}
+function startTritonHintLoop() {
+  if (window.__tritonInvoiceSeriesLocked) {
+    stopTritonHintLoop();
+    return;
+  }
+
+  if (window.__tritonHintInterval) return;
+
+  window.__tritonHintInterval = setInterval(() => {
+    if (window.__tritonInvoiceSeriesLocked) {
+      stopTritonHintLoop();
+      return;
+    }
+    if (typeof renderTritonHintBanner === 'function') {
+      renderTritonHintBanner();
+    }
+  }, 1000);
+}
+function stopTritonHintLoop() {
+    window.__tritonInvoiceSeriesLocked = true;
+    clearInterval(__tritonHintInterval);
+    __tritonHintInterval = null;
+    removeTritonHintBanner();
+}
+   </script>
+  
 </body>
 </html>

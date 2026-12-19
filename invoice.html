@@ -10421,9 +10421,10 @@ var activeTenantId = rawCandidates
     window.searchMyData = callHubSearchMyData;
   </script>
   
-  <script>
+ <script>
 window.__tritonInvoiceSeriesLocked = window.__tritonInvoiceSeriesLocked || false;
 window.__tritonHintInterval = window.__tritonHintInterval || null;
+window.__tritonHintInitialTimeout = window.__tritonHintInitialTimeout || null;
 window.__tritonHintHideTimeout = window.__tritonHintHideTimeout || null;
 window.__tritonHintRemoveTimeout = window.__tritonHintRemoveTimeout || null;
 window.__tritonHintGen = window.__tritonHintGen || 0;
@@ -10439,10 +10440,17 @@ function removeTritonHintBanner() {
 
 function stopTritonHintLoop() {
   window.__tritonInvoiceSeriesLocked = true;
+
+  if (window.__tritonHintInitialTimeout) {
+    clearTimeout(window.__tritonHintInitialTimeout);
+    window.__tritonHintInitialTimeout = null;
+  }
+
   if (window.__tritonHintInterval) {
     clearInterval(window.__tritonHintInterval);
     window.__tritonHintInterval = null;
   }
+
   removeTritonHintBanner();
 }
 
@@ -10506,13 +10514,13 @@ function renderTritonHintBanner() {
   }, 4500);
 }
 
-function startTritonHintLoop(intervalMs = 15000) {
+function startTritonHintLoop(intervalMs = 15000, initialDelayMs = 3000) {
   if (window.__tritonInvoiceSeriesLocked) {
     stopTritonHintLoop();
     return;
   }
 
-  if (window.__tritonHintInterval) return;
+  if (window.__tritonHintInterval || window.__tritonHintInitialTimeout) return;
 
   const tick = () => {
     if (window.__tritonInvoiceSeriesLocked) {
@@ -10523,10 +10531,15 @@ function startTritonHintLoop(intervalMs = 15000) {
     renderTritonHintBanner();
   };
 
-  tick();
-  window.__tritonHintInterval = setInterval(tick, intervalMs);
+  window.__tritonHintInitialTimeout = setTimeout(() => {
+    window.__tritonHintInitialTimeout = null;
+    tick();
+
+    if (window.__tritonInvoiceSeriesLocked || window.__tritonHintInterval) return;
+    window.__tritonHintInterval = setInterval(tick, intervalMs);
+  }, initialDelayMs);
 }
-</script>
+</script> 
   
   
   

@@ -318,8 +318,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     </div>
     
   
-  
-    <div id="header">
+  <div id="header">
         <div style="display: flex; align-items: center; gap: 15px;">
             <span style="font-size: 1.5rem;">🚀</span>
             <select id="mainDocType" style="background: #0ea5e9; color: white; border: none; font-size: 14px; font-weight: 800; padding: 5px 10px; border-radius: 8px; cursor: pointer; text-transform: uppercase;">
@@ -340,6 +339,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                        style="background: #020617; color: #7dd3fc; border: 1px solid #0ea5e9; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; width: 130px; outline: none; transition: 0.3s;">
             </div>
         </div>
+        <div id="displayDocNumber" style="color: #7dd3fc; font-weight: bold; font-size: 1.1rem;"></div>
+        <input type="hidden" id="docSeries" value="AA">
+        <input type="hidden" id="docNumber" value="001">
+    </div>
+
+    <div class="top-section" style="display: flex; flex-wrap: wrap; gap: 25px; background: #fff; padding: 25px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 25px; align-items: flex-end;">
+        <div class="input-group" style="flex: 1; min-width: 180px;">
+            <label style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">📅 Ημερομηνία</label>
+            <input type="date" id="invoiceDate" style="width: 100%; padding: 10px; border: 2px solid #0ea5e9; border-radius: 8px; background: #f8fafc; font-weight: bold; outline: none; box-sizing: border-box;">
+        </div>
+
+        <div class="input-group" style="flex: 1; min-width: 130px;">
+            <label style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">🕒 Ώρα</label>
+            <input type="time" id="invoiceTime" style="width: 100%; padding: 10px; border: 2px solid #0ea5e9; border-radius: 8px; background: #f8fafc; font-weight: bold; outline: none; box-sizing: border-box;">
+        </div>
+    </div>
         <div id="displayDocNumber" style="color: #7dd3fc; font-weight: bold; font-size: 1.1rem;"></div>
         <input type="hidden" id="docSeries" value="AA">
         <input type="hidden" id="docNumber" value="001">
@@ -10220,23 +10235,7 @@ var activeTenantId = rawCandidates
 //]]>
 </script>
   
- <!-- TRITON SERIES ENGINE (AUTO-READY) -->
-<div id="tritonSeriesBanner" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:10px 14px; margin-bottom:12px; border-radius:10px; border:1px solid #0284c7; background:#f0f9ff; color:#0f172a; font-size:13px;">
-  <div style="flex:1; min-width:260px;">
-    <strong>Σειρά έκδοσης (<span id="tritonSeriesTypeLabel">Τιμολόγιο & Δελτίο</span>):</strong>
-    <span id="tritonSeriesStatus">Φόρτωση...</span>
-  </div>
-  <div id="tritonSeriesControls" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-    <input type="text" id="tritonSeriesPrefixInput" placeholder="π.χ. ΑΑ" maxlength="12"
-      style="width:100px; padding:6px 10px; border:1px solid #0284c7; border-radius:6px; font-weight:bold; background:#fff; color:#0f172a;">
-    <input type="number" id="tritonSeriesStartInput" min="0" step="1" placeholder="Τελευταίο #" title="Τελευταίος εκδοθείς αριθμός (π.χ. 7510)"
-      style="width:105px; padding:6px 10px; border:1px solid #0284c7; border-radius:6px; font-weight:bold; background:#fff; color:#0f172a;">
-    <button type="button" id="tritonLockSeriesBtn"
-      style="padding:7px 12px; border:none; border-radius:6px; background:#0284c7; color:#fff; font-weight:bold; cursor:pointer;">
-      Κλείδωμα σειράς
-    </button>
-  </div>
-</div>
+ 
 
 <script>
 (function () {

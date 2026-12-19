@@ -65,7 +65,7 @@
 .customer-mini-table tr:hover { background: #f0f9ff; }
 
 .modal-footer-triton { padding: 15px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; }
-    /* Το σώμα του παραθύρου */
+ /* Το σώμα του παραθύρου */
 .triton-draggable-modal {
     display: none; /* Ξεκινάει κρυφό */
     position: fixed; /* Σταθερό στην οθόνη */
@@ -97,7 +97,6 @@
     overflow-y: auto;
     background: #f8fafc;
 }
-
 /* Η μπάρα που "σέρνουμε" - Triton Dark Mode */
 .modal-header-drag {
     padding: 12px 15px;
@@ -536,6 +535,25 @@ body {
     box-shadow: 0 4px 12px rgba(0,0,0,0.3);
 }
 
+/* Κράτα το δικό σου #triton-welcome-banner και πρόσθεσε αυτό */
+#triton-welcome-banner.banner-renewal {
+    background: #0f2942;
+    border-color: #38bdf8;
+    box-shadow: 0 12px 30px rgba(2, 132, 199, 0.35);
+}
+
+#triton-welcome-banner.banner-renewal .banner-action {
+    background: #00b4d8;
+    color: #061224;
+    border: none;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}      
+      
 /* Εξασφαλίζουμε ότι και τα εσωτερικά span είναι λευκά */
 .financial-link span {
     color: #ffffff !important;
@@ -632,37 +650,73 @@ body {
 </div>
 
 <script>
- // === ΑΡΧΗ ΚΩΔΙΚΑ ΓΙΑ ΤΟ BANNER ΚΑΙ ΤΟ ΑΝΘΡΩΠΑΚΙ ===
+// === ΑΡΧΗ ΚΩΔΙΚΑ ΓΙΑ ΤΟ BANNER, ΤΟ ΑΝΘΡΩΠΑΚΙ & ΤΗ ΣΥΜΒΑΣΗ ===
 document.addEventListener('DOMContentLoaded', () => {
-    
-    // Λειτουργία που τρέχει κάθε 15 δευτερόλεπτα
+    // 1. Υπάρχων έλεγχος τιμών (κάθε 15")
     setInterval(() => {
         const banner = document.getElementById('priceAlertBanner');
         const lastUpdate = localStorage.getItem('lastPriceUpdate');
-        
+
         if (lastUpdate && banner) {
             const updateDate = new Date(lastUpdate);
             const now = new Date();
             const diffInHours = (now - updateDate) / (1000 * 60 * 60);
-            
-            // Αν η ενημέρωση είναι εντός 24ώρου, το banner ξαναεμφανίζεται
+
             if (diffInHours < 24) {
-                banner.style.display = 'flex'; 
+                banner.style.display = 'flex';
             }
         }
-    }, 15000); // 15000ms = 15 δευτερόλεπτα
+    }, 15000);
 
-    // Έλεγχος για το "ανθρωπάκι" (Blink)
+    // 2. Υπάρχων έλεγχος για το "ανθρωπάκι" (Blink)
     const biz = localStorage.getItem('bizSettings');
-    const profileBtn = document.querySelector('.user-profile-trigger') || document.querySelector('.user-profile'); 
+    const profileBtn = document.querySelector('.user-profile-trigger') || document.querySelector('.user-profile');
 
     if (!biz && profileBtn) {
         profileBtn.classList.add('blink-profile');
     }
+
+    // 3. Έλεγχος σύμβασης ενοικιαστή από Supabase (χωρίς να χαλάει το priceAlertBanner)
+    checkTritonContractStatus(profileBtn);
 });
-// === ΤΕΛΟΣ ΚΩΔΙΚΑ ΓΙΑ ΤΟ BANNER ΚΑΙ ΤΟ ΑΝΘΡΩΠΑΚΙ ===
-  
+
+async function checkTritonContractStatus(profileBtn) {
+    const sb = window.supabaseClient || window.tritonSupabase || window.client;
+    if (!sb || typeof sb.rpc !== 'function') return;
+
+    try {
+        const { data: sess } = await sb.auth.getSession();
+        if (!sess?.session?.user) return;
+
+        const { data, error } = await sb.rpc('get_my_tenant_access');
+        const row = Array.isArray(data) ? data[0] : data;
+        if (error || !row) return;
+
+        const welcomeBanner = document.getElementById('triton-welcome-banner');
+        const bannerText = document.getElementById('triton-banner-text');
+        const bannerAction = document.getElementById('triton-banner-action');
+        const lockModal = document.getElementById('renewalLockModal');
+
+        if (row.is_locked) {
+            if (profileBtn) profileBtn.classList.add('blink-profile');
+            if (lockModal) lockModal.style.display = 'flex';
+            return;
+        }
+
+        if (row.needs_renewal_notice && welcomeBanner) {
+            welcomeBanner.classList.add('banner-renewal');
+            if (bannerText) {
+                bannerText.textContent =
+                    `Η σύμβασή σας λήγει σε ${row.days_left} ημέρες. Ανανέωση με κατάθεση & κωδικό.`;
+            }
+            if (bannerAction) bannerAction.style.display = 'inline-flex';
+            welcomeBanner.style.display = 'flex';
+        }
+    } catch (_) {}
+}
+// === ΤΕΛΟΣ ΚΩΔΙΚΑ ===
 </script>  
+ 
 
 
 
@@ -739,9 +793,9 @@ document.addEventListener('DOMContentLoaded', () => {
             <span>🛸</span> 
             <span class="translate" data-el="Πελάτες" data-en="Customers">Πελάτες</span>
         </a>
- <a href="javascript:void(0)" onclick="const isEn = document.documentElement.lang === 'en'; createNewWindow('suppliers.html', isEn ? '🏛️ Suppliers' : '🏛️ Προμηθευτές', 1000, 700)" class="nav-item">
-  <span>🏛️</span> 
-  <span class="translate" data-el="Προμηθευτές" data-en="Suppliers">Προμηθευτές</span>
+      <a href="javascript:void(0)" onclick="createNewWindow('suppliers.html', '🏛️ Προμηθευτές', 1000, 700)" class="nav-item">
+    <span>🏛️</span> 
+    <span class="translate" data-el="Προμηθευτές" data-en="Suppliers">Προμηθευτές</span>
 </a>
 <a href="javascript:void(0)" onclick="createNewWindow('Inventory.html', '📦 Αποθήκη Cloud', 1200, 800)" class="nav-item" style="position: relative;">
     <span>📦</span> 
@@ -1602,5 +1656,360 @@ document.addEventListener('click', function() {
     window.setTritonLanguage = setTritonLanguage;
 })();
 </script>
+  <script>
+//<![CDATA[
+(function () {
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    function isUuid(v) {
+        return UUID_RE.test(String(v || "").trim());
+    }
+
+    function clean(v) {
+        return String(v || "").replace(/\s+/g, " ").trim();
+    }
+
+    function getSbClient() {
+        return (
+            (window.tritonSupabase && typeof window.tritonSupabase.from === "function" && window.tritonSupabase) ||
+            (window.client && typeof window.client.from === "function" && window.client) ||
+            (window._supabase && typeof window._supabase.from === "function" && window._supabase) ||
+            null
+        );
+    }
+
+    function resolveHubTenantId() {
+        try {
+            const p = new URLSearchParams(window.location.search || "");
+            const q = p.get("tenant_id") || p.get("id");
+            if (q && clean(q)) return clean(q);
+        } catch (_) {}
+
+        return clean(
+            window.__TRITON_TENANT_ID__ ||
+            window.ACTIVE_TENANT_ID ||
+            sessionStorage.getItem("active_tenant_id") ||
+            localStorage.getItem("triton_active_tenant_id") ||
+            ""
+        );
+    }
+
+    function storeHubTenantId(tid) {
+        const c = clean(tid);
+        if (!c) return "";
+        try {
+            localStorage.setItem("triton_active_tenant_id", c);
+            sessionStorage.setItem("active_tenant_id", c);
+        } catch (_) {}
+        window.__TRITON_TENANT_ID__ = c;
+        window.ACTIVE_TENANT_ID = c;
+        return c;
+    }
+
+    function applyHubProfileUi(profile, tid) {
+        const p = profile && typeof profile === "object" ? profile : {};
+        const name = clean(p.company_name || p.business_name || p.name || "");
+        const logo = clean(p.logo_url || p.logo || p.company_logo || "");
+
+        const badge = document.getElementById("tenantIdBadge") || document.getElementById("hubTenantBadge");
+        if (badge && tid) badge.textContent = "ID: " + tid;
+
+        const nameEl = document.getElementById("hubCompanyName") || document.getElementById("idxCompName");
+        if (nameEl && name) nameEl.textContent = name;
+
+        const logoEls = [
+            document.getElementById("hubCompanyLogo"),
+            document.getElementById("viewCompLogo"),
+            document.getElementById("invCompanyLogo")
+        ].filter(Boolean);
+
+        if (logo) {
+            window.currentTenantLogoUrl = logo;
+            logoEls.forEach(function (img) {
+                if (img.getAttribute("src") !== logo) img.src = logo;
+                img.style.display = "block";
+            });
+        }
+    }
+
+    async function initHubTenant() {
+        const tid = storeHubTenantId(resolveHubTenantId());
+        if (!tid) return "";
+
+        let profile = null;
+        try {
+            const raw = localStorage.getItem("triton_tenant_profile_" + tid);
+            if (raw) profile = JSON.parse(raw);
+        } catch (_) {}
+
+        if (profile) {
+            window.currentTenantProfile = Object.assign({ tenant_id: tid }, profile);
+            applyHubProfileUi(window.currentTenantProfile, tid);
+        }
+
+        const sb = getSbClient();
+        if (sb && typeof sb.from === "function" && isUuid(tid)) {
+            try {
+                let res = await sb.from("profiles").select("*").eq("tenant_id", tid).limit(1).maybeSingle();
+                if (res.error || !res.data) {
+                    res = await sb.from("profiles").select("*").eq("id", tid).limit(1).maybeSingle();
+                }
+                if (!res.error && res.data) {
+                    window.currentTenantProfile = Object.assign({ tenant_id: tid }, res.data);
+                    try {
+                        localStorage.setItem("triton_tenant_profile_" + tid, JSON.stringify(window.currentTenantProfile));
+                    } catch (_) {}
+                    applyHubProfileUi(window.currentTenantProfile, tid);
+                }
+            } catch (_) {}
+        }
+
+        document.querySelectorAll("a[href]").forEach(function (a) {
+            const href = a.getAttribute("href");
+            if (!href || href.startsWith("#") || href.startsWith("javascript:") || href.startsWith("mailto:")) return;
+            try {
+                const u = new URL(href, window.location.href);
+                if (!u.searchParams.get("tenant_id")) {
+                    u.searchParams.set("tenant_id", tid);
+                    a.setAttribute("href", u.toString());
+                }
+            } catch (_) {}
+        });
+
+        return tid;
+    }
+
+    window.getHubTenantId = function () {
+        return storeHubTenantId(resolveHubTenantId());
+    };
+
+    document.addEventListener("DOMContentLoaded", initHubTenant);
+})();
+//]]>
+</script>
+  
+  <script>
+//<![CDATA[
+(function () {
+  // Επιβεβαιωμένο όνομα Edge Function στο Supabase (μην το αλλάξεις σε -processor χωρίς redeploy)
+  const FUNCTION_NAME = "smart-prtaxis-lookupocessor";
+  const DEFAULT_SUPABASE_URL = "https://pizzmcznytsfqlxnttbv.supabase.co";
+  const DEFAULT_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
+
+  let isSearching = false;
+
+  function getSbClient() {
+    const existing = window.client || window.tritonSupabase || window._supabase;
+    if (existing && typeof existing.from === "function") {
+      window.client = existing;
+      return existing;
+    }
+
+    const url = (typeof TRITON_SUPABASE_URL === "string" && TRITON_SUPABASE_URL) || DEFAULT_SUPABASE_URL;
+    const key = (typeof TRITON_SUPABASE_ANON_KEY === "string" && TRITON_SUPABASE_ANON_KEY) || DEFAULT_SUPABASE_ANON_KEY;
+
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+      const created = window.supabase.createClient(url, key);
+      window.client = created;
+      window.tritonSupabase = created;
+      return created;
+    }
+    return null;
+  }
+
+  function getFilterTenantId() {
+    if (typeof getTritonFilterTenantId === "function") {
+      const val = String(getTritonFilterTenantId() || "").trim();
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val)) {
+        return val;
+      }
+    }
+    const raw = String(
+      window.__TRITON_TENANT_ID__ || window.ACTIVE_TENANT_ID || window.currentTenantId || ""
+    ).trim();
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(raw)
+      ? raw
+      : "";
+  }
+
+  function setFirstVal(ids, val) {
+    if (val === undefined || val === null || String(val).trim() === "") return;
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.value = String(val);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        return;
+      }
+    }
+  }
+
+  function findAfmInput() {
+    const ids = [
+      "searchAfmInput", "custAfm", "mydataAfm", "searchAfm", "aadeAfm", "lookupAfm",
+      "newCustAfm", "custAfmModal", "modalAfm", "mAfm"
+    ];
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el && String(el.value || "").trim()) return el;
+    }
+    return Array.from(document.querySelectorAll("input")).find((i) =>
+      /afm|αφμ|mydata|ααδε/i.test(`${i.id || ""} ${i.placeholder || ""}`)
+    ) || null;
+  }
+
+  function extractRecord(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    if (Array.isArray(raw)) return raw[0] || null;
+    return raw.data || raw.customer || raw.company || raw.result || raw;
+  }
+
+  function fillCustomerFields(d, afm) {
+    if (!d || typeof d !== "object") return false;
+
+    const name = d.name || d.onomasia || d.company_name || d.fullName || d.title || d.legal_name || "";
+    const job = d.job || d.activity || d.epaggelma || d.kad_descr || d.firm_act_descr || d.activity_description || d.profession || d.kad || "";
+    const street = d.address || d.street || d.dieuthinsi || d.street_descr || d.street_name || d.odos || "";
+    const streetNo = d.street_no || d.street_number || d.number || d.arithmos || d.no || "";
+    const address = [street, streetNo].filter(Boolean).join(" ").trim();
+    const doy = d.doy || d.tax_office || d.doy_descr || d.doy_code || "";
+    const city = d.city || d.poli || d.postal_area_description || d.municipality || "";
+    const zip = d.zip || d.postal_code || d.tk || d.postal_zip_code || "";
+    const phone = d.phone || d.tel || d.telephone || "";
+    const email = d.email || d.e_mail || "";
+
+    if (!(name || job || doy || city || zip || address || phone || email)) return false;
+
+    setFirstVal(["newCustName", "custNameModal", "modalName", "mName", "custName"], name);
+    setFirstVal(["newCustJob", "custJobModal", "modalJob", "mJob", "custJob"], job);
+    setFirstVal(["newCustAfm", "custAfmModal", "modalAfm", "mAfm", "custAfm"], d.afm || d.vat_number || afm);
+    setFirstVal(["newCustDoy", "custDoyModal", "modalDoy", "mDoy", "custDoy"], doy);
+    setFirstVal(["newCustCity", "custCityModal", "modalCity", "mCity", "custCity"], city);
+    setFirstVal(["newCustZip", "custZipModal", "modalZip", "mZip", "mTk", "custZip"], zip);
+    setFirstVal(["newCustAddress", "custAddrModal", "modalAddress", "mAddr", "custAddress"], address);
+    setFirstVal(["newCustPhone", "custPhoneModal", "modalPhone", "mPhone", "custPhone"], phone);
+    setFirstVal(["newCustEmail", "custEmailModal", "modalEmail", "mEmail", "custEmail"], email);
+    return true;
+  }
+
+  window.searchMyData = async function (afmOverride) {
+    if (isSearching) return;
+
+    const inp = findAfmInput();
+    const raw = afmOverride ?? (inp ? inp.value : "");
+    const afm = String(raw || "").replace(/\D/g, "").trim();
+
+    if (afm.length !== 9) {
+      alert("Συμπληρώστε ένα έγκυρο Α.Φ.Μ. (9 ψηφία).");
+      return;
+    }
+
+    setFirstVal(["newCustAfm", "custAfmModal", "modalAfm", "mAfm", "custAfm"], afm);
+
+    const sb = getSbClient();
+    if (!sb) {
+      alert("Δεν έχει αρχικοποιηθεί η σύνδεση με τη βάση.");
+      return;
+    }
+
+    const tenantId = getFilterTenantId();
+    isSearching = true;
+
+    try {
+      if (sb.functions && typeof sb.functions.invoke === "function") {
+        const res = await sb.functions.invoke(FUNCTION_NAME, {
+          body: { afm, tenantId: tenantId || undefined }
+        });
+        if (!res.error && res.data && fillCustomerFields(extractRecord(res.data), afm)) {
+          return;
+        }
+      }
+
+      if (typeof sb.from === "function" && tenantId) {
+        const { data, error } = await sb
+          .from("customers")
+          .select("*")
+          .eq("tenant_id", tenantId)
+          .eq("afm", afm)
+          .limit(1)
+          .maybeSingle();
+
+        if (!error && data && fillCustomerFields(data, afm)) {
+          return;
+        }
+      }
+
+      alert("Δεν βρέθηκαν στοιχεία για το Α.Φ.Μ. " + afm + ".");
+    } catch (err) {
+      console.warn("searchMyData error:", err);
+      alert("Σφάλμα κατά την αναζήτηση στοιχείων Α.Φ.Μ.");
+    } finally {
+      isSearching = false;
+    }
+  };
+})();
+//]]>
+</script>
+  
+  <script>
+function closeTritonBanner() {
+    const banner = document.getElementById('triton-welcome-banner');
+    if (banner) banner.style.display = 'none';
+}
+
+function showTritonBanner(message, { isRenewal = false, showAction = false } = {}) {
+    const banner = document.getElementById('triton-welcome-banner');
+    const textEl = document.getElementById('triton-banner-text');
+    const actionBtn = document.getElementById('triton-banner-action');
+    if (!banner || !textEl) return;
+
+    textEl.textContent = message;
+    banner.classList.toggle('banner-renewal', Boolean(isRenewal));
+    if (actionBtn) actionBtn.style.display = showAction ? 'inline-flex' : 'none';
+    banner.style.display = 'flex';
+}
+
+function openRenewalLockModal() {
+    const modal = document.getElementById('renewalLockModal');
+    if (modal) modal.style.display = 'flex';
+}
+
+async function checkTenantContractGate() {
+    const sb =
+        (typeof supabaseClient !== 'undefined' && supabaseClient) ||
+        window.supabaseClient ||
+        window.tritonSupabase ||
+        window.client;
+
+    if (!sb || typeof sb.rpc !== 'function') return;
+
+    try {
+        const { data: sess } = await sb.auth.getSession();
+        if (!sess?.session?.user) return;
+
+        const { data, error } = await sb.rpc('get_my_tenant_access');
+        const row = Array.isArray(data) ? data[0] : data;
+        if (error || !row) return;
+
+        if (row.is_locked) {
+            openRenewalLockModal();
+            return;
+        }
+
+        if (row.needs_renewal_notice) {
+            showTritonBanner(
+                `Η σύμβασή σας λήγει σε ${row.days_left} ημέρες. Ανανέωση με κατάθεση & κωδικό.`,
+                { isRenewal: true, showAction: true }
+            );
+        }
+    } catch (_) {}
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    checkTenantContractGate();
+});
+</script>
+  
 </body>
 </html>

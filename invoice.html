@@ -10420,23 +10420,25 @@ var activeTenantId = rawCandidates
 })();
 </script>
    
- <!-- τα υπόλοιπα scripts του invoice.html -->
-  <script>
-    function callHubSearchMyData(afmOverride) {
-      const afmInput = document.querySelector('#afm, #custAfm, [name="afm"]');
-      const afm = String(afmOverride ?? (afmInput ? afmInput.value : '')).replace(/\D/g, '').trim();
+ <script>
+  function callHubSearchMyData(afmOverride) {
+    const afmInput = document.querySelector('#afm, #custAfm, [name="afm"]');
+    const afm = String(afmOverride ?? (afmInput ? afmInput.value : '')).replace(/\D/g, '').trim();
 
-      if (window.parent && window.parent !== window && typeof window.parent.searchMyData === 'function') {
-        return window.parent.searchMyData(afm);
-      }
-      if (window.parent && window.parent !== window && window.parent.postMessage) {
-        window.parent.postMessage({ type: 'TRITON_SEARCH_MYDATA', afm }, '*');
-        return;
-      }
-      alert('Δεν είναι διαθέσιμη η αναζήτηση myDATA.');
+    if (window.parent && window.parent !== window && typeof window.parent.searchMyData === 'function') {
+      return window.parent.searchMyData(afm);
     }
+    if (window.parent && window.parent !== window && window.parent.postMessage) {
+      window.parent.postMessage({ type: 'TRITON_SEARCH_MYDATA', afm }, '*');
+      return;
+    }
+    alert('Δεν είναι διαθέσιμη η αναζήτηση myDATA.');
+  }
+
+  if (typeof window.searchMyData !== 'function') {
     window.searchMyData = callHubSearchMyData;
-  </script>
+  }
+</script>
  <script>
 window.__tritonInvoiceSeriesLocked = window.__tritonInvoiceSeriesLocked || false;
 window.__tritonHintInterval = window.__tritonHintInterval || null;
@@ -10600,5 +10602,243 @@ function startTritonHintLoop(intervalMs = 15000, initialDelayMs = 3000) {
   });
 })();
   </script>
+  
+  <!-- Όταν φορτώνει πελάτης, καθάρισε την αυτόματη προεπιλογή υποκαταστήματος και κράτα placeholder: -->
+ <script>
+function clearBranchSelectionOnCustomerLoad() {
+    const branchInput =
+        document.getElementById('deliveryPlace') ||
+        document.getElementById('branchSelect') ||
+        document.querySelector('[data-branch-input]');
+
+    if (!branchInput) return;
+    branchInput.value = '';
+    branchInput.dataset.selectedBranchId = '';
+    branchInput.setAttribute('placeholder', 'Επιλέξτε υποκατάστημα...');
+}
+
+const customerSelectOrInput =
+    document.getElementById('customerSelect') ||
+    document.getElementById('clientName') ||
+    document.querySelector('[data-customer-input]');
+
+if (customerSelectOrInput) {
+    customerSelectOrInput.addEventListener('change', () => {
+        setTimeout(clearBranchSelectionOnCustomerLoad, 50);
+    });
+}
+</script> 
+  
+  
+<!-- Όταν φορτώνει πελάτης, καθάρισε την αυτόματη προεπιλογή υποκαταστήματος και κράτα placeholder: -->  
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    (function fixInvoiceLinesAndEnter() {
+        const tbody =
+            document.getElementById('invoiceLinesBody') ||
+            document.querySelector('#invoiceItemsTable tbody') ||
+            document.querySelector('.invoice-lines tbody');
+
+        if (!tbody || tbody.dataset.tritonEnterBound === '1') return;
+        tbody.dataset.tritonEnterBound = '1';
+
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        if (rows.length >= 2) {
+            const firstHasCode = Boolean(rows[0].querySelector('input[placeholder*="ΚΩΔ"], .item-code'));
+            const secondHasCode = Boolean(rows[1].querySelector('input[placeholder*="ΚΩΔ"], .item-code'));
+            if (!firstHasCode && secondHasCode) {
+                rows[0].remove();
+            }
+        }
+
+        function appendCleanRow(focusCode = false) {
+            const currentRows = tbody.querySelectorAll('tr');
+            const template = currentRows[currentRows.length - 1];
+            if (!template) return null;
+
+            const clone = template.cloneNode(true);
+            clone.querySelectorAll('input').forEach((inp) => {
+                if (inp.type === 'number') {
+                    inp.value = inp.name?.includes('qty') || inp.dataset?.field === 'qty' ? '1' : '0';
+                } else {
+                    inp.value = '';
+                }
+            });
+            clone.querySelectorAll('select').forEach((sel) => {
+                sel.selectedIndex = 0;
+            });
+
+            tbody.appendChild(clone);
+            if (focusCode) {
+                const firstInput = clone.querySelector('input:not([type="hidden"])');
+                if (firstInput) firstInput.focus();
+            }
+            return clone;
+        }
+
+        tbody.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' || e.defaultPrevented || e.__tritonEnterHandled) return;
+            if (e.isComposing || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+
+            const target = e.target;
+            if (!target || !target.closest('tr')) return;
+
+            const tag = target.tagName;
+            if (tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A') return;
+            if (tag !== 'INPUT') return;
+
+            // Αν υπάρχει ανοιχτό dropdown/datalist αναζήτησης στο ίδιο κελί, άστο να επιλέξει πρώτα
+            if (target.getAttribute('aria-expanded') === 'true') return;
+
+            const row = target.closest('tr');
+            const inputs = Array.from(row.querySelectorAll('input:not([disabled]):not([type="hidden"])'));
+            const idx = inputs.indexOf(target);
+
+            // Αν είσαι στο πεδίο κωδικού και είναι εντελώς κενό, μην πετάς νέα γραμμή
+            const isCodeInput = idx === 0 || target.matches('input[placeholder*="ΚΩΔ"], .item-code');
+            if (isCodeInput && !target.value.trim()) return;
+
+            e.__tritonEnterHandled = true;
+            e.preventDefault();
+
+            if (idx >= 0 && idx < inputs.length - 1) {
+                inputs[idx + 1].focus();
+                return;
+            }
+
+            const isLastRow = row === tbody.lastElementChild;
+            if (isLastRow) {
+                appendCleanRow(true);
+            } else {
+                const nextRowInputs = row.nextElementSibling?.querySelectorAll('input:not([disabled]):not([type="hidden"])');
+                if (nextRowInputs && nextRowInputs[0]) nextRowInputs[0].focus();
+            }
+        });
+    })();
+});
+  </script>
+  <!-- Φόρτωση στοιχείων επιχείρησης & Logo --> 
+ <script>
+function applyInvoiceHeaderProfile(profile) {
+  if (!profile || typeof profile !== 'object') return;
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && val !== undefined && val !== null && String(val).trim() !== '') {
+      el.textContent = String(val).trim();
+    }
+  };
+
+  const compName = profile.company_name || profile.comp_name || profile.name || profile.title || '';
+  const afm = profile.afm || profile.tax_id || profile.vat_number || '';
+  const doy = profile.doy || profile.tax_office || '';
+  const activity = profile.activity || profile.kad || profile.profession || '';
+  const address = profile.address || profile.street || '';
+  const phone = profile.phone || profile.tel || '';
+  const website = profile.website || profile.url || '';
+  const gemi = profile.gemi || profile.gemh || '';
+  const email = profile.email || '';
+  const logoUrl = profile.logo_url || profile.logo || '';
+  const mark = profile.mark || '';
+  const qrUrl = profile.qr_url || profile.qr_code_url || '';
+
+  setText('idxCompName', compName);
+  setText('idxTaxId', afm);
+  setText('idxTaxOffice', doy);
+  setText('idxActivity', activity);
+  setText('idxAddress', address);
+  setText('idxPhone', phone);
+  setText('idxWebsite', website);
+  setText('idxGemi', gemi);
+  setText('idxEmail', email);
+
+  const logoImg = document.getElementById('viewCompLogo');
+  if (logoImg && logoUrl) {
+    logoImg.src = logoUrl;
+    logoImg.style.display = 'block';
+  }
+
+  if (mark) setText('idxMark', `MARK: ${mark}`);
+
+  const qrBox = document.getElementById('idxQrBox');
+  if (qrBox && qrUrl) {
+    qrBox.innerHTML = `<img src="${qrUrl}" alt="myDATA QR" style="width:100%;height:100%;object-fit:contain;">`;
+  }
+}
+
+async function hydrateTritonInvoiceHeader() {
+  const sb = window.supabaseClient || window.tritonSupabase || window.client || window.sb;
+  const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+  let activeId = '';
+  try {
+    activeId = String(
+      window.__TRITON_TENANT_ID__ ||
+      sessionStorage.getItem('triton_active_tenant_id') ||
+      localStorage.getItem('triton_active_tenant_id') ||
+      ''
+    ).trim();
+  } catch (_) {}
+
+  if (sb && typeof sb.rpc === 'function') {
+    try {
+      const { data: sess } = await sb.auth.getSession();
+      if (sess?.session?.user) {
+        const { data: acc } = await sb.rpc('get_my_tenant_access');
+        const row = Array.isArray(acc) ? acc[0] : acc;
+        if (row && uuidRe.test(String(row.tenant_id || ''))) {
+          activeId = String(row.tenant_id).trim();
+          sessionStorage.setItem('triton_active_tenant_id', activeId);
+          localStorage.setItem('triton_active_tenant_id', activeId);
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (!uuidRe.test(activeId)) return;
+
+  let profile = null;
+  try {
+    const cached = localStorage.getItem(`triton_tenant_profile_${activeId}`);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      const cachedTid = String(parsed?.tenant_id || parsed?.id || '').trim();
+      if (!cachedTid || cachedTid === activeId) profile = parsed;
+    }
+  } catch (_) {}
+
+  if (sb) {
+    try {
+      const { data } = await sb
+        .from('tenants')
+        .select('*')
+        .eq('id', activeId)
+        .maybeSingle();
+      if (data) {
+        profile = data;
+        try {
+          localStorage.setItem(`triton_tenant_profile_${activeId}`, JSON.stringify(data));
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  applyInvoiceHeaderProfile(profile);
+}
+
+window.addEventListener('message', (e) => {
+  if (e?.data?.type === 'TRITON_TENANT_PROFILE' && e.data.profile) {
+    applyInvoiceHeaderProfile(e.data.profile);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof clearBranchSelectionOnCustomerLoad === 'function') {
+    clearBranchSelectionOnCustomerLoad();
+  }
+  hydrateTritonInvoiceHeader();
+});
+</script>
+  
 </body>
 </html>

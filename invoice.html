@@ -10605,29 +10605,49 @@ function startTritonHintLoop(intervalMs = 15000, initialDelayMs = 3000) {
   
   <!-- Όταν φορτώνει πελάτης, καθάρισε την αυτόματη προεπιλογή υποκαταστήματος και κράτα placeholder: -->
  <script>
-function clearBranchSelectionOnCustomerLoad() {
-    const branchInput =
-        document.getElementById('deliveryPlace') ||
-        document.getElementById('branchSelect') ||
-        document.querySelector('[data-branch-input]');
+window.__tritonManualBranchPickUntil = window.__tritonManualBranchPickUntil || 0;
 
-    if (!branchInput) return;
+window.markManualBranchSelection = function () {
+  window.__tritonManualBranchPickUntil = Date.now() + 1500;
+};
+
+function clearBranchSelectionOnCustomerLoad(force = false) {
+  if (!force && Date.now() < window.__tritonManualBranchPickUntil) return;
+
+  const branchInput =
+    document.getElementById('deliveryPlace') ||
+    document.getElementById('branchSelect') ||
+    document.querySelector('[data-branch-input], #deliveryAddress, #branchAddress, [name*="branch"]');
+
+  if (branchInput) {
+    if (branchInput.tagName === 'SELECT') {
+      branchInput.selectedIndex = 0;
+    }
     branchInput.value = '';
     branchInput.dataset.selectedBranchId = '';
     branchInput.setAttribute('placeholder', 'Επιλέξτε υποκατάστημα...');
+    branchInput.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  const hiddenBranch = document.querySelector('#branchId, #selectedBranchId, [name="branch_id"]');
+  if (hiddenBranch) hiddenBranch.value = '';
+}
+
+function scheduleClearBranchOnCustomerLoad() {
+  [50, 250, 600].forEach((ms) => {
+    setTimeout(() => clearBranchSelectionOnCustomerLoad(false), ms);
+  });
 }
 
 const customerSelectOrInput =
-    document.getElementById('customerSelect') ||
-    document.getElementById('clientName') ||
-    document.querySelector('[data-customer-input]');
+  document.getElementById('customerSelect') ||
+  document.getElementById('clientName') ||
+  document.querySelector('[data-customer-input], #custName, #afm, #custAfm');
 
 if (customerSelectOrInput) {
-    customerSelectOrInput.addEventListener('change', () => {
-        setTimeout(clearBranchSelectionOnCustomerLoad, 50);
-    });
+  customerSelectOrInput.addEventListener('change', scheduleClearBranchOnCustomerLoad);
 }
-</script> 
+</script>
   
   
 <!-- Όταν φορτώνει πελάτης, καθάρισε την αυτόματη προεπιλογή υποκαταστήματος και κράτα placeholder: -->  

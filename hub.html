@@ -65,7 +65,7 @@
 .customer-mini-table tr:hover { background: #f0f9ff; }
 
 .modal-footer-triton { padding: 15px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; }
-      /* Το σώμα του παραθύρου */
+    /* Το σώμα του παραθύρου */
 .triton-draggable-modal {
     display: none; /* Ξεκινάει κρυφό */
     position: fixed; /* Σταθερό στην οθόνη */
@@ -74,16 +74,28 @@
     border: 2px solid #003366; /* Χρώμα Triton */
     border-radius: 8px;
     box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-    width: 800px;
-    height: 600px;
+    width: min(1150px, 95vw);
+    height: 88vh;          /* Αντί για 600px */
+    max-height: 92vh;
     min-width: 300px;
     min-height: 200px;
-    
+
     /* Αρχικό κεντράρισμα */
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
     overflow: hidden;
+    display: flex;         /* όταν το ανοίγεις από JS, βάζε 'flex' αντί για 'block' */
+    flex-direction: column;
+}
+
+/* Το εσωτερικό του παραθύρου */
+.triton-draggable-modal .modal-body {
+    flex: 1 1 auto;
+    height: auto;
+    max-height: none;      /* ακυρώνει το παλιό 400px */
+    overflow-y: auto;
+    background: #f8fafc;
 }
 
 /* Η μπάρα που "σέρνουμε" - Triton Dark Mode */

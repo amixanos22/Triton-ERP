@@ -345,18 +345,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         <input type="hidden" id="docNumber" value="001">
     </div>
 
-    <div class="top-section" style="display: flex; flex-wrap: wrap; gap: 25px; background: #fff; padding: 25px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 25px; align-items: flex-end;">
-        <div class="input-group" style="flex: 1; min-width: 180px;">
-            <label style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">📅 Ημερομηνία</label>
-            <input type="date" id="invoiceDate" style="width: 100%; padding: 10px; border: 2px solid #0ea5e9; border-radius: 8px; background: #f8fafc; font-weight: bold; outline: none; box-sizing: border-box;">
-        </div>
+   
+  <div class="doc-meta-row" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; background: #fff; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; align-items: end;">
+  <div class="input-group" style="min-width: 0;">
+    <label for="invoiceDate" style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">📅 ΗΜΕΡΟΜΗΝΙΑ</label>
+    <input type="date" id="invoiceDate" style="width: 100%; height: 44px; padding: 0 12px; border: 2px solid #00b4d8; border-radius: 8px; background: #f8fafc; font-weight: bold; outline: none; box-sizing: border-box;">
+  </div>
 
-        <div class="input-group" style="flex: 1; min-width: 130px;">
-            <label style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">🕒 Ώρα</label>
-            <input type="time" id="invoiceTime" style="width: 100%; padding: 10px; border: 2px solid #0ea5e9; border-radius: 8px; background: #f8fafc; font-weight: bold; outline: none; box-sizing: border-box;">
-        </div>
-    </div>
-    
+  <div class="input-group" style="min-width: 0;">
+    <label for="invoiceTime" style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">🕒 ΩΡΑ</label>
+    <input type="time" id="invoiceTime" style="width: 100%; height: 44px; padding: 0 12px; border: 2px solid #00b4d8; border-radius: 8px; background: #f8fafc; font-weight: bold; outline: none; box-sizing: border-box;">
+  </div>
+
+   <div class="input-group" style="min-width: 0;">
+    <label for="manualDocNumber" style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">🔢 ΑΡ. ΠΑΡΑΣΤΑΤΙΚΟΥ</label>
+    <input type="text" id="manualDocNumber" value="" placeholder="Εισάγετε αριθμό..." autocomplete="off" style="width: 100%; height: 44px; padding: 0 12px; border: 2px solid #00b4d8; border-radius: 8px; background: #f8fafc; font-weight: bold; color: #0f172a; outline: none; box-sizing: border-box;">
+  </div>
+</div>
+     
 
     <div class="customer-section" style="background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eef2f6; padding-bottom: 10px; margin-bottom: 15px;">
@@ -10323,10 +10329,21 @@ var activeTenantId = rawCandidates
         ? `Κλειδωμένη στο "${series.prefix || 'χωρίς πρόθεμα'}" • Επόμενο: ${formatNumber(series, series.lastNumber + 1)}`
         : 'Ορίστε σειρά και τελευταίο αριθμό (κλειδώνει μετά το κουμπί ή την 1η καταχώρηση).';
     }
+  if (docInput) {
+      document.getElementById('tritonCountInSeries')?.closest('label')?.remove();
 
-    if (docInput) {
-      ensureOverrideCheckbox(docInput);
-      docInput.value = formatNumber(series, series.lastNumber + 1);
+      if (!docInput.dataset.boundManualEdit) {
+        docInput.dataset.boundManualEdit = '1';
+        docInput.addEventListener('input', () => {
+          docInput.dataset.userEdited = '1';
+        });
+      }
+
+      if (series.locked) {
+        docInput.value = formatNumber(series, series.lastNumber + 1);
+      } else if (!docInput.dataset.userEdited) {
+        docInput.value = '';
+      }
     }
 
     if (series.locked) {
@@ -10420,7 +10437,6 @@ var activeTenantId = rawCandidates
     }
     window.searchMyData = callHubSearchMyData;
   </script>
-  
  <script>
 window.__tritonInvoiceSeriesLocked = window.__tritonInvoiceSeriesLocked || false;
 window.__tritonHintInterval = window.__tritonHintInterval || null;
@@ -10488,7 +10504,8 @@ function renderTritonHintBanner() {
     pointer-events: none;
   `;
 
-hint.innerHTML = `
+   
+   hint.innerHTML = `
     <div style="font-size:24px; color:#00b4d8;">🔱</div>
     <div style="flex: 1;">
       <strong style="display:block; color:#00b4d8; font-size:13px; margin-bottom:2px;">Triton Tip</strong>
@@ -10539,9 +10556,49 @@ function startTritonHintLoop(intervalMs = 15000, initialDelayMs = 3000) {
     window.__tritonHintInterval = setInterval(tick, intervalMs);
   }, initialDelayMs);
 }
-</script> 
+</script>
   
-  
-  
+  <script>
+(() => {
+  function syncDocNumberDisplay() {
+    const s = document.getElementById('docSeries');
+    const n = document.getElementById('docNumber');
+    const disp = document.getElementById('displayDocNumber');
+    if (!s || !n || !disp) return;
+
+    const sv = (s.value || '').trim();
+    const nv = (n.value || '').trim();
+    disp.textContent = sv && nv ? `${sv}-${nv}` : (nv || sv);
+
+    [s, n].forEach(el => {
+      el.style.display = 'inline-block';
+      el.style.visibility = 'visible';
+      el.style.opacity = '1';
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', syncDocNumberDisplay);
+  ['input', 'change'].forEach(ev => {
+    document.getElementById('docSeries')?.addEventListener(ev, syncDocNumberDisplay);
+    document.getElementById('docNumber')?.addEventListener(ev, syncDocNumberDisplay);
+  });
+
+  const lockBtn = [...document.querySelectorAll('button')].find(b => /κλείδωμα σειράς/i.test(b.textContent || ''));
+  lockBtn?.addEventListener('click', () => setTimeout(syncDocNumberDisplay, 50));
+
+  setTimeout(syncDocNumberDisplay, 300);
+})();
+</script>
+ 
+  <script>
+  (() => {
+  document.querySelectorAll('label, div, span').forEach(el => {
+    if (/ΕΝΗΜΕΡΩΣΗ ΣΕΙΡΑΣ|ΑΣΔ23541/i.test(el.textContent || '')) {
+      const cb = el.querySelector('input[type="checkbox"]') || el.closest('label, div');
+      if (cb && cb.matches('label, div')) cb.remove();
+    }
+  });
+})();
+  </script>
 </body>
 </html>

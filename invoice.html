@@ -10,7 +10,7 @@
 // 1. ΔΙΑΧΕΙΡΙΣΗ MODAL
 window.addEventListener('click', function(event) {
     const modal = document.getElementById('newCustomerModal');
-    if (event.target === modal && typeof window.closeNewCustomerModal === 'function') {
+    if (event.target === modal && typeof window.closφeNewCustomerModal === 'function') {
         window.closeNewCustomerModal();
     }
 });
@@ -690,7 +690,7 @@ async function handleCustomerSearch(input) {
                         }
                     }
 
-                    // --- 3. ΓΕΜΙΣΜΑ ΕΠΙΠΕΔΟΥ 2: ΕΜΠΟΡΙΚΗ ΠΟΛΙΤΙΚΗ ---
+                   // --- 3. ΓΕΜΙΣΜΑ ΕΠΙΠΕΔΟΥ 2: ΕΜΠΟΡΙΚΗ ΠΟΛΙΤΙΚΗ ---
                     smartFill('CreditLimit', cust.credit_limit);
 
                     var payMethod = document.getElementById('payMethodSelect');
@@ -699,8 +699,30 @@ async function handleCustomerSearch(input) {
                     }
 
                     // --- 4. ΥΠΟΚΑΤΑΣΤΗΜΑΤΑ (JSON) ---
+                    var activeTenantId =
+                        window.currentTenantId ||
+                        window.activeTenantId ||
+                        (cust && cust.tenant_id) ||
+                        null;
+
+                    window.currentCustomerBranches =
+                        (!activeTenantId || !cust.tenant_id || String(cust.tenant_id) === String(activeTenantId)) &&
+                        Array.isArray(cust.branches)
+                            ? cust.branches
+                            : [];
+
+                    if (typeof clearBranchSelectionOnCustomerLoad === "function") {
+                        clearBranchSelectionOnCustomerLoad(false);
+                    }
+
                     if (typeof renderBranches === "function") {
-                        renderBranches(cust.branches || []);
+                        renderBranches(window.currentCustomerBranches);
+                    }
+
+                    // Καθαρίζει τυχόν προ-επιλογή/κατάλοιπο που άφησε η renderBranches,
+                    // εκτός αν έγινε χειροκίνητη επιλογή από την «Καρτέλα υποκαταστημάτων»
+                    if (typeof clearBranchSelectionOnCustomerLoad === "function") {
+                        clearBranchSelectionOnCustomerLoad(false);
                     }
 
                     if (list && list.parentNode) list.remove();

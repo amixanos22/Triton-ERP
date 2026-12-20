@@ -11903,13 +11903,31 @@ window.__TRITON_FALLBACK_SB = {
   window.addEventListener("resize", floatCustomerDropdown);
 })();
 </script>  
-   <script>  
-  async function loadTenantHeaderFromSupabase(overrideTenantId) {
+  <script>
+async function loadTenantHeaderFromSupabase(overrideTenantId) {
   const client = window.client || window.supabaseClient;
   const tenantId =
     overrideTenantId ||
     window.activeTenantId ||
     localStorage.getItem("activeTenantId");
+
+  const resetText = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = "-";
+  };
+
+  [
+    "idxCompName",
+    "idxTaxId",
+    "idxTaxOffice",
+    "idxActivity",
+    "idxAddress",
+    "idxPhone",
+    "idxWebsite",
+    "idxGemi",
+    "idxEmail"
+  ].forEach(resetText);
+
   if (!client || !tenantId) return;
 
   const { data, error } = await client
@@ -11967,9 +11985,9 @@ window.__TRITON_FALLBACK_SB = {
     applyFallbackWordmark();
   }
 }
-}
- </script>  
-  <script>
+
+window.loadTenantHeaderFromSupabase = loadTenantHeaderFromSupabase;
+
 window.addEventListener("message", (ev) => {
   const tid = ev?.data?.tenantId || ev?.data?.activeTenantId;
   if (tid) loadTenantHeaderFromSupabase(tid);

@@ -12001,5 +12001,26 @@ if (document.readyState === "loading") {
   loadTenantHeaderFromSupabase();
 }
 </script>
+
+  <script>
+(function () {
+  function syncTenantHeaderNow(tid) {
+    if (typeof window.loadTenantHeaderFromSupabase !== "function") return;
+    const tenantId =
+      tid ||
+      window.activeTenantId ||
+      window.localStorage?.getItem("activeTenantId");
+    if (tenantId) {
+      window.loadTenantHeaderFromSupabase(tenantId);
+    }
+  }
+
+  window.addEventListener("load", () => {
+    syncTenantHeaderNow();
+    setTimeout(() => syncTenantHeaderNow(), 300);
+    setTimeout(() => syncTenantHeaderNow(), 1200);
+  });
+})();
+</script>
 </body>
 </html>

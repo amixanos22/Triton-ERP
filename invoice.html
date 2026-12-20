@@ -12004,22 +12004,56 @@ if (document.readyState === "loading") {
 
   <script>
 (function () {
-  function syncTenantHeaderNow(tid) {
-    if (typeof window.loadTenantHeaderFromSupabase !== "function") return;
-    const tenantId =
-      tid ||
+  function getTenantId() {
+    return (
       window.activeTenantId ||
-      window.localStorage?.getItem("activeTenantId");
-    if (tenantId) {
-      window.loadTenantHeaderFromSupabase(tenantId);
+      window.localStorage?.getItem("activeTenantId") ||
+      null
+    );
+  }
+
+  function isHeaderEmpty() {
+    const el = document.getElementById("idxCompName");
+    if (!el) return true;
+    const t = (el.textContent || "").trim();
+    return !t || t === "-";
+  }
+
+  function runHeaderSync(overrideTid) {
+    if (typeof window.loadTenantHeaderFromSupabase !== "function") return;
+    const tid = overrideTid || getTenantId();
+    if (tid) {
+      window.loadTenantHeaderFromSupabase(tid);
     }
   }
 
-  window.addEventListener("load", () => {
-    syncTenantHeaderNow();
-    setTimeout(() => syncTenantHeaderNow(), 300);
-    setTimeout(() => syncTenantHeaderNow(), 1200);
+  window.addEventListener("message", (ev) => {
+    const d = ev?.data || {};
+    const tid =
+      d.tenantId ||
+      d.activeTenantId ||
+      d.tenant?.id ||
+      d.payload?.tenantId;
+    if (tid) runHeaderSync(tid);
   });
+
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries++;
+    const tid = getTenantId();
+    if (tid && isHeaderEmpty()) {
+      runHeaderSync(tid);
+    }
+    if (!isHeaderEmpty() || tries >= 25) {
+      clearInterval(timer);
+    }
+  }, 250);
+
+  if (document.readyState === "complete") {
+    runHeaderSync();
+  } else {
+    window.addEventListener("load", () => runHeaderSync(), { once: true });
+  }
 })();
 </script>
 </body>

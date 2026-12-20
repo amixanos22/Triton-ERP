@@ -319,6 +319,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             box-shadow: none !important;
         }
     }
+  #idxCompName,
+#idxTaxId,
+#idxTaxOffice,
+#idxActivity,
+#idxAddress,
+#idxPhone,
+#idxWebsite,
+#idxGemi,
+#idxEmail {
+  text-align: left !important;
+}
+
+#idxCompName {
+  font-weight: 800;
+  color: #020617;
+}
 </style>
 <script>
 (function () {
@@ -11888,37 +11904,84 @@ window.__TRITON_FALLBACK_SB = {
 })();
 </script>  
    <script>  
-  async function loadTenantHeaderFromSupabase() {
+  async function loadTenantHeaderFromSupabase(overrideTenantId) {
   const client = window.client || window.supabaseClient;
-  const tenantId = window.activeTenantId || localStorage.getItem("activeTenantId");
+  const tenantId =
+    overrideTenantId ||
+    window.activeTenantId ||
+    localStorage.getItem("activeTenantId");
   if (!client || !tenantId) return;
 
   const { data, error } = await client
     .from("tenants")
-    .select("name, afm, doy, gemi, phone, email, website, logo_url, subscription_expires")
-    .eq("id", tenantId)
+    .select("*")
+    .or(`id.eq.${tenantId},tenant_id.eq.${tenantId}`)
+    .limit(1)
     .maybeSingle();
 
   if (error || !data) return;
 
+  window.activeTenantId = data.id || tenantId;
+  window.activeTenant = data;
+
   const setText = (id, val) => {
     const el = document.getElementById(id);
-    if (el && val) el.textContent = val;
+    if (!el) return;
+    el.textContent = val ? String(val) : "-";
   };
 
-  setText("compName", data.name);
-  setText("compAfm", data.afm);
-  setText("compDoy", data.doy);
-  setText("compGemi", data.gemi);
-  setText("compPhone", data.phone);
-  setText("compEmail", data.email);
-  setText("compWeb", data.website);
+  setText("idxCompName", data.company_name || data.name);
+  setText("idxTaxId", data.afm || data.vat_number);
+  setText("idxTaxOffice", data.doy || data.tax_office);
+  setText("idxActivity", data.activity);
+  setText("idxAddress", data.address);
+  setText("idxPhone", data.phone);
+  setText("idxWebsite", data.website);
+  setText("idxGemi", data.gemi);
+  setText("idxEmail", data.email);
 
-  const logoBox = document.getElementById("invoiceLogoBox");
-  if (logoBox && data.logo_url) {
-    logoBox.innerHTML = `<img src="${data.logo_url}" alt="${data.name || "Logo"}" style="max-height:76px; max-width:100%; object-fit:contain;">`;
+  const logoWrap = document.getElementById("idxLogo");
+  const logoImg = document.getElementById("viewCompLogo");
+
+  const applyFallbackWordmark = () => {
+    if (!logoWrap) return;
+    logoWrap.innerHTML =
+      '<div style="display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:10px;background:#020617;font-weight:900;font-size:24px;letter-spacing:1.5px;">' +
+      '<span style="color:#ffffff;">TRI</span><span style="color:#00b4d8;">TON</span></div>';
+  };
+
+  if (data.logo_url) {
+    if (logoImg && logoImg.tagName === "IMG") {
+      logoImg.onerror = applyFallbackWordmark;
+      logoImg.src = data.logo_url;
+      logoImg.alt = data.company_name || data.name || "Logo";
+      logoImg.style.display = "";
+    } else if (logoWrap) {
+      logoWrap.innerHTML =
+        `<img id="viewCompLogo" src="${data.logo_url}" alt="${data.company_name || data.name || "Logo"}" ` +
+        `style="max-height:82px;max-width:190px;object-fit:contain;border-radius:8px;">`;
+      const created = document.getElementById("viewCompLogo");
+      if (created) created.onerror = applyFallbackWordmark;
+    }
+  } else {
+    applyFallbackWordmark();
   }
 }
- </script>   
+}
+ </script>  
+  <script>
+window.addEventListener("message", (ev) => {
+  const tid = ev?.data?.tenantId || ev?.data?.activeTenantId;
+  if (tid) loadTenantHeaderFromSupabase(tid);
+});
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    loadTenantHeaderFromSupabase();
+  });
+} else {
+  loadTenantHeaderFromSupabase();
+}
+</script>
 </body>
 </html>

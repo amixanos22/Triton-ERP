@@ -338,13 +338,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://triton-erp.vercel.app/triton-contract.js"></script>
+<script src="https://triton-erp.vercel.app/tenant-session.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
-<div class="top-banner">
+ <div class="top-banner">
     <div><span style="font-size: 1.5rem; margin-right: 10px;">🏢</span> ΣΥΣΤΗΜΑ ΔΙΑΧΕΙΡΙΣΗΣ v1.0</div>
 </div>
 
- <div id="content">
+<div id="content">
   <div id="triton-app">
     <div class="header-top-grid" style="display: grid !important; grid-template-columns: 260px minmax(0, 1fr) 130px !important; gap: 20px !important; align-items: center !important; padding: 16px 24px; background: #ffffff; border-bottom: 2px solid #0f172a; box-sizing: border-box;">
         <div id="idxLogo" class="logo-area" style="width: 260px !important; height: 200px !important; display: flex !important; align-items: center !important; justify-content: center !important; overflow: hidden !important;">
@@ -373,7 +375,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         </div>
     </div>
 
-  <div id="header">
+    <div id="header">
         <div style="display: flex; align-items: center; gap: 15px;">
             <span style="font-size: 1.5rem;">🚀</span>
             <select id="mainDocType" style="background: #0369a1; color: #ffffff; border: 1px solid #38bdf8; font-size: 14px; font-weight: 800; padding: 6px 12px; border-radius: 8px; cursor: pointer; text-transform: uppercase;">
@@ -387,7 +389,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <option value="ΤΙΜΟΛΟΓΙΟ ΑΓΟΡΑΣ">ΤΙΜΟΛΟΓΙΟ ΑΓΟΡΑΣ (ΕΞΟΔΟ)</option>
                 <option value="ΔΕΛΤΙΟ ΠΟΣΟΤΙΚΗΣ ΠΑΡΑΛΑΒΗΣ">ΔΕΛΤΙΟ ΠΟΣΟΤΙΚΗΣ ΠΑΡΑΛΑΒΗΣ (ΑΠΟ ΠΡΟΜΗΘΕΥΤΗ)</option>
             </select>
-            <div style="display: flex; align-items: center; gap: 8px;">
+            <div id="refFieldContainer" style="display: flex; align-items: center; gap: 8px;">
                 <span style="color: #7dd3fc; font-size: 0.75rem; font-weight: bold; white-space: nowrap;">ΑΡ. ΔΕΛΤΙΟΥ:</span>
                 <input type="text" id="externalReference" disabled
                        placeholder="---"
@@ -420,11 +422,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eef2f6; padding-bottom: 10px; margin-bottom: 15px;">
             <div style="display: flex; align-items: center; gap: 15px;">
                 <h4 style="margin: 0; color: #0ea5e9;">👤 ΣΤΟΙΧΕΙΑ ΠΕΛΑΤΗ</h4>
-                <button type="button" onclick="handleCustomerStatement()" style="background: #0ea5e9; color: white; border: none; padding: 6px 15px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.75rem; display: flex; align-items: center; gap: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <button type="button" onclick="window.handleCustomerStatement && window.handleCustomerStatement()" style="background: #0ea5e9; color: white; border: none; padding: 6px 15px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.75rem; display: flex; align-items: center; gap: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                     📂 ΚΑΡΤΕΛΑ ΠΕΛΑΤΗ
                 </button>
             </div>
-            <button type="button" onclick="openPaymentInterface(event)" class="btn-side" style="padding: 6px 15px; background: linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.75rem;">
+            <button type="button" onclick="window.openPaymentInterface && window.openPaymentInterface(event)" class="btn-side" style="padding: 6px 15px; background: linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.75rem;">
                 📊 ΚΑΡΤΕΛΑ ΚΙΝΗΣΕΩΝ
             </button>
         </div>
@@ -433,20 +435,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div style="display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr; gap: 15px; align-items: flex-end;">
                 <div class="input-group">
                     <label style="font-weight:bold; display:block; margin-bottom:5px;">Επωνυμία / Ονοματεπώνυμο</label>
-                    <input type="text" id="custName" placeholder="Αναζήτηση..." oninput="handleCustomerSearch(this)" autocomplete="off" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                    <input type="text" id="custName" placeholder="Αναζήτηση..." oninput="window.handleCustomerSearch && window.handleCustomerSearch(this)" autocomplete="off" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
                     <datalist id="customersList"></datalist>
                 </div>
 
                 <div class="input-group">
                     <div style="display: flex; gap: 5px;">
                         <button type="button"
-                                onclick="openNewCustomerModal()"
+                                onclick="window.openNewCustomerModal && window.openNewCustomerModal()"
                                 style="flex: 1; height:38px; background:#0284c7; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold; font-size:11px; display: flex; align-items: center; justify-content: center; gap: 5px;">
                             ➕ ΝΕΟΣ ΠΕΛΑΤΗΣ
                         </button>
                         <button type="button"
                                 id="btnAddBranch"
-                                onclick="addBranch()"
+                                onclick="window.addBranch && window.addBranch()"
                                 title="Προσθήκη Νέου Υποκαταστήματος (Διεύθυνση, Περιοχή, Τ.Κ., Τηλ., Email, Διευθυντής)"
                                 style="height:38px; padding:0 12px; background:#0077b6; color:#ffffff; border:1px solid #002d5c; border-radius:6px; cursor:pointer; font-weight:700; font-size:12px; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;">
                             <span>🏢</span>
@@ -469,7 +471,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <input type="text" id="custAfm" placeholder="9 ψηφία"
                                style="flex-grow: 1; min-width: 180px; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px; outline-color: #0ea5e9;">
-                        <button onclick="searchMyData(document.getElementById('custAfm').value)"
+                        <button onclick="window.searchMyData && window.searchMyData(document.getElementById('custAfm').value)"
                                 type="button"
                                 style="height: 38px; padding: 0 15px; background: #0ea5e9; color: white; border: none; border-radius: 5px; cursor: pointer; white-space: nowrap; font-weight: bold; font-size: 13px; transition: background 0.2s;">
                             Αναζήτηση myDATA
@@ -514,11 +516,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div style="display: flex; gap: 5px;">
                         <input type="text" id="deliveryPoint"
                                placeholder="Κάντε κλικ ή γράψτε για αναζήτηση..."
-                               onclick="toggleBranchPopup()"
-                               oninput="searchBranch(this.value)"
+                               onclick="window.toggleBranchPopup && window.toggleBranchPopup()"
+                               oninput="window.searchBranch && window.searchBranch(this.value)"
                                autocomplete="off"
                                style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 2px solid #0ea5e9; border-radius: 5px; cursor: pointer; background: #f0f9ff; font-weight: bold; font-size: 13px;">
-                        <button type="button" onclick="clearDeliveryPoint()"
+                        <button type="button" onclick="window.clearDeliveryPoint && window.clearDeliveryPoint()"
                                 style="height:38px; background:#64748b; color:white; border:none; border-radius:5px; padding: 0 8px; cursor:pointer;">✕</button>
                     </div>
 
@@ -590,10 +592,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </span>
             </div>
 
-           <button id="btnFinalizePrint" type="button" onclick="completeAndPrintInvoice(event)"
-        style="background: linear-gradient(135deg, #002d5c, #0077b6); color: #ffffff; border: 1px solid #00b4d8; padding: 10px 25px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(0, 45, 92, 0.2); white-space: nowrap;">
-    🖨️ ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ
-</button>
+            <button id="btnFinalizePrint" type="button" onclick="window.completeAndPrintInvoice && window.completeAndPrintInvoice(event)"
+                    style="background: linear-gradient(135deg, #002d5c, #0077b6); color: #ffffff; border: 1px solid #00b4d8; padding: 10px 25px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(0, 45, 92, 0.2); white-space: nowrap;">
+                🖨️ ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ
+            </button>
         </div>
 
         <div style="text-align: right; min-width: 320px;">
@@ -625,7 +627,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 </div>
 
   
-<script src="./tenant-session.js"></script>  
+ 
   
   
  <script> 
@@ -782,8 +784,9 @@ async function initTenantSession(options = {}) {
   
 <!-- Αρχικοποιεί άδειες δομές στο window για τα dropdowns, τους τιμοκαταλόγους, τα υποκαταστήματα και την έκπτωση πελάτη στη φόρμα τιμολόγησης  --> 
     
-<script> 
-  window.allProducts = window.allProducts || [];
+<script>
+// Αρχικοποίηση κοινών δομών κατάστασης TRITON ERP
+window.allProducts = window.allProducts || [];
 window.allTransporters = window.allTransporters || [];
 window.currentCustomerBranches = window.currentCustomerBranches || [];
 window.currentCustomerPricelist = window.currentCustomerPricelist || [];
@@ -791,6 +794,7 @@ window.currentCustomerDiscount = window.currentCustomerDiscount || 0;
 
 window.isProcessingEnter = window.isProcessingEnter || false;
 
+// Μετατροπή τιμής σε αριθμό με υποστήριξη ελληνικού δεκαδικού κόμματος
 function _tritonParseNum(val, fallback) {
     var fb = fallback !== undefined ? fallback : 0;
     if (val === undefined || val === null || String(val).trim() === "") return fb;
@@ -798,17 +802,18 @@ function _tritonParseNum(val, fallback) {
     return isFinite(n) ? n : fb;
 }
 
+// Στρογγυλοποίηση σε 2 δεκαδικά ψηφία
 function _tritonRound2(n) {
     return Math.round(_tritonParseNum(n, 0) * 100) / 100;
 }
 
+// Μετατροπή μορφοποιημένου ποσού ευρώ σε αριθμό
 function _tritonParseMoney(text) {
     if (!text) return 0;
     var clean = String(text).replace("€", "").replace(/\./g, "").replace(",", ".").trim();
     return _tritonParseNum(clean, 0);
-} 
-  
- </script>  
+}
+</script>
   
   <!-- αναζήτηση πελάτη (καθώς πληκτρολογείς όνομα ή ΑΦΜ),  --> 
   <script>
@@ -1167,16 +1172,17 @@ async function handleCustomerSearch(input) {
 <script>
 // Συνέχεια μέσα στο item.onclick του handleCustomerSearch:
 // --- 4. ΥΠΟΚΑΤΑΣΤΗΜΑΤΑ (JSON) ---
+var _cust = (typeof cust !== "undefined" && cust) ? cust : (window.currentCustomer || null);
+
 var activeTenantId =
     window.currentTenantId ||
     window.activeTenantId ||
-    (cust && cust.tenant_id) ||
-    null;
+    (_cust && _cust.tenant_id) ||
+    "";
 
 window.currentCustomerBranches =
-    (!activeTenantId || !cust.tenant_id || String(cust.tenant_id) === String(activeTenantId)) &&
-    Array.isArray(cust.branches)
-        ? cust.branches
+    (_cust && (!activeTenantId || !_cust.tenant_id || String(_cust.tenant_id) === String(activeTenantId)) && Array.isArray(_cust.branches))
+        ? _cust.branches
         : [];
 
 if (typeof clearBranchSelectionOnCustomerLoad === "function") {
@@ -1191,11 +1197,14 @@ if (typeof clearBranchSelectionOnCustomerLoad === "function") {
     clearBranchSelectionOnCustomerLoad(false);
 }
 
-if (list && list.parentNode) list.remove();
+var _list = (typeof list !== "undefined" && list)
+    ? list
+    : (document.getElementById("customerSearchResults") || document.querySelector(".customer-search-list") || null);
+if (_list && _list.parentNode) _list.remove();
 
 var next = document.getElementById("mJob") || document.getElementById("Job");
 if (next && typeof next.focus === "function") next.focus();
-</script>  
+</script>
   
 <script>
 //<![CDATA[
@@ -2312,12 +2321,12 @@ function _getActiveTenantId() {
 }
 
 function escapeHtml(value) {
-    return String(value ?? '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 }
 
 // 1. ΚΕΝΤΡΙΚΗ ΣΥΝΑΡΤΗΣΗ ΚΑΡΤΕΛΑΣ (handleCustomerStatement)
@@ -2491,13 +2500,12 @@ function showStatementModal() {
 <script>
 window.escapeHtml = window.escapeHtml || function (value) {
     return String(value ?? '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 };
-
 window._getActiveTenantName = window._getActiveTenantName || function () {
     return (
         window.currentTenantName ||
@@ -2545,7 +2553,8 @@ window._printHtmlDocument = window._printHtmlDocument || function (html, padding
 };
 </script>
 
-<!-- 1. Εκτύπωση Καρτέλας Κινήσεων (για το κουμπί/modal καρτέλας) -->
+ 
+  <!-- Εκτύπωση Καρτέλας Κινήσεων (για το κουμπί/modal καρτέλας) -->
 <script>
 window.printStatement = function () {
     const data = window.currentStatementData;
@@ -2615,7 +2624,8 @@ window.printStatement = function () {
 };
 </script>
 
-<!-- 2. Εκτύπωση & Ολοκλήρωση Τιμολογίου (για το κουμπί "ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ") -->
+   <!-- Εκτύπωση & Ολοκλήρωση Τιμολογίου (για το κουμπί "ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ" -->
+ 
 <script>
 function _parseEuroValue(el) {
     if (!el) return 0;
@@ -3856,8 +3866,9 @@ window.finalizeAndPrint = function (event) {
         hydrateInvoiceFromOrder(null);
     }
 })();
- <!-- χειριστής υποκαταστημάτων, ειδικών παραστατικών & καταχώρισης τιμολογίου -->
-  <script>
+</script>
+<!-- χειριστής υποκαταστημάτων, ειδικών παραστατικών & καταχώρισης τιμολογίου -->
+<script>
   (function () {
       function _resolveTenantId() {
           if (typeof window._getActiveTenantInfo === "function") {
@@ -3871,15 +3882,15 @@ window.finalizeAndPrint = function (event) {
               || null;
       }
 
-      function _safeEscape(str) {
-          if (typeof window.escapeHtml === "function") return window.escapeHtml(str);
-          return String(str || "")
-              .replace(/&/g, "&")
-              .replace(/</g, "<")
-              .replace(/>/g, ">")
-              .replace(/"/g, """)
-              .replace(/'/g, "'");
-      }
+    function _safeEscape(str) {
+    if (typeof window.escapeHtml === "function") return window.escapeHtml(str);
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
 
       // ΑΝΟΙΓΜΑ POPUP ΜΕ ΥΠΟΚΑΤΑΣΤΗΜΑΤΑ
       window.toggleBranchPopup = function () {
@@ -5630,7 +5641,710 @@ window.addNewRowWithData = addNewRowWithData;
         return null;
     };
 })();
-<!-- Ενοποιημένη έκδοση εφαρμογής τιμοκαταλόγου πελάτη (multi-tenant) -->
+        
+    
+</script>
+  
+ 
+    
+  <script>
+//<![CDATA[
+window.__TRITON_FALLBACK_SB = {
+    url: "https://pizzmcznytsfqlxnttbv.supabase.co",
+    key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI"
+};
+//]]>
+</script>
+  
+  <script>
+ 
+
+    function getContractTable(key, fallback) {
+        try {
+            var c = window.TRITON_CONTRACT;
+            if (c && c.tables && c.tables[key]) return c.tables[key];
+        } catch (_) {}
+        return fallback;
+    }
+    function getActiveTenantId() {
+        try {
+            if (window.currentTenantId) return String(window.currentTenantId);
+            if (window.tenantId) return String(window.tenantId);
+            if (window.currentTenant && (window.currentTenant.id || window.currentTenant.tenant_id)) {
+                return String(window.currentTenant.id || window.currentTenant.tenant_id);
+            }
+            var keys = (window.TRITON_CONTRACT && window.TRITON_CONTRACT.storageKeys) || {};
+            var rawActive = localStorage.getItem(keys.activeTenant || "triton_active_tenant");
+            if (rawActive) return String(rawActive).trim();
+        } catch (_) {}
+        return "";
+    }
+
+    function getSb() {
+        if (window.client && typeof window.client.from === "function") return window.client;
+        if (window._supabase && typeof window._supabase.from === "function") return window._supabase;
+        if (window.supabase && typeof window.supabase.createClient === "function") {
+            window.client = window.supabase.createClient(FALLBACK_SUPABASE_URL, FALLBACK_SUPABASE_ANON_KEY);
+            return window.client;
+        }
+        return null;
+    }
+
+    function getValByIds(ids) {
+        var found = "";
+        ids.forEach(function (id) {
+            if (found) return;
+            var el = document.getElementById(id);
+            if (el) {
+                var raw = String(el.value || el.textContent || "").trim();
+                if (raw) found = raw;
+            }
+        });
+        return found;
+    }
+
+    function getActiveCompanyLabel() {
+        var fromWindow =
+            (window.currentTenant && (window.currentTenant.company_name || window.currentTenant.name)) ||
+            (window.currentCompany && window.currentCompany.name) ||
+            (window.tenantProfile && (window.tenantProfile.company_name || window.tenantProfile.name)) ||
+            window.currentTenantName ||
+            "";
+        if (String(fromWindow).trim()) return String(fromWindow).trim();
+
+        var fromDom = getValByIds([
+            "compName", "companyName", "tenantName", "businessName",
+            "newCompName", "viewCompName", "invCompanyName"
+        ]);
+        if (fromDom) return fromDom;
+
+        var idVal = getActiveTenantId() || getValByIds(["tenantId", "compId", "companyId"]);
+        return idVal ? ("ID: " + idVal) : "ΕΠΙΧΕΙΡΗΣΗ";
+    }
+    function getCurrentCustomer(overrideInput) {
+        var ov = overrideInput || {};
+        var tenantId = getActiveTenantId();
+        var winCust = window.currentCustomer && typeof window.currentCustomer === "object" ? window.currentCustomer : null;
+        if (winCust && tenantId && winCust.tenant_id && String(winCust.tenant_id) !== tenantId) {
+            winCust = null;
+        }
+
+        var name = String(ov.customer_name || ov.name || (winCust && winCust.name) || "").trim() ||
+            getValByIds(["custName", "customerName", "invCustName", "clientName", "newCustName", "custSelect", "customerSelect"]);
+        var afm = String(ov.customer_afm || ov.afm || (winCust && winCust.afm) || "").trim() ||
+            getValByIds(["custAfm", "customerAfm", "invCustAfm", "clientAfm", "afm", "newCustAfm"]);
+        afm = afm.replace(/\D/g, "");
+        var email = String(ov.email || (winCust && winCust.email) || "").trim() ||
+            getValByIds(["custEmail", "customerEmail", "invCustEmail", "clientEmail", "email", "newCustEmail"]);
+        var phone = String(ov.phone || (winCust && winCust.phone) || "").trim() ||
+            getValByIds(["custPhone", "customerPhone", "invCustPhone", "clientPhone", "phone", "newCustPhone"]);
+        var city = String(ov.city || (winCust && winCust.city) || "").trim() ||
+            getValByIds(["custCity", "customerCity", "invCustCity", "clientCity", "city", "newCustCity"]);
+        var id = String(ov.customer_id || ov.id || (winCust && winCust.id) || "").trim() ||
+            getValByIds(["custId", "customerId", "selectedCustomerId", "clientId"]);
+
+        return { id: id, tenant_id: tenantId || null, name: name, afm: afm, email: email, phone: phone, city: city };
+    }
+
+    function fmtMoney(n) {
+        var num = Number(n || 0);
+        return num.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " EUR";
+    }
+
+    function fmtDate(d) {
+        if (!d) return "-";
+        var dt = new Date(d);
+        if (isNaN(dt.getTime())) return String(d);
+        return dt.toLocaleDateString("el-GR");
+    }
+
+    function extractBranchCode(rawBranch) {
+        var b = String(rawBranch || "").trim();
+        if (!b) return "-";
+        var m = b.match(/^(\d{2,5})\b/);
+        return (m && m[1]) ? m[1] : b;
+    }
+
+    function extractDocNumber(r) {
+        var series = String(r.doc_series || r["Σειρά"] || "").trim();
+        var num = String(r.invoice_number || r.doc_number || r["Παραστατικό"] || "").trim();
+        if (series && num) return series + " - " + num;
+        if (num) return num;
+        if (series) return series;
+        return "-";
+    }
+
+    function extractAitiologia(r) {
+        var baseType = String(r.type || r.doc_type || r["Αιτιολογία"] || "ΚΙΝΗΣΗ").trim();
+        var extra = (r.description && r.description !== "NULL") ? String(r.description).trim() : String(r.notes || "").trim();
+        if (extra && extra.toLowerCase() !== baseType.toLowerCase()) {
+            return baseType + " (" + extra + ")";
+        }
+        return baseType;
+    }
+
+    function makeEl(doc, tag, styles, text) {
+        var el = doc.createElement(tag);
+        if (styles) {
+            Object.keys(styles).forEach(function (k) {
+                el.style[k] = styles[k];
+            });
+        }
+        if (text !== undefined && text !== null) {
+            el.textContent = String(text);
+        }
+        return el;
+    }
+
+    var lastLedgerState = { tenant_id: null, customer: null, rows: [], totalDebit: 0, totalCredit: 0, balance: 0 };
+    window.lastLedgerState = lastLedgerState;
+
+    function getSafeLedgerState() {
+        var state = window.lastLedgerState || lastLedgerState;
+        var tenantId = getActiveTenantId();
+        if (tenantId && state.tenant_id && String(state.tenant_id) !== tenantId) {
+            return { tenant_id: tenantId, customer: getCurrentCustomer(), rows: [], totalDebit: 0, totalCredit: 0, balance: 0 };
+        }
+        return state;
+    }
+    function printLedger() {
+        var state = getSafeLedgerState();
+        var c = state.customer || {};
+        var compLabel = getActiveCompanyLabel();
+        var win = window.open("", "_blank", "width=1100,height=780");
+        if (!win) return;
+
+        var doc = win.document;
+        doc.title = "Καρτέλα Πελάτη - " + (c.name || "");
+        var body = doc.body;
+        body.textContent = "";
+        body.style.fontFamily = "Segoe UI, sans-serif";
+        body.style.color = "#002d5c";
+        body.style.margin = "20px";
+
+        body.appendChild(makeEl(doc, "h2", { margin: "0 0 4px 0", color: "#002d5c" }, "ΚΑΡΤΕΛΑ ΚΙΝΗΣΕΩΝ ΠΕΛΑΤΗ"));
+        body.appendChild(makeEl(doc, "div", { color: "#0096c7", fontWeight: "bold", marginBottom: "14px" }, compLabel));
+
+        var info = makeEl(doc, "div", {
+            border: "1px solid #90e0ef",
+            borderLeft: "4px solid #0096c7",
+            padding: "10px 12px",
+            marginBottom: "14px",
+            fontSize: "12px"
+        });
+        info.appendChild(makeEl(doc, "div", null, "Πελάτης: " + (c.name || "-")));
+        info.appendChild(makeEl(doc, "div", null, "ΑΦΜ: " + (c.afm || "-")));
+        info.appendChild(makeEl(doc, "div", null, "Ημερομηνία Εκτύπωσης: " + new Date().toLocaleDateString("el-GR")));
+        body.appendChild(info);
+
+        var tbl = makeEl(doc, "table", { width: "100%", borderCollapse: "collapse", fontSize: "11px" });
+        var thead = makeEl(doc, "thead");
+        var thr = makeEl(doc, "tr");
+        var headers = [
+            "Ημερομηνία", "Αρ. Παραστατικού", "Αιτιολογία", "Κατάστημα",
+            "Χρέωση", "Πίστωση", "Χρέωση (Προοδ.)", "Πίστωση (Προοδ.)", "Υπόλοιπο"
+        ];
+        headers.forEach(function (hText, idx) {
+            var th = makeEl(doc, "th", {
+                backgroundColor: "#002d5c",
+                color: "#ffffff",
+                padding: "7px 6px",
+                textAlign: idx >= 4 ? "right" : "left"
+            }, hText);
+            thr.appendChild(th);
+        });
+        thead.appendChild(thr);
+        tbl.appendChild(thead);
+
+        var tbody = makeEl(doc, "tbody");
+        (state.rows || []).forEach(function (r) {
+            var tr = makeEl(doc, "tr");
+            var cStyle = { padding: "7px 6px", borderBottom: "1px solid #cbd5e1", textAlign: "left", verticalAlign: "top" };
+            var nStyle = { padding: "7px 6px", borderBottom: "1px solid #cbd5e1", textAlign: "right", verticalAlign: "top" };
+            tr.appendChild(makeEl(doc, "td", cStyle, r.date));
+            tr.appendChild(makeEl(doc, "td", cStyle, r.docNo));
+            tr.appendChild(makeEl(doc, "td", cStyle, r.aitiologia));
+            tr.appendChild(makeEl(doc, "td", cStyle, r.branchCode));
+            tr.appendChild(makeEl(doc, "td", nStyle, r.debit ? fmtMoney(r.debit) : "-"));
+            tr.appendChild(makeEl(doc, "td", nStyle, r.credit ? fmtMoney(r.credit) : "-"));
+            tr.appendChild(makeEl(doc, "td", nStyle, fmtMoney(r.progDebit)));
+            tr.appendChild(makeEl(doc, "td", nStyle, fmtMoney(r.progCredit)));
+            tr.appendChild(makeEl(doc, "td", { padding: "7px 6px", borderBottom: "1px solid #cbd5e1", textAlign: "right", fontWeight: "bold", verticalAlign: "top" }, fmtMoney(r.running)));
+            tbody.appendChild(tr);
+        });
+        tbl.appendChild(tbody);
+        body.appendChild(tbl);
+
+        var tot = makeEl(doc, "div", { marginTop: "14px", textAlign: "right", fontSize: "13px", fontWeight: "bold" });
+        tot.appendChild(makeEl(doc, "div", null, "Σύνολο Χρεώσεων: " + fmtMoney(state.totalDebit)));
+        tot.appendChild(makeEl(doc, "div", null, "Σύνολο Πιστώσεων: " + fmtMoney(state.totalCredit)));
+        tot.appendChild(makeEl(doc, "div", null, "Τελικό Υπόλοιπο: " + fmtMoney(state.balance)));
+        body.appendChild(tot);
+
+        win.focus();
+        setTimeout(function () { win.print(); }, 250);
+    }
+
+    function emailLedger() {
+        var state = getSafeLedgerState();
+        var c = state.customer || {};
+        var to = prompt("Email παραλήπτη:", c.email || "");
+        if (!to) return;
+
+        var nl = String.fromCharCode(10);
+        var visibleRows = (state.rows || []).slice(-120);
+        var lines = visibleRows.map(function (r) {
+            return r.date + " | Αρ.Παρ: " + r.docNo + " | " + r.aitiologia + " | Κατ: " + r.branchCode + " | Χρ: " + fmtMoney(r.debit) + " | Πιστ: " + fmtMoney(r.credit) + " | Προοδ.Χρ: " + fmtMoney(r.progDebit) + " | Προοδ.Πιστ: " + fmtMoney(r.progCredit) + " | Υπόλ: " + fmtMoney(r.running);
+        });
+        if ((state.rows || []).length > visibleRows.length) {
+            lines.unshift("(...εμφανίζονται οι τελευταίες " + visibleRows.length + " κινήσεις από " + state.rows.length + "...)");
+        }
+
+        var tenantName = getActiveCompanyLabel();
+        var subject = "Καρτέλα Πελάτη - " + (c.name || "Πελάτης") + (tenantName ? " (" + tenantName + ")" : "");
+        var bodyText =
+            "Πελάτης: " + (c.name || "") + (c.afm ? " - ΑΦΜ: " + c.afm : "") + nl + nl +
+            (lines.length ? lines.join(nl) : "Δεν υπάρχουν κινήσεις.") + nl + nl +
+            "Σύνολο Χρεώσεων: " + fmtMoney(state.totalDebit) + nl +
+            "Σύνολο Πιστώσεων: " + fmtMoney(state.totalCredit) + nl +
+            "Τελικό Υπόλοιπο: " + fmtMoney(state.balance) +
+            (tenantName ? nl + nl + tenantName : "");
+
+        var gmailUrl =
+            "https://mail.google.com/mail/?view=cm&fs=1&tf=1" +
+            "&to=" + encodeURIComponent(to.trim()) +
+            "&su=" + encodeURIComponent(subject) +
+            "&body=" + encodeURIComponent(bodyText);
+
+        window.open(gmailUrl, "_blank", "noopener,noreferrer");
+    }
+
+    function ensureModal() {
+        var existing = document.getElementById("tritonCustomerLedgerModal");
+        if (existing) return existing;
+
+        var overlay = makeEl(document, "div", {
+            position: "fixed",
+            left: "0", top: "0", right: "0", bottom: "0",
+            zIndex: "2147483647",
+            backgroundColor: "rgba(0, 45, 92, 0.72)",
+            display: "none",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+            fontFamily: "Segoe UI, sans-serif"
+        });
+        overlay.id = "tritonCustomerLedgerModal";
+
+        var box = makeEl(document, "div", {
+            backgroundColor: "#ffffff",
+            width: "100%",
+            maxWidth: "1180px",
+            maxHeight: "90vh",
+            borderRadius: "16px",
+            overflow: "hidden",
+            display: "flex",
+            flexDirection: "column",
+            boxShadow: "0 25px 50px -12px rgba(0, 45, 92, 0.45)",
+            border: "2px solid #00b4d8"
+        });
+
+        var header = makeEl(document, "div", {
+            background: "linear-gradient(90deg, #002d5c 0%, #0077b6 100%)",
+            color: "#ffffff",
+            padding: "15px 22px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center"
+        });
+        header.appendChild(makeEl(document, "div", { fontSize: "17px", fontWeight: "bold" }, "ΚΑΡΤΕΛΑ ΠΕΛΑΤΗ - TRITON ERP"));
+
+        var closeTop = makeEl(document, "button", {
+            backgroundColor: "rgba(255,255,255,0.16)",
+            color: "#ffffff",
+            border: "1px solid rgba(255,255,255,0.3)",
+            width: "34px", height: "34px",
+            borderRadius: "8px",
+            fontSize: "16px",
+            cursor: "pointer",
+            fontWeight: "bold"
+        }, "X");
+        closeTop.type = "button";
+        header.appendChild(closeTop);
+
+        var body = makeEl(document, "div", {
+            padding: "20px 22px",
+            overflowY: "auto",
+            flex: "1",
+            backgroundColor: "#f4f9fc"
+        });
+
+        var infoCard = makeEl(document, "div", {
+            backgroundColor: "#ffffff",
+            border: "1px solid #90e0ef",
+            borderLeft: "5px solid #00b4d8",
+            borderRadius: "10px",
+            padding: "12px 16px",
+            marginBottom: "16px",
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gap: "10px",
+            fontSize: "13px",
+            color: "#002d5c"
+        });
+        infoCard.id = "tclCustHeader";
+
+        var tableWrap = makeEl(document, "div", { fontSize: "12px", overflowX: "auto" });
+        tableWrap.id = "tclTableWrap";
+
+        var summary = makeEl(document, "div", {
+            marginTop: "16px",
+            display: "flex",
+            justifyContent: "flex-end",
+            gap: "14px",
+            flexWrap: "wrap"
+        });
+        summary.id = "tclSummary";
+
+        body.appendChild(infoCard);
+        body.appendChild(tableWrap);
+        body.appendChild(summary);
+
+        var footer = makeEl(document, "div", {
+            backgroundColor: "#ffffff",
+            borderTop: "1px solid #cde7f3",
+            padding: "14px 22px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "12px",
+            flexWrap: "wrap"
+        });
+
+        var leftBtns = makeEl(document, "div", { display: "flex", gap: "10px", flexWrap: "wrap" });
+        var btnPrint = makeEl(document, "button", {
+            backgroundColor: "#0077b6", color: "#ffffff", border: "none",
+            borderRadius: "10px", padding: "10px 18px", fontWeight: "bold", fontSize: "13px", cursor: "pointer"
+        }, "Εκτύπωση Καρτέλας");
+        btnPrint.type = "button";
+        btnPrint.onclick = printLedger;
+
+        var btnEmail = makeEl(document, "button", {
+            backgroundColor: "#002d5c", color: "#90e0ef", border: "1px solid #00b4d8",
+            borderRadius: "10px", padding: "10px 18px", fontWeight: "bold", fontSize: "13px", cursor: "pointer"
+        }, "Αποστολή σε Email");
+        btnEmail.type = "button";
+        btnEmail.onclick = emailLedger;
+
+        leftBtns.appendChild(btnPrint);
+        leftBtns.appendChild(btnEmail);
+
+        var btnClose = makeEl(document, "button", {
+            backgroundColor: "#e0f2fe", color: "#002d5c", border: "1px solid #bae6fd",
+            borderRadius: "10px", padding: "10px 18px", fontWeight: "bold", fontSize: "13px", cursor: "pointer"
+        }, "Κλείσιμο");
+        btnClose.type = "button";
+
+        footer.appendChild(leftBtns);
+        footer.appendChild(btnClose);
+
+        box.appendChild(header);
+        box.appendChild(body);
+        box.appendChild(footer);
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+
+        var closeFn = function () { overlay.style.display = "none"; };
+        closeTop.onclick = closeFn;
+        btnClose.onclick = closeFn;
+        overlay.addEventListener("click", function (e) { if (e.target === overlay) closeFn(); });
+
+        return overlay;
+    }
+
+    async function fetchRowsSafe(sb, table, tenantId) {
+        if (!sb || typeof sb.from !== "function") return [];
+        try {
+            var q = sb.from(table).select("*").limit(2000);
+            if (tenantId) q = q.eq("tenant_id", tenantId);
+            var res = await q;
+            if (!res.error && Array.isArray(res.data)) return res.data;
+            if (res.error && tenantId) {
+                var fb = await sb.from(table).select("*").limit(2000);
+                if (!fb.error && Array.isArray(fb.data)) return fb.data;
+            }
+        } catch (err) {
+            console.warn("Fetch error on " + table, err);
+        }
+        return [];
+    }
+
+    async function fetchTxByCustomerIdDirect(sb, custId, tenantId) {
+        if (!sb || typeof sb.from !== "function" || !custId) return [];
+        try {
+            var txTable = getContractTable("transactions", "transactions");
+            var q = sb.from(txTable).select("*").eq("customer_id", custId);
+            if (tenantId) q = q.eq("tenant_id", tenantId);
+            var res = await q;
+            if (!res.error && Array.isArray(res.data)) return res.data;
+        } catch (err) {
+            console.warn("Direct tx fetch error", err);
+        }
+        return [];
+    }
+
+    function renderStatCard(label, value, isBalance) {
+        var card = makeEl(document, "div", {
+            backgroundColor: isBalance ? "#002d5c" : "#ffffff",
+            border: isBalance ? "1px solid #00b4d8" : "1px solid #90e0ef",
+            borderRadius: "10px",
+            padding: "10px 16px",
+            minWidth: "160px",
+            textAlign: "right"
+        });
+        card.appendChild(makeEl(document, "div", {
+            fontSize: "11px", color: isBalance ? "#90e0ef" : "#475569", fontWeight: "bold"
+        }, label));
+        card.appendChild(makeEl(document, "div", {
+            fontSize: "16px", color: isBalance ? "#48cae4" : "#002d5c", fontWeight: "bold", marginTop: "2px"
+        }, value));
+        return card;
+    }
+
+   async function runLedgerPopup(overrideInput) {
+        var tenantId = getActiveTenantId();
+        var customer = getCurrentCustomer(overrideInput);
+        var modal = ensureModal();
+        modal.style.display = "flex";
+
+        var hdr = document.getElementById("tclCustHeader");
+        var wrap = document.getElementById("tclTableWrap");
+        var sum = document.getElementById("tclSummary");
+
+        hdr.textContent = "";
+        hdr.appendChild(makeEl(document, "div", null, "Πελάτης: " + (customer.name || "Δεν επιλέχθηκε")));
+        hdr.appendChild(makeEl(document, "div", null, "ΑΦΜ: " + (customer.afm || "-")));
+        hdr.appendChild(makeEl(document, "div", null, "Email: " + (customer.email || "-")));
+        hdr.appendChild(makeEl(document, "div", null, "Τηλέφωνο / Πόλη: " + ([customer.phone, customer.city].filter(Boolean).join(" - ") || "-")));
+
+        wrap.textContent = "";
+        wrap.appendChild(makeEl(document, "div", { padding: "20px", textAlign: "center", color: "#0077b6", fontWeight: "bold" }, "Αναζήτηση κινήσεων στο Supabase..."));
+        sum.textContent = "";
+
+        var sb = getSb();
+        var customersTable = getContractTable("customers", "customers");
+        var transactionsTable = getContractTable("transactions", "transactions");
+        var invoicesTable = getContractTable("invoices", "invoices");
+
+        var customersList = await fetchRowsSafe(sb, customersTable, tenantId);
+        var allTx = await fetchRowsSafe(sb, transactionsTable, tenantId);
+        if (!allTx.length) allTx = await fetchRowsSafe(sb, invoicesTable, tenantId);
+        var allItems = await fetchRowsSafe(sb, "transaction_items", tenantId);
+
+        var normId = String(customer.id || "").trim().toLowerCase();
+        var normName = String(customer.name || "").trim().toLowerCase();
+        var normAfm = String(customer.afm || "").replace(/\D/g, "");
+
+        var matchedCust = null;
+        for (var i = 0; i < customersList.length; i++) {
+            var cObj = customersList[i];
+            if (tenantId && cObj.tenant_id && String(cObj.tenant_id) !== tenantId) continue;
+            var cId = String(cObj.id || cObj.customer_id || "").trim().toLowerCase();
+            var cName = String(cObj.name || cObj.customer_name || cObj.company_name || cObj.onomasia || "").trim().toLowerCase();
+            var cAfm = String(cObj.afm || cObj.customer_afm || cObj.tax_id || cObj.vat_number || "").replace(/\D/g, "");
+            if ((normId && cId === normId) || (normAfm && cAfm && cAfm === normAfm) || (normName && cName && (cName === normName || cName.indexOf(normName) !== -1 || normName.indexOf(cName) !== -1))) {
+                matchedCust = cObj;
+                break;
+            }
+        }
+
+        if (matchedCust) {
+            if (!customer.id) customer.id = String(matchedCust.id || matchedCust.customer_id || "").trim();
+            if (!customer.name) customer.name = String(matchedCust.name || matchedCust.customer_name || matchedCust.company_name || matchedCust.onomasia || "").trim();
+            if (!customer.afm) customer.afm = String(matchedCust.afm || matchedCust.customer_afm || matchedCust.tax_id || matchedCust.vat_number || "").replace(/\D/g, "");
+            if (!customer.email) customer.email = String(matchedCust.email || "").trim();
+            if (!customer.phone) customer.phone = String(matchedCust.phone || matchedCust.telephone || "").trim();
+            if (!customer.city) customer.city = String(matchedCust.city || matchedCust.area || "").trim();
+            customer.tenant_id = matchedCust.tenant_id || tenantId || null;
+        }
+
+        normId = String(customer.id || "").trim().toLowerCase();
+        normName = String(customer.name || "").trim().toLowerCase();
+        normAfm = String(customer.afm || "").replace(/\D/g, "");
+
+        hdr.textContent = "";
+        hdr.appendChild(makeEl(document, "div", null, "Πελάτης: " + (customer.name || "Δεν επιλέχθηκε")));
+        hdr.appendChild(makeEl(document, "div", null, "ΑΦΜ: " + (customer.afm || "-")));
+        hdr.appendChild(makeEl(document, "div", null, "Email: " + (customer.email || "-")));
+        hdr.appendChild(makeEl(document, "div", null, "Τηλέφωνο / Πόλη: " + ([customer.phone, customer.city].filter(Boolean).join(" - ") || "-")));
+
+        var itemsByTx = {};
+        for (var j = 0; j < allItems.length; j++) {
+            var it = allItems[j];
+            if (tenantId && it.tenant_id && String(it.tenant_id) !== tenantId) continue;
+            var tId = String(it.transaction_id || "").trim().toLowerCase();
+            if (!tId) continue;
+            if (!itemsByTx[tId]) itemsByTx[tId] = [];
+            itemsByTx[tId].push(it);
+        }
+
+        var rawRows = allTx.filter(function (r) {
+            if (!normId && !normName && !normAfm) return false;
+            if (tenantId && r.tenant_id && String(r.tenant_id) !== tenantId) return false;
+            var rCustId = String(r.customer_id || "").trim().toLowerCase();
+            var rAfm = String(r.customer_afm || r.afm || r.vat_number || "").replace(/\D/g, "");
+            var rName = String(r.customer_name || r.customer || r.onomasia || r.name || "").trim().toLowerCase();
+            if (normId && rCustId && rCustId === normId) return true;
+            if (normAfm && rAfm && rAfm === normAfm) return true;
+            if (normName && rName && (rName === normName || rName.indexOf(normName) !== -1 || normName.indexOf(rName) !== -1)) return true;
+            return false;
+        });
+
+        if (!rawRows.length && customer.id) {
+            rawRows = await fetchTxByCustomerIdDirect(sb, customer.id, tenantId);
+        }
+
+        var running = 0;
+        var totalDebit = 0;
+        var totalCredit = 0;
+        var normalized = [];
+
+        rawRows.forEach(function (r) {
+            var typeStr = String(r.type || r.doc_type || r.kind || r["Αιτιολογία"] || "").toLowerCase();
+            var rawAmount = Number(r.amount !== undefined ? r.amount : (r.total !== undefined ? r.total : (r.grand_total !== undefined ? r.grand_total : (r.final_amount || 0))));
+            var isCredit =
+                Number(r.credit || r["Πίστωση"] || 0) > 0 ||
+                /πιστωτ|εισπραξ|πληρωμ|payment|credit|receipt/.test(typeStr) ||
+                rawAmount < 0;
+
+            var debit = Number(r.debit || r["Χρέωση"] || (!isCredit ? Math.abs(rawAmount) : 0));
+            var credit = Number(r.credit || r["Πίστωση"] || (isCredit ? Math.abs(rawAmount) : 0));
+
+            totalDebit += debit;
+            totalCredit += credit;
+            running += (debit - credit);
+
+            var rawBranch = r.branch_name || r["Κατάστημα"] || "";
+            var txKey = String(r.id || "").trim().toLowerCase();
+            var txLines = itemsByTx[txKey] || [];
+
+            normalized.push({
+                date: fmtDate(r.issue_date || r["Ημερομηνία"] || r.date || r.invoice_date || r.created_at),
+                docNo: extractDocNumber(r),
+                aitiologia: extractAitiologia(r),
+                branchCode: extractBranchCode(rawBranch),
+                items: txLines,
+                debit: debit,
+                credit: credit,
+                progDebit: totalDebit,
+                progCredit: totalCredit,
+                running: running
+            });
+        });
+
+        lastLedgerState = { tenant_id: tenantId || null, customer: customer, rows: normalized, totalDebit: totalDebit, totalCredit: totalCredit, balance: running };
+        window.lastLedgerState = lastLedgerState;
+
+        wrap.textContent = "";
+        if (!normalized.length) {
+            wrap.appendChild(makeEl(document, "div", {
+                backgroundColor: "#ffffff", padding: "24px", borderRadius: "10px", textAlign: "center", color: "#475569"
+            }, "Δεν βρέθηκαν καταχωρημένες κινήσεις για τον πελάτη " + (customer.name || customer.afm || "-") + "."));
+        } else {
+            var tbl = makeEl(document, "table", {
+                width: "100%", borderCollapse: "collapse", backgroundColor: "#ffffff",
+                borderRadius: "10px", overflow: "hidden", boxShadow: "0 2px 8px rgba(0, 45, 92, 0.06)"
+            });
+
+            var thead = makeEl(document, "thead");
+            var thr = makeEl(document, "tr");
+            var cols = [
+                "Ημερομηνία", "Αρ. Παραστατικού", "Αιτιολογία", "Κατάστημα",
+                "Χρέωση", "Πίστωση", "Χρέωση (Προοδ.)", "Πίστωση (Προοδ.)", "Υπόλοιπο"
+            ];
+            cols.forEach(function (colTitle, cIdx) {
+                var th = makeEl(document, "th", {
+                    backgroundColor: "#002d5c", color: "#90e0ef",
+                    textAlign: cIdx >= 4 ? "right" : "left", padding: "10px 9px", fontSize: "11px", whiteSpace: "nowrap"
+                }, colTitle);
+                thr.appendChild(th);
+            });
+            thead.appendChild(thr);
+            tbl.appendChild(thead);
+
+            var tbody = makeEl(document, "tbody");
+            normalized.forEach(function (row, rowIdx) {
+                var tr = makeEl(document, "tr", { backgroundColor: rowIdx % 2 === 1 ? "#f0f9ff" : "#ffffff" });
+                var cellStyle = { padding: "9px 9px", borderBottom: "1px solid #e2e8f0", color: "#002d5c", verticalAlign: "top" };
+                var numStyle = { padding: "9px 9px", borderBottom: "1px solid #e2e8f0", color: "#002d5c", textAlign: "right", verticalAlign: "top", whiteSpace: "nowrap" };
+
+                tr.appendChild(makeEl(document, "td", cellStyle, row.date));
+                tr.appendChild(makeEl(document, "td", cellStyle, row.docNo));
+
+                var aitiTd = makeEl(document, "td", cellStyle);
+                var topLine = makeEl(document, "div", { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" });
+                topLine.appendChild(makeEl(document, "span", { fontWeight: "600" }, row.aitiologia));
+
+                if (row.items && row.items.length > 0) {
+                    var toggleBtn = makeEl(document, "button", {
+                        backgroundColor: "#e0f2fe", color: "#002d5c", border: "1px solid #00b4d8",
+                        borderRadius: "6px", padding: "2px 8px", fontSize: "11px", fontWeight: "bold", cursor: "pointer"
+                    }, "Είδη (" + row.items.length + ")");
+                    toggleBtn.type = "button";
+
+                    var itemsBox = makeEl(document, "div", {
+                        display: "none", marginTop: "6px", padding: "6px 8px",
+                        backgroundColor: "#f8fafc", border: "1px solid #90e0ef", borderRadius: "6px", fontSize: "11px"
+                    });
+                    row.items.forEach(function (it) {
+                        var qty = Number(it.quantity || 0);
+                        var prc = Number(it.price || 0);
+                        var tot = (!isNaN(Number(it.total)) && Number(it.total) !== 0) ? Number(it.total) : (qty * prc);
+                        itemsBox.appendChild(makeEl(document, "div", null, (it.product_name || "-") + " | Ποσ: " + qty + " | Τιμή: " + fmtMoney(prc) + " | Σύνολο: " + fmtMoney(tot)));
+                    });
+
+                    toggleBtn.onclick = function () {
+                        var isOpen = itemsBox.style.display === "block";
+                        itemsBox.style.display = isOpen ? "none" : "block";
+                        toggleBtn.textContent = (isOpen ? "Είδη (" : "Κρύψε (") + row.items.length + ")";
+                    };
+
+                    topLine.appendChild(toggleBtn);
+                    aitiTd.appendChild(topLine);
+                    aitiTd.appendChild(itemsBox);
+                } else {
+                    aitiTd.appendChild(topLine);
+                }
+
+                tr.appendChild(aitiTd);
+                tr.appendChild(makeEl(document, "td", cellStyle, row.branchCode));
+                tr.appendChild(makeEl(document, "td", numStyle, row.debit ? fmtMoney(row.debit) : "-"));
+                tr.appendChild(makeEl(document, "td", numStyle, row.credit ? fmtMoney(row.credit) : "-"));
+                tr.appendChild(makeEl(document, "td", numStyle, row.progDebit));
+                tr.appendChild(makeEl(document, "td", numStyle, row.progCredit));
+                tr.appendChild(makeEl(document, "td", {
+                    padding: "9px 9px",
+                    borderBottom: "1px solid #e2e8f0",
+                    color: "#002d5c",
+                    textAlign: "right",
+                    fontWeight: "bold",
+                    verticalAlign: "top",
+                    whiteSpace: "nowrap"
+                }, fmtMoney(row.running)));
+                tbody.appendChild(tr);
+            });
+
+            tbl.appendChild(tbody);
+            wrap.appendChild(tbl);
+        }
+
+        sum.textContent = "";
+        sum.appendChild(renderStatCard("Σύνολο Χρεώσεων", fmtMoney(totalDebit), false));
+        sum.appendChild(renderStatCard("Σύνολο Πιστώσεων", fmtMoney(totalCredit), false));
+        sum.appendChild(renderStatCard("Υπόλοιπο Πελάτη", fmtMoney(running), true));
+    }
+  
+ </script>
 <script>
 (function () {
     // Επιστρέφει τον ενεργό Supabase client (κοινό helper ή global fallback)
@@ -6583,678 +7297,10 @@ window.addNewRowWithData = addNewRowWithData;
     }
 })();
 </script>
-  
- <!--  αναλυτική έκδοση του παραθύρου καρτέλας πελάτη    -->   
-  
-  <script>
-//<![CDATA[
-(function () {
-    var FALLBACK_SUPABASE_URL = "https://pizzmcznytsfqlxnttbv.supabase.co";
-    var FALLBACK_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
-
-    function getContractTable(key, fallback) {
-        try {
-            var c = window.TRITON_CONTRACT;
-            if (c && c.tables && c.tables[key]) return c.tables[key];
-        } catch (_) {}
-        return fallback;
-    }
-
-    function getActiveTenantId() {
-        try {
-            if (window.currentTenantId) return String(window.currentTenantId);
-            if (window.tenantId) return String(window.tenantId);
-            if (window.currentTenant && (window.currentTenant.id || window.currentTenant.tenant_id)) {
-                return String(window.currentTenant.id || window.currentTenant.tenant_id);
-            }
-            var keys = (window.TRITON_CONTRACT && window.TRITON_CONTRACT.storageKeys) || {};
-            var rawActive = localStorage.getItem(keys.activeTenant || "triton_active_tenant");
-            if (rawActive) return String(rawActive).trim();
-        } catch (_) {}
-        return "";
-    }
-
-    function getSb() {
-        if (window.client && typeof window.client.from === "function") return window.client;
-        if (window._supabase && typeof window._supabase.from === "function") return window._supabase;
-        if (window.supabase && typeof window.supabase.createClient === "function") {
-            window.client = window.supabase.createClient(FALLBACK_SUPABASE_URL, FALLBACK_SUPABASE_ANON_KEY);
-            return window.client;
-        }
-        return null;
-    }
-
-    function getValByIds(ids) {
-        var found = "";
-        ids.forEach(function (id) {
-            if (found) return;
-            var el = document.getElementById(id);
-            if (el) {
-                var raw = String(el.value || el.textContent || "").trim();
-                if (raw) found = raw;
-            }
-        });
-        return found;
-    }
-
-    function getActiveCompanyLabel() {
-        var fromWindow =
-            (window.currentTenant && (window.currentTenant.company_name || window.currentTenant.name)) ||
-            (window.currentCompany && window.currentCompany.name) ||
-            (window.tenantProfile && (window.tenantProfile.company_name || window.tenantProfile.name)) ||
-            window.currentTenantName ||
-            "";
-        if (String(fromWindow).trim()) return String(fromWindow).trim();
-
-        var fromDom = getValByIds([
-            "compName", "companyName", "tenantName", "businessName",
-            "newCompName", "viewCompName", "invCompanyName"
-        ]);
-        if (fromDom) return fromDom;
-
-        var idVal = getActiveTenantId() || getValByIds(["tenantId", "compId", "companyId"]);
-        return idVal ? ("ID: " + idVal) : "ΕΠΙΧΕΙΡΗΣΗ";
-    }
-
-    function getCurrentCustomer(overrideInput) {
-        var ov = overrideInput || {};
-        var tenantId = getActiveTenantId();
-        var winCust = window.currentCustomer && typeof window.currentCustomer === "object" ? window.currentCustomer : null;
-        if (winCust && tenantId && winCust.tenant_id && String(winCust.tenant_id) !== tenantId) {
-            winCust = null;
-        }
-
-        var name = String(ov.customer_name || ov.name || (winCust && winCust.name) || "").trim() ||
-            getValByIds(["custName", "customerName", "invCustName", "clientName", "newCustName", "custSelect", "customerSelect"]);
-        var afm = String(ov.customer_afm || ov.afm || (winCust && winCust.afm) || "").trim() ||
-            getValByIds(["custAfm", "customerAfm", "invCustAfm", "clientAfm", "afm", "newCustAfm"]);
-        afm = afm.replace(/\D/g, "");
-        var email = String(ov.email || (winCust && winCust.email) || "").trim() ||
-            getValByIds(["custEmail", "customerEmail", "invCustEmail", "clientEmail", "email", "newCustEmail"]);
-        var phone = String(ov.phone || (winCust && winCust.phone) || "").trim() ||
-            getValByIds(["custPhone", "customerPhone", "invCustPhone", "clientPhone", "phone", "newCustPhone"]);
-        var city = String(ov.city || (winCust && winCust.city) || "").trim() ||
-            getValByIds(["custCity", "customerCity", "invCustCity", "clientCity", "city", "newCustCity"]);
-        var id = String(ov.customer_id || ov.id || (winCust && winCust.id) || "").trim() ||
-            getValByIds(["custId", "customerId", "selectedCustomerId", "clientId"]);
-
-        return { id: id, tenant_id: tenantId || null, name: name, afm: afm, email: email, phone: phone, city: city };
-    }
-
-    function fmtMoney(n) {
-        var num = Number(n || 0);
-        return num.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " EUR";
-    }
-
-    function fmtDate(d) {
-        if (!d) return "-";
-        var dt = new Date(d);
-        if (isNaN(dt.getTime())) return String(d);
-        return dt.toLocaleDateString("el-GR");
-    }
-
-    function extractBranchCode(rawBranch) {
-        var b = String(rawBranch || "").trim();
-        if (!b) return "-";
-        var m = b.match(/^(\d{2,5})\b/);
-        return (m && m[1]) ? m[1] : b;
-    }
-
-    function extractDocNumber(r) {
-        var series = String(r.doc_series || r["Σειρά"] || "").trim();
-        var num = String(r.invoice_number || r.doc_number || r["Παραστατικό"] || "").trim();
-        if (series && num) return series + " - " + num;
-        if (num) return num;
-        if (series) return series;
-        return "-";
-    }
-
-    function extractAitiologia(r) {
-        var baseType = String(r.type || r.doc_type || r["Αιτιολογία"] || "ΚΙΝΗΣΗ").trim();
-        var extra = (r.description && r.description !== "NULL") ? String(r.description).trim() : String(r.notes || "").trim();
-        if (extra && extra.toLowerCase() !== baseType.toLowerCase()) {
-            return baseType + " (" + extra + ")";
-        }
-        return baseType;
-    }
-
-    function makeEl(doc, tag, styles, text) {
-        var el = doc.createElement(tag);
-        if (styles) {
-            Object.keys(styles).forEach(function (k) {
-                el.style[k] = styles[k];
-            });
-        }
-        if (text !== undefined && text !== null) {
-            el.textContent = String(text);
-        }
-        return el;
-    }
-
-    var lastLedgerState = { tenant_id: null, customer: null, rows: [], totalDebit: 0, totalCredit: 0, balance: 0 };
-    window.lastLedgerState = lastLedgerState;
-
-    function getSafeLedgerState() {
-        var state = window.lastLedgerState || lastLedgerState;
-        var tenantId = getActiveTenantId();
-        if (tenantId && state.tenant_id && String(state.tenant_id) !== tenantId) {
-            return { tenant_id: tenantId, customer: getCurrentCustomer(), rows: [], totalDebit: 0, totalCredit: 0, balance: 0 };
-        }
-        return state;
-    }
-
-    function printLedger() {
-        var state = getSafeLedgerState();
-        var c = state.customer || {};
-        var compLabel = getActiveCompanyLabel();
-        var win = window.open("", "_blank", "width=1100,height=780");
-        if (!win) return;
-
-        var doc = win.document;
-        doc.title = "Καρτέλα Πελάτη - " + (c.name || "");
-        var body = doc.body;
-        body.textContent = "";
-        body.style.fontFamily = "Segoe UI, sans-serif";
-        body.style.color = "#002d5c";
-        body.style.margin = "20px";
-
-        body.appendChild(makeEl(doc, "h2", { margin: "0 0 4px 0", color: "#002d5c" }, "ΚΑΡΤΕΛΑ ΚΙΝΗΣΕΩΝ ΠΕΛΑΤΗ"));
-        body.appendChild(makeEl(doc, "div", { color: "#0096c7", fontWeight: "bold", marginBottom: "14px" }, compLabel));
-
-        var info = makeEl(doc, "div", {
-            border: "1px solid #90e0ef",
-            borderLeft: "4px solid #0096c7",
-            padding: "10px 12px",
-            marginBottom: "14px",
-            fontSize: "12px"
-        });
-        info.appendChild(makeEl(doc, "div", null, "Πελάτης: " + (c.name || "-")));
-        info.appendChild(makeEl(doc, "div", null, "ΑΦΜ: " + (c.afm || "-")));
-        info.appendChild(makeEl(doc, "div", null, "Ημερομηνία Εκτύπωσης: " + new Date().toLocaleDateString("el-GR")));
-        body.appendChild(info);
-
-        var tbl = makeEl(doc, "table", { width: "100%", borderCollapse: "collapse", fontSize: "11px" });
-        var thead = makeEl(doc, "thead");
-        var thr = makeEl(doc, "tr");
-        var headers = [
-            "Ημερομηνία", "Αρ. Παραστατικού", "Αιτιολογία", "Κατάστημα",
-            "Χρέωση", "Πίστωση", "Χρέωση (Προοδ.)", "Πίστωση (Προοδ.)", "Υπόλοιπο"
-        ];
-        headers.forEach(function (hText, idx) {
-            var th = makeEl(doc, "th", {
-                backgroundColor: "#002d5c",
-                color: "#ffffff",
-                padding: "7px 6px",
-                textAlign: idx >= 4 ? "right" : "left"
-            }, hText);
-            thr.appendChild(th);
-        });
-        thead.appendChild(thr);
-        tbl.appendChild(thead);
-
-        var tbody = makeEl(doc, "tbody");
-        (state.rows || []).forEach(function (r) {
-            var tr = makeEl(doc, "tr");
-            var cStyle = { padding: "7px 6px", borderBottom: "1px solid #cbd5e1", textAlign: "left", verticalAlign: "top" };
-            var nStyle = { padding: "7px 6px", borderBottom: "1px solid #cbd5e1", textAlign: "right", verticalAlign: "top" };
-            tr.appendChild(makeEl(doc, "td", cStyle, r.date));
-            tr.appendChild(makeEl(doc, "td", cStyle, r.docNo));
-            tr.appendChild(makeEl(doc, "td", cStyle, r.aitiologia));
-            tr.appendChild(makeEl(doc, "td", cStyle, r.branchCode));
-            tr.appendChild(makeEl(doc, "td", nStyle, r.debit ? fmtMoney(r.debit) : "-"));
-            tr.appendChild(makeEl(doc, "td", nStyle, r.credit ? fmtMoney(r.credit) : "-"));
-            tr.appendChild(makeEl(doc, "td", nStyle, fmtMoney(r.progDebit)));
-            tr.appendChild(makeEl(doc, "td", nStyle, fmtMoney(r.progCredit)));
-            tr.appendChild(makeEl(doc, "td", { padding: "7px 6px", borderBottom: "1px solid #cbd5e1", textAlign: "right", fontWeight: "bold", verticalAlign: "top" }, fmtMoney(r.running)));
-            tbody.appendChild(tr);
-        });
-        tbl.appendChild(tbody);
-        body.appendChild(tbl);
-
-        var tot = makeEl(doc, "div", { marginTop: "14px", textAlign: "right", fontSize: "13px", fontWeight: "bold" });
-        tot.appendChild(makeEl(doc, "div", null, "Σύνολο Χρεώσεων: " + fmtMoney(state.totalDebit)));
-        tot.appendChild(makeEl(doc, "div", null, "Σύνολο Πιστώσεων: " + fmtMoney(state.totalCredit)));
-        tot.appendChild(makeEl(doc, "div", null, "Τελικό Υπόλοιπο: " + fmtMoney(state.balance)));
-        body.appendChild(tot);
-
-        win.focus();
-        setTimeout(function () { win.print(); }, 250);
-    }
-
-    function emailLedger() {
-        var state = getSafeLedgerState();
-        var c = state.customer || {};
-        var to = prompt("Email παραλήπτη:", c.email || "");
-        if (!to) return;
-
-        var nl = String.fromCharCode(10);
-        var visibleRows = (state.rows || []).slice(-120);
-        var lines = visibleRows.map(function (r) {
-            return r.date + " | Αρ.Παρ: " + r.docNo + " | " + r.aitiologia + " | Κατ: " + r.branchCode + " | Χρ: " + fmtMoney(r.debit) + " | Πιστ: " + fmtMoney(r.credit) + " | Προοδ.Χρ: " + fmtMoney(r.progDebit) + " | Προοδ.Πιστ: " + fmtMoney(r.progCredit) + " | Υπόλ: " + fmtMoney(r.running);
-        });
-        if ((state.rows || []).length > visibleRows.length) {
-            lines.unshift("(...εμφανίζονται οι τελευταίες " + visibleRows.length + " κινήσεις από " + state.rows.length + "...)");
-        }
-
-        var tenantName = getActiveCompanyLabel();
-        var subject = "Καρτέλα Πελάτη - " + (c.name || "Πελάτης") + (tenantName ? " (" + tenantName + ")" : "");
-        var bodyText =
-            "Πελάτης: " + (c.name || "") + (c.afm ? " - ΑΦΜ: " + c.afm : "") + nl + nl +
-            (lines.length ? lines.join(nl) : "Δεν υπάρχουν κινήσεις.") + nl + nl +
-            "Σύνολο Χρεώσεων: " + fmtMoney(state.totalDebit) + nl +
-            "Σύνολο Πιστώσεων: " + fmtMoney(state.totalCredit) + nl +
-            "Τελικό Υπόλοιπο: " + fmtMoney(state.balance) +
-            (tenantName ? nl + nl + tenantName : "");
-
-        var gmailUrl =
-            "https://mail.google.com/mail/?view=cm&fs=1&tf=1" +
-            "&to=" + encodeURIComponent(to.trim()) +
-            "&su=" + encodeURIComponent(subject) +
-            "&body=" + encodeURIComponent(bodyText);
-
-        window.open(gmailUrl, "_blank", "noopener,noreferrer");
-    }
-
-    function ensureModal() {
-        var existing = document.getElementById("tritonCustomerLedgerModal");
-        if (existing) return existing;
-
-        var overlay = makeEl(document, "div", {
-            position: "fixed",
-            left: "0", top: "0", right: "0", bottom: "0",
-            zIndex: "2147483647",
-            backgroundColor: "rgba(0, 45, 92, 0.72)",
-            display: "none",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "16px",
-            fontFamily: "Segoe UI, sans-serif"
-        });
-        overlay.id = "tritonCustomerLedgerModal";
-
-        var box = makeEl(document, "div", {
-            backgroundColor: "#ffffff",
-            width: "100%",
-            maxWidth: "1180px",
-            maxHeight: "90vh",
-            borderRadius: "16px",
-            overflow: "hidden",
-            display: "flex",
-            flexDirection: "column",
-            boxShadow: "0 25px 50px -12px rgba(0, 45, 92, 0.45)",
-            border: "2px solid #00b4d8"
-        });
-
-        var header = makeEl(document, "div", {
-            background: "linear-gradient(90deg, #002d5c 0%, #0077b6 100%)",
-            color: "#ffffff",
-            padding: "15px 22px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center"
-        });
-        header.appendChild(makeEl(document, "div", { fontSize: "17px", fontWeight: "bold" }, "ΚΑΡΤΕΛΑ ΠΕΛΑΤΗ - TRITON ERP"));
-
-        var closeTop = makeEl(document, "button", {
-            backgroundColor: "rgba(255,255,255,0.16)",
-            color: "#ffffff",
-            border: "1px solid rgba(255,255,255,0.3)",
-            width: "34px", height: "34px",
-            borderRadius: "8px",
-            fontSize: "16px",
-            cursor: "pointer",
-            fontWeight: "bold"
-        }, "X");
-        closeTop.type = "button";
-        header.appendChild(closeTop);
-
-        var body = makeEl(document, "div", {
-            padding: "20px 22px",
-            overflowY: "auto",
-            flex: "1",
-            backgroundColor: "#f4f9fc"
-        });
-
-        var infoCard = makeEl(document, "div", {
-            backgroundColor: "#ffffff",
-            border: "1px solid #90e0ef",
-            borderLeft: "5px solid #00b4d8",
-            borderRadius: "10px",
-            padding: "12px 16px",
-            marginBottom: "16px",
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: "10px",
-            fontSize: "13px",
-            color: "#002d5c"
-        });
-        infoCard.id = "tclCustHeader";
-
-        var tableWrap = makeEl(document, "div", { fontSize: "12px", overflowX: "auto" });
-        tableWrap.id = "tclTableWrap";
-
-        var summary = makeEl(document, "div", {
-            marginTop: "16px",
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: "14px",
-            flexWrap: "wrap"
-        });
-        summary.id = "tclSummary";
-
-        body.appendChild(infoCard);
-        body.appendChild(tableWrap);
-        body.appendChild(summary);
-
-        var footer = makeEl(document, "div", {
-            backgroundColor: "#ffffff",
-            borderTop: "1px solid #cde7f3",
-            padding: "14px 22px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: "12px",
-            flexWrap: "wrap"
-        });
-
-        var leftBtns = makeEl(document, "div", { display: "flex", gap: "10px", flexWrap: "wrap" });
-        var btnPrint = makeEl(document, "button", {
-            backgroundColor: "#0077b6", color: "#ffffff", border: "none",
-            borderRadius: "10px", padding: "10px 18px", fontWeight: "bold", fontSize: "13px", cursor: "pointer"
-        }, "Εκτύπωση Καρτέλας");
-        btnPrint.type = "button";
-        btnPrint.onclick = printLedger;
-
-        var btnEmail = makeEl(document, "button", {
-            backgroundColor: "#002d5c", color: "#90e0ef", border: "1px solid #00b4d8",
-            borderRadius: "10px", padding: "10px 18px", fontWeight: "bold", fontSize: "13px", cursor: "pointer"
-        }, "Αποστολή σε Email");
-        btnEmail.type = "button";
-        btnEmail.onclick = emailLedger;
-
-        leftBtns.appendChild(btnPrint);
-        leftBtns.appendChild(btnEmail);
-
-        var btnClose = makeEl(document, "button", {
-            backgroundColor: "#e0f2fe", color: "#002d5c", border: "1px solid #bae6fd",
-            borderRadius: "10px", padding: "10px 18px", fontWeight: "bold", fontSize: "13px", cursor: "pointer"
-        }, "Κλείσιμο");
-        btnClose.type = "button";
-
-        footer.appendChild(leftBtns);
-        footer.appendChild(btnClose);
-
-        box.appendChild(header);
-        box.appendChild(body);
-        box.appendChild(footer);
-        overlay.appendChild(box);
-        document.body.appendChild(overlay);
-
-        var closeFn = function () { overlay.style.display = "none"; };
-        closeTop.onclick = closeFn;
-        btnClose.onclick = closeFn;
-        overlay.addEventListener("click", function (e) { if (e.target === overlay) closeFn(); });
-
-        return overlay;
-    }
-
-    async function fetchRowsSafe(sb, table, tenantId) {
-        if (!sb || typeof sb.from !== "function") return [];
-        try {
-            var q = sb.from(table).select("*").limit(2000);
-            if (tenantId) q = q.eq("tenant_id", tenantId);
-            var res = await q;
-            if (!res.error && Array.isArray(res.data)) return res.data;
-            if (res.error && tenantId) {
-                var fb = await sb.from(table).select("*").limit(2000);
-                if (!fb.error && Array.isArray(fb.data)) return fb.data;
-            }
-        } catch (err) {
-            console.warn("Fetch error on " + table, err);
-        }
-        return [];
-    }
-
-    async function fetchTxByCustomerIdDirect(sb, custId, tenantId) {
-        if (!sb || typeof sb.from !== "function" || !custId) return [];
-        try {
-            var txTable = getContractTable("transactions", "transactions");
-            var q = sb.from(txTable).select("*").eq("customer_id", custId);
-            if (tenantId) q = q.eq("tenant_id", tenantId);
-            var res = await q;
-            if (!res.error && Array.isArray(res.data)) return res.data;
-        } catch (err) {
-            console.warn("Direct tx fetch error", err);
-        }
-        return [];
-    }
-
-    function renderStatCard(label, value, isBalance) {
-        var card = makeEl(document, "div", {
-            backgroundColor: isBalance ? "#002d5c" : "#ffffff",
-            border: isBalance ? "1px solid #00b4d8" : "1px solid #90e0ef",
-            borderRadius: "10px",
-            padding: "10px 16px",
-            minWidth: "160px",
-            textAlign: "right"
-        });
-        card.appendChild(makeEl(document, "div", {
-            fontSize: "11px", color: isBalance ? "#90e0ef" : "#475569", fontWeight: "bold"
-        }, label));
-        card.appendChild(makeEl(document, "div", {
-            fontSize: "16px", color: isBalance ? "#48cae4" : "#002d5c", fontWeight: "bold", marginTop: "2px"
-        }, value));
-        return card;
-    }
-
-    async function runLedgerPopup(overrideInput) {
-        var tenantId = getActiveTenantId();
-        var customer = getCurrentCustomer(overrideInput);
-        var modal = ensureModal();
-        modal.style.display = "flex";
-
-        var hdr = document.getElementById("tclCustHeader");
-        var wrap = document.getElementById("tclTableWrap");
-        var sum = document.getElementById("tclSummary");
-
-        hdr.textContent = "";
-        hdr.appendChild(makeEl(document, "div", null, "Πελάτης: " + (customer.name || "Δεν επιλέχθηκε")));
-        hdr.appendChild(makeEl(document, "div", null, "ΑΦΜ: " + (customer.afm || "-")));
-        hdr.appendChild(makeEl(document, "div", null, "Email: " + (customer.email || "-")));
-        hdr.appendChild(makeEl(document, "div", null, "Τηλέφωνο / Πόλη: " + ([customer.phone, customer.city].filter(Boolean).join(" - ") || "-")));
-
-        wrap.textContent = "";
-        wrap.appendChild(makeEl(document, "div", { padding: "20px", textAlign: "center", color: "#0077b6", fontWeight: "bold" }, "Αναζήτηση κινήσεων στο Supabase..."));
-        sum.textContent = "";
-
-        var sb = getSb();
-        var customersTable = getContractTable("customers", "customers");
-        var transactionsTable = getContractTable("transactions", "transactions");
-        var invoicesTable = getContractTable("invoices", "invoices");
-
-        var customersList = await fetchRowsSafe(sb, customersTable, tenantId);
-        var allTx = await fetchRowsSafe(sb, transactionsTable, tenantId);
-        if (!allTx.length) allTx = await fetchRowsSafe(sb, invoicesTable, tenantId);
-        var allItems = await fetchRowsSafe(sb, "transaction_items", tenantId);
-
-        var normId = String(customer.id || "").trim().toLowerCase();
-        var normName = String(customer.name || "").trim().toLowerCase();
-        var normAfm = String(customer.afm || "").replace(/\D/g, "");
-
-        var matchedCust = null;
-        for (var i = 0; i < customersList.length; i++) {
-            var cObj = customersList[i];
-            if (tenantId && cObj.tenant_id && String(cObj.tenant_id) !== tenantId) continue;
-            var cId = String(cObj.id || cObj.customer_id || "").trim().toLowerCase();
-            var cName = String(cObj.name || cObj.customer_name || cObj.company_name || cObj.onomasia || "").trim().toLowerCase();
-            var cAfm = String(cObj.afm || cObj.customer_afm || cObj.tax_id || cObj.vat_number || "").replace(/\D/g, "");
-            if ((normId && cId === normId) || (normAfm && cAfm && cAfm === normAfm) || (normName && cName && (cName === normName || cName.indexOf(normName) !== -1 || normName.indexOf(cName) !== -1))) {
-                matchedCust = cObj;
-                break;
-            }
-        }
-
-        if (matchedCust) {
-            if (!customer.id) customer.id = String(matchedCust.id || matchedCust.customer_id || "").trim();
-            if (!customer.name) customer.name = String(matchedCust.name || matchedCust.customer_name || matchedCust.company_name || matchedCust.onomasia || "").trim();
-            if (!customer.afm) customer.afm = String(matchedCust.afm || matchedCust.customer_afm || matchedCust.tax_id || matchedCust.vat_number || "").replace(/\D/g, "");
-            if (!customer.email) customer.email = String(matchedCust.email || "").trim();
-            if (!customer.phone) customer.phone = String(matchedCust.phone || matchedCust.telephone || "").trim();
-            if (!customer.city) customer.city = String(matchedCust.city || matchedCust.area || "").trim();
-            customer.tenant_id = matchedCust.tenant_id || tenantId || null;
-        }
-
-        normId = String(customer.id || "").trim().toLowerCase();
-        normName = String(customer.name || "").trim().toLowerCase();
-        normAfm = String(customer.afm || "").replace(/\D/g, "");
-
-        hdr.textContent = "";
-        hdr.appendChild(makeEl(document, "div", null, "Πελάτης: " + (customer.name || "Δεν επιλέχθηκε")));
-        hdr.appendChild(makeEl(document, "div", null, "ΑΦΜ: " + (customer.afm || "-")));
-        hdr.appendChild(makeEl(document, "div", null, "Email: " + (customer.email || "-")));
-        hdr.appendChild(makeEl(document, "div", null, "Τηλέφωνο / Πόλη: " + ([customer.phone, customer.city].filter(Boolean).join(" - ") || "-")));
-
-        var itemsByTx = {};
-        for (var j = 0; j < allItems.length; j++) {
-            var it = allItems[j];
-            if (tenantId && it.tenant_id && String(it.tenant_id) !== tenantId) continue;
-            var tId = String(it.transaction_id || "").trim().toLowerCase();
-            if (!tId) continue;
-            if (!itemsByTx[tId]) itemsByTx[tId] = [];
-            itemsByTx[tId].push(it);
-        }
-
-        var rawRows = allTx.filter(function (r) {
-            if (!normId && !normName && !normAfm) return false;
-            if (tenantId && r.tenant_id && String(r.tenant_id) !== tenantId) return false;
-            var rCustId = String(r.customer_id || "").trim().toLowerCase();
-            var rAfm = String(r.customer_afm || r.afm || r.vat_number || "").replace(/\D/g, "");
-            var rName = String(r.customer_name || r.customer || r.onomasia || r.name || "").trim().toLowerCase();
-            if (normId && rCustId && rCustId === normId) return true;
-            if (normAfm && rAfm && rAfm === normAfm) return true;
-            if (normName && rName && (rName === normName || rName.indexOf(normName) !== -1 || normName.indexOf(rName) !== -1)) return true;
-            return false;
-        });
-
-        if (!rawRows.length && customer.id) {
-            rawRows = await fetchTxByCustomerIdDirect(sb, customer.id, tenantId);
-        }
-
-        var running = 0;
-        var totalDebit = 0;
-        var totalCredit = 0;
-        var normalized = [];
-
-        rawRows.forEach(function (r) {
-            var typeStr = String(r.type || r.doc_type || r.kind || r["Αιτιολογία"] || "").toLowerCase();
-            var rawAmount = Number(r.amount !== undefined ? r.amount : (r.total !== undefined ? r.total : (r.grand_total !== undefined ? r.grand_total : (r.final_amount || 0))));
-            var isCredit =
-                Number(r.credit || r["Πίστωση"] || 0) > 0 ||
-                /πιστωτ|εισπραξ|πληρωμ|payment|credit|receipt/.test(typeStr) ||
-                rawAmount < 0;
-
-            var debit = Number(r.debit || r["Χρέωση"] || (!isCredit ? Math.abs(rawAmount) : 0));
-            var credit = Number(r.credit || r["Πίστωση"] || (isCredit ? Math.abs(rawAmount) : 0));
-
-            totalDebit += debit;
-            totalCredit += credit;
-            running += (debit - credit);
-
-            var rawBranch = r.branch_name || r["Κατάστημα"] || "";
-            var txKey = String(r.id || "").trim().toLowerCase();
-            var txLines = itemsByTx[txKey] || [];
-
-            normalized.push({
-                date: fmtDate(r.issue_date || r["Ημερομηνία"] || r.date || r.invoice_date || r.created_at),
-                docNo: extractDocNumber(r),
-                aitiologia: extractAitiologia(r),
-                branchCode: extractBranchCode(rawBranch),
-                items: txLines,
-                debit: debit,
-                credit: credit,
-                progDebit: totalDebit,
-                progCredit: totalCredit,
-                running: running
-            });
-        });
-
-        lastLedgerState = { tenant_id: tenantId || null, customer: customer, rows: normalized, totalDebit: totalDebit, totalCredit: totalCredit, balance: running };
-        window.lastLedgerState = lastLedgerState;
-
-        wrap.textContent = "";
-        if (!normalized.length) {
-            wrap.appendChild(makeEl(document, "div", {
-                backgroundColor: "#ffffff", padding: "24px", borderRadius: "10px", textAlign: "center", color: "#475569"
-            }, "Δεν βρέθηκαν καταχωρημένες κινήσεις για τον πελάτη " + (customer.name || customer.afm || "-") + "."));
-        } else {
-            var tbl = makeEl(document, "table", {
-                width: "100%", borderCollapse: "collapse", backgroundColor: "#ffffff",
-                borderRadius: "10px", overflow: "hidden", boxShadow: "0 2px 8px rgba(0, 45, 92, 0.06)"
-            });
-
-            var thead = makeEl(document, "thead");
-            var thr = makeEl(document, "tr");
-            var cols = [
-                "Ημερομηνία", "Αρ. Παραστατικού", "Αιτιολογία", "Κατάστημα",
-                "Χρέωση", "Πίστωση", "Χρέωση (Προοδ.)", "Πίστωση (Προοδ.)", "Υπόλοιπο"
-            ];
-            cols.forEach(function (colTitle, cIdx) {
-                var th = makeEl(document, "th", {
-                    backgroundColor: "#002d5c", color: "#90e0ef",
-                    textAlign: cIdx >= 4 ? "right" : "left", padding: "10px 9px", fontSize: "11px", whiteSpace: "nowrap"
-                }, colTitle);
-                thr.appendChild(th);
-            });
-            thead.appendChild(thr);
-            tbl.appendChild(thead);
-
-            var tbody = makeEl(document, "tbody");
-            normalized.forEach(function (row, rowIdx) {
-                var tr = makeEl(document, "tr", { backgroundColor: rowIdx % 2 === 1 ? "#f0f9ff" : "#ffffff" });
-                var cellStyle = { padding: "9px 9px", borderBottom: "1px solid #e2e8f0", color: "#002d5c", verticalAlign: "top" };
-                var numStyle = { padding: "9px 9px", borderBottom: "1px solid #e2e8f0", color: "#002d5c", textAlign: "right", verticalAlign: "top", whiteSpace: "nowrap" };
-
-                tr.appendChild(makeEl(document, "td", cellStyle, row.date));
-                tr.appendChild(makeEl(document, "td", cellStyle, row.docNo));
-
-                var aitiTd = makeEl(document, "td", cellStyle);
-                var topLine = makeEl(document, "div", { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" });
-                topLine.appendChild(makeEl(document, "span", { fontWeight: "600" }, row.aitiologia));
-
-                if (row.items && row.items.length > 0) {
-                    var toggleBtn = makeEl(document, "button", {
-                        backgroundColor: "#e0f2fe", color: "#002d5c", border: "1px solid #00b4d8",
-                        borderRadius: "6px", padding: "2px 8px", fontSize: "11px", fontWeight: "bold", cursor: "pointer"
-                    }, "Είδη (" + row.items.length + ")");
-                    toggleBtn.type = "button";
-
-                    var itemsBox = makeEl(document, "div", {
-                        display: "none", marginTop: "6px", padding: "6px 8px",
-                        backgroundColor: "#f8fafc", border: "1px solid #90e0ef", borderRadius: "6px", fontSize: "11px"
-                    });
-                    row.items.forEach(function (it) {
-                        var qty = Number(it.quantity || 0);
-                        var prc = Number(it.price || 0);
-                        var tot = (!isNaN(Number(it.total)) && Number(it.total) !== 0) ? Number(it.total) : (qty * prc);
-                        itemsBox.appendChild(makeEl(document, "div", null, (it.product_name || "-") + " | Ποσ: " + qty + " | Τιμή: " + fmtMoney(prc) + " | Σύνολο: " + fmtMoney(tot)));
-                    });
-
-                    toggleBtn.onclick = function () {
-                        var isOpen = itemsBox.style.display === "block";
-                        itemsBox.style.display = isOpen ? "none" : "block";
-                        toggleBtn.textContent = (isOpen ? "Είδη (" : "Κρύψε (") + row.items.length + ")";
-                    };
-
-                    topLine.appendChild(toggleBtn);
-                    aitiTd.appendChild(topLine);
-                    aitiTd.appendChild(itemsBox);
-                } else {
-                    aitiTd.appendChild(topLine);
-                  
-  </script>                
+                 
                   
               <!-- Αναλυτική έκδοση παραθύρου καρτέλας κινήσεων πελάτη - TRITON ERP -->
-<script>
+ <script>
 (function () {
     // Fallback στοιχεία σύνδεσης Supabase μόνο αν δεν έχει αρχικοποιηθεί client από το hub/σελίδα
     var FALLBACK_SUPABASE_URL = "https://pizzmcznytsfqlxnttbv.supabase.co";
@@ -7285,16 +7331,15 @@ window.addNewRowWithData = addNewRowWithData;
     }
 
     // Επιστρέφει τον ενεργό client της Supabase (ή δημιουργεί fallback μόνο αν λείπει)
-    function getSb() {
-        if (window.client && typeof window.client.from === "function") return window.client;
-        if (window._supabase && typeof window._supabase.from === "function") return window._supabase;
-        if (window.supabase && typeof window.supabase.createClient === "function") {
-            window.client = window.supabase.createClient(FALLBACK_SUPABASE_URL, FALLBACK_SUPABASE_ANON_KEY);
-            return window.client;
-        }
-        return null;
+   function getSb() {
+    if (window.client && typeof window.client.from === "function") return window.client;
+    if (window._supabase && typeof window._supabase.from === "function") return window._supabase;
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+        window.client = window.supabase.createClient(FALLBACK_SUPABASE_URL, FALLBACK_SUPABASE_ANON_KEY);
+        return window.client;
     }
-
+    return null;
+}
     // Βοηθητικός έλεγχος τιμών από λίστα IDs στοιχείων DOM
     function getValByIds(ids) {
         var found = "";
@@ -8007,7 +8052,7 @@ window.addNewRowWithData = addNewRowWithData;
   
  <!--  Κλείδωμα & Διαχείριση Κλικ Καρτέλας Πελάτη (ή Φρουρός Καρτέλας Πελάτη    -->   
   
-  <script>
+ <script>
 //<![CDATA[
 (function () {
     var FALLBACK_SUPABASE_URL = "https://pizzmcznytsfqlxnttbv.supabase.co";
@@ -8755,11 +8800,11 @@ window.addNewRowWithData = addNewRowWithData;
     }
 })();
 //]]>
-</script>
+</script>  
   
-  <!--  Διαχείριση παραληπτών email​    -->   
+  <!--  Διαχείριση παραληπτών email    -->   
   
-  <script>
+   <script>
 //<![CDATA[
 (function () {
     var BASE_INV_STORAGE_KEY = "triton_invoice_recipients_v1";
@@ -9501,7 +9546,7 @@ window.addNewRowWithData = addNewRowWithData;
 //]]>
 </script>
   
-   <!--  Καρτέλας Υποκαταστημάτων    --> 
+    <!--  Καρτέλας Υποκαταστημάτων    --> 
   
   <script>
 //<![CDATA[
@@ -10212,7 +10257,7 @@ window.addNewRowWithData = addNewRowWithData;
   
    <!--  μεταφορέας παραγγελίας στο παραστατικό    --> 
   
-  <script>
+   <script>
 //<![CDATA[
 (function () {
     var tritonPrintTimer = null;
@@ -10471,7 +10516,6 @@ window.addNewRowWithData = addNewRowWithData;
 })();
 //]]>
 </script>
-  
   
    <!--  ΣΤΕΛΝΕΙ ΤΗΝ ΚΑΡΤΕΛΑ ΠΕΛΑΤΗ ΣΕ ΕΜΑΙΛ ΚΑΙ ΕΚΤΥΠΩΤΗ    --> 
   
@@ -11781,10 +11825,8 @@ window.addNewRowWithData = addNewRowWithData;
 //]]>
 </script>
   
-  
-  
-   <!--  γέφυρα myDATA + υπενθύμιση σειράς + συγχρονισμός αριθμού).    --> 
-  
+   
+   
   
   
 </body>

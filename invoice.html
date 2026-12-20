@@ -11837,7 +11837,7 @@ window.__TRITON_FALLBACK_SB = {
     row.style.setProperty("align-items", "end", "important");
   }
 
-  function floatCustomerDropdown() {
+   function floatCustomerDropdown() {
     const cust = document.getElementById("custName");
     const dd = document.getElementById("customer-dropdown");
     if (!cust || !dd) return;
@@ -11847,11 +11847,21 @@ window.__TRITON_FALLBACK_SB = {
     }
 
     const r = cust.getBoundingClientRect();
+    const w = Math.max(260, Math.round(r.width));
+    const left = Math.max(8, Math.min(Math.round(r.left), window.innerWidth - w - 8));
+    const top = Math.round(r.bottom + 4);
+
     dd.style.setProperty("position", "fixed", "important");
-    dd.style.setProperty("top", (r.bottom + 4) + "px", "important");
-    dd.style.setProperty("left", r.left + "px", "important");
-    dd.style.setProperty("width", r.width + "px", "important");
+    dd.style.setProperty("top", top + "px", "important");
+    dd.style.setProperty("left", left + "px", "important");
+    dd.style.setProperty("width", w + "px", "important");
+    dd.style.setProperty("min-width", w + "px", "important");
+    dd.style.setProperty("max-width", w + "px", "important");
     dd.style.setProperty("right", "auto", "important");
+    dd.style.setProperty("bottom", "auto", "important");
+    dd.style.setProperty("margin", "0", "important");
+    dd.style.setProperty("transform", "none", "important");
+    dd.style.setProperty("box-sizing", "border-box", "important");
     dd.style.setProperty("max-height", "260px", "important");
     dd.style.setProperty("overflow-y", "auto", "important");
     dd.style.setProperty("background", "#ffffff", "important");

@@ -11887,8 +11887,38 @@ window.__TRITON_FALLBACK_SB = {
   window.addEventListener("resize", floatCustomerDropdown);
 })();
 </script>  
-   
-  
-  
+   <script>  
+  async function loadTenantHeaderFromSupabase() {
+  const client = window.client || window.supabaseClient;
+  const tenantId = window.activeTenantId || localStorage.getItem("activeTenantId");
+  if (!client || !tenantId) return;
+
+  const { data, error } = await client
+    .from("tenants")
+    .select("name, afm, doy, gemi, phone, email, website, logo_url, subscription_expires")
+    .eq("id", tenantId)
+    .maybeSingle();
+
+  if (error || !data) return;
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && val) el.textContent = val;
+  };
+
+  setText("compName", data.name);
+  setText("compAfm", data.afm);
+  setText("compDoy", data.doy);
+  setText("compGemi", data.gemi);
+  setText("compPhone", data.phone);
+  setText("compEmail", data.email);
+  setText("compWeb", data.website);
+
+  const logoBox = document.getElementById("invoiceLogoBox");
+  if (logoBox && data.logo_url) {
+    logoBox.innerHTML = `<img src="${data.logo_url}" alt="${data.name || "Logo"}" style="max-height:76px; max-width:100%; object-fit:contain;">`;
+  }
+}
+ </script>   
 </body>
 </html>

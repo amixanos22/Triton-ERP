@@ -206,32 +206,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     .btn-save:hover { transform: translateY(-2px); filter: brightness(1.1); }
 
-.customer-section .input-group:has(#custName) {
-    position: relative !important;
-}
+    #customer-dropdown {
+        position: absolute; top: 100%; left: 0; width: 100%; z-index: 9999;
+        background: white !important; border: 1px solid #0ea5e9 !important;
+        border-radius: 8px; box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        max-height: 250px; overflow-y: auto;
+    }
+    #customer-dropdown div { padding: 10px; cursor: pointer; }
+    #customer-dropdown div:hover { background-color: #f0f9ff !important; color: #0369a1 !important; }
 
-#customer-dropdown {
-  display: none;
-  max-height: 250px;
-  overflow-y: auto;
-  background: #ffffff;
-  border: 1px solid #00b4d8;
-  border-radius: 8px;
-  box-shadow: 0 10px 20px rgba(2, 132, 199, 0.16);
-}
-#customer-dropdown div {
-  padding: 10px 12px;
-  cursor: pointer;
-  border-bottom: 1px solid #e0f2fe;
-  color: #0f172a;
-}
-#customer-dropdown div:last-child {
-  border-bottom: none;
-}
-#customer-dropdown div:hover {
-  background-color: #f0f9ff;
-  color: #0369a1;
-}
     #connection-status {
         position: fixed;
         bottom: 15px;
@@ -406,7 +389,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <option value="ΤΙΜΟΛΟΓΙΟ ΑΓΟΡΑΣ">ΤΙΜΟΛΟΓΙΟ ΑΓΟΡΑΣ (ΕΞΟΔΟ)</option>
                 <option value="ΔΕΛΤΙΟ ΠΟΣΟΤΙΚΗΣ ΠΑΡΑΛΑΒΗΣ">ΔΕΛΤΙΟ ΠΟΣΟΤΙΚΗΣ ΠΑΡΑΛΑΒΗΣ (ΑΠΟ ΠΡΟΜΗΘΕΥΤΗ)</option>
             </select>
-             <div id="refFieldContainer" style="display: flex; align-items: center; gap: 8px;">
+            <div id="refFieldContainer" style="display: flex; align-items: center; gap: 8px;">
                 <span style="color: #7dd3fc; font-size: 0.75rem; font-weight: bold; white-space: nowrap;">ΑΡ. ΔΕΛΤΙΟΥ:</span>
                 <input type="text" id="externalReference" disabled
                        placeholder="---"
@@ -448,12 +431,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             </button>
         </div>
 
-     <div class="input-group" style="position: relative; min-width: 0;">
-    <label style="font-weight:bold; display:block; margin-bottom:5px;">Επωνυμία / Ονοματεπώνυμο</label>
-    <input type="text" id="custName" placeholder="Αναζήτηση..." oninput="window.handleCustomerSearch && window.handleCustomerSearch(this)" autocomplete="off" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
-    <div id="customer-dropdown" style="display:none;"></div>
-    <datalist id="customersList"></datalist>
-</div>
+        <div style="display: flex; flex-direction: column; gap: 15px;">
+            <div style="display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr; gap: 15px; align-items: flex-end;">
+                <div class="input-group">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Επωνυμία / Ονοματεπώνυμο</label>
+                    <input type="text" id="custName" placeholder="Αναζήτηση..." oninput="window.handleCustomerSearch && window.handleCustomerSearch(this)" autocomplete="off" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                    <datalist id="customersList"></datalist>
+                </div>
 
                 <div class="input-group">
                     <div style="display: flex; gap: 5px;">
@@ -11840,29 +11824,10 @@ window.__TRITON_FALLBACK_SB = {
 })();
 //]]>
 </script>
-  <script>
-function positionCustomerDropdown() {
-  const inp = document.getElementById("custName");
-  const dd = document.getElementById("customer-dropdown");
-  if (!inp || !dd) return;
-
-  const hasItems = dd.children.length > 0 || dd.textContent.trim().length > 0;
-  if (!hasItems) {
-    dd.style.display = "none";
-    return;
-  }
-
-  const r = inp.getBoundingClientRect();
-  dd.style.position = "fixed";
-  dd.style.top = `${r.bottom + 4}px`;
-  dd.style.left = `${r.left}px`;
-  dd.style.width = `${r.width}px`;
-  dd.style.right = "auto";
-  dd.style.zIndex = "99999";
-  dd.style.display = "block";
-}   
+  
    
- </script> 
+   
+  
   
 </body>
 </html>

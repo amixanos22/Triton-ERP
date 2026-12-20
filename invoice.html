@@ -3670,12 +3670,13 @@ window.finalizeAndPrint = function (event) {
         }
     }
 
-    function readPendingInvoiceOrderPayload() {
+  function readPendingInvoiceOrderPayload() {
         let orderData = null;
-        const p = _getTenantStoragePrefix();
+        const p = typeof _getTenantStoragePrefix === "function" ? _getTenantStoragePrefix() : "";
 
         try {
-            const rawSession = sessionStorage.getItem(p + "triton_order_for_invoice") || sessionStorage.getItem("triton_order_for_invoice");
+            const rawSession = sessionStorage.getItem(p + "triton_order_for_invoice")
+                || sessionStorage.getItem("triton_order_for_invoice");
             if (rawSession) {
                 const parsed = JSON.parse(rawSession);
                 const candidate = parsed && parsed.data ? parsed.data : parsed;
@@ -3687,20 +3688,26 @@ window.finalizeAndPrint = function (event) {
 
         if (!orderData || typeof orderData !== "object") {
             try {
-                const rawBackup = localStorage.getItem(p + "triton_order_for_invoice_backup") || localStorage.getItem("triton_order_for_invoice_backup");
+                const rawBackup = localStorage.getItem(p + "triton_order_for_invoice_backup")
+                    || localStorage.getItem("triton_order_for_invoice_backup");
                 if (rawBackup) {
                     const parsedBackup = JSON.parse(rawBackup);
                     const candidate = parsedBackup && parsedBackup.data ? parsedBackup.data : parsedBackup;
                     const ts = parsedBackup && parsedBackup.ts ? Number(parsedBackup.ts) : 0;
-                    if (candidate && typeof candidate === "object" && _isSameTenantRecord(candidate) && (!ts || (Date.now() - ts) < 1000 * 60 * 30)) {
+                    const fresh = !ts || (Date.now() - ts) < 1000 * 60 * 30;
+                    if (candidate && typeof candidate === "object" && _isSameTenantRecord(candidate) && fresh) {
                         orderData = candidate;
                     }
                 }
             } catch (_) {}
         }
 
-        const fb = readRouteFallbackFromStorage();
-        if (!orderData && (tritonSanitizeRouteText(fb.distribution) || tritonSanitizeRouteText(fb.transporter) || tritonSanitizeRouteText(fb.branch))) {
+        const fb = typeof readRouteFallbackFromStorage === "function" ? readRouteFallbackFromStorage() : {};
+        if (!orderData && (
+            tritonSanitizeRouteText(fb.distribution) ||
+            tritonSanitizeRouteText(fb.transporter) ||
+            tritonSanitizeRouteText(fb.branch)
+        )) {
             orderData = {};
         }
 
@@ -3723,6 +3730,7 @@ window.finalizeAndPrint = function (event) {
     }
 
     function applyRouteFieldsWithRetry(orderData) {
+        if (typeof hideUnwantedBottomButtonsAndAddRouteFields !== "function") return;
         hideUnwantedBottomButtonsAndAddRouteFields(orderData);
         [200, 600, 1200].forEach(delay => {
             setTimeout(() => {
@@ -3732,16 +3740,16 @@ window.finalizeAndPrint = function (event) {
     }
 
     async function hydrateInvoiceFromOrder(explicitOrder) {
-        if (__tritonImportDone && !explicitOrder) return;
+        if (window.__tritonImportDone && !explicitOrder) return;
         const orderData = (explicitOrder && typeof explicitOrder === "object")
             ? explicitOrder
             : readPendingInvoiceOrderPayload();
 
         applyRouteFieldsWithRetry(orderData);
         if (!orderData) return;
-        if (!_isSameTenantRecord(orderData)) return;
+        if (typeof _isSameTenantRecord === "function" && !_isSameTenantRecord(orderData)) return;
 
-        __tritonImportDone = true;
+        window.__tritonImportDone = true;
 
         const targetBranch = tritonSanitizeRouteText(
             orderData.deliveryPlace ||
@@ -3755,10 +3763,14 @@ window.finalizeAndPrint = function (event) {
             custEl.value = orderData.customerName;
             custEl.dispatchEvent(new Event("input", { bubbles: true }));
             custEl.dispatchEvent(new Event("change", { bubbles: true }));
-            clickCustomerSuggestionCard(orderData.customerName);
+            if (typeof clickCustomerSuggestionCard === "function") {
+                clickCustomerSuggestionCard(orderData.customerName);
+            }
         }
 
-        fillCustomerDetailsIfPresent(orderData.customer);
+        if (typeof fillCustomerDetailsIfPresent === "function") {
+            fillCustomerDetailsIfPresent(orderData.customer);
+        }
 
         if (orderData.customer && (orderData.customer.id || orderData.customer.afm || orderData.customerName)) {
             window.currentCustomer = Object.assign({}, window.currentCustomer || {}, orderData.customer);
@@ -3776,7 +3788,7 @@ window.finalizeAndPrint = function (event) {
 
         [250, 700, 1400].forEach(delay => {
             setTimeout(() => {
-                const el = getInvoiceBranchField();
+                const el = typeof getInvoiceBranchField === "function" ? getInvoiceBranchField() : null;
                 if (!el) return;
                 const cur = clean(el.value);
                 if (!cur || (cur === "ΕΔΡΑ" && targetBranch !== "ΕΔΡΑ") || cur !== targetBranch) {
@@ -3818,13 +3830,13 @@ window.finalizeAndPrint = function (event) {
             window.calculateTotal();
         }
 
-        closeDeliveryPopup();
-        tritonCloseAllItemDropdowns();
-        [150, 450, 900].forEach(delay => {
-            setTimeout(tritonCloseAllItemDropdowns, delay);
-        });
+        if (typeof closeDeliveryPopup === "function") closeDeliveryPopup();
+        if (typeof tritonCloseAllItemDropdowns === "function") {
+            tritonCloseAllItemDropdowns();
+            [150, 450, 900].forEach(delay => setTimeout(tritonCloseAllItemDropdowns, delay));
+        }
 
-        clearPendingInvoiceRouteStorage();
+        // Κράτα το backup μέχρι να αποθηκευτεί το τιμολόγιο (ή καθάρισέ το μετά από 2s αν θέλεις)
     }
 
     window.fillCustomerDetailsIfPresent = fillCustomerDetailsIfPresent;
@@ -3844,221 +3856,215 @@ window.finalizeAndPrint = function (event) {
         hydrateInvoiceFromOrder(null);
     }
 })();
-//]]>
-</script>
-  
- <!-- χειριστής υποκαταστημάτων, ειδικών παραστατικών & καταχώρισης τιμολογίου -->  
+ <!-- χειριστής υποκαταστημάτων, ειδικών παραστατικών & καταχώρισης τιμολογίου -->
   <script>
-//<![CDATA[
-(function () {
-    function _resolveTenantId() {
-        if (typeof window._getActiveTenantInfo === "function") {
-            try {
-                const info = window._getActiveTenantInfo();
-                if (info && (info.id || info.tenant_id)) return info.id || info.tenant_id;
-            } catch (_) {}
-        }
-        return (window.currentTenant && (window.currentTenant.id || window.currentTenant.tenant_id))
-            || window.currentTenantId
-            || null;
-    }
+  (function () {
+      function _resolveTenantId() {
+          if (typeof window._getActiveTenantInfo === "function") {
+              try {
+                  const info = window._getActiveTenantInfo();
+                  if (info && (info.id || info.tenant_id)) return info.id || info.tenant_id;
+              } catch (_) {}
+          }
+          return (window.currentTenant && (window.currentTenant.id || window.currentTenant.tenant_id))
+              || window.currentTenantId
+              || null;
+      }
 
-    function _safeEscape(str) {
-        if (typeof window.escapeHtml === "function") return window.escapeHtml(str);
-        return String(str || "")
-            .replace(/&/g, "&")
-            .replace(/</g, "<")
-            .replace(/>/g, ">")
-            .replace(/"/g, """)
-            .replace(/'/g, "'");
-    }
+      function _safeEscape(str) {
+          if (typeof window.escapeHtml === "function") return window.escapeHtml(str);
+          return String(str || "")
+              .replace(/&/g, "&")
+              .replace(/</g, "<")
+              .replace(/>/g, ">")
+              .replace(/"/g, """)
+              .replace(/'/g, "'");
+      }
 
-   // ΑΝΟΙΓΜΑ POPUP ΜΕ ΥΠΟΚΑΤΑΣΤΗΜΑΤΑ
-    window.toggleBranchPopup = function () {
-        var popup = document.getElementById("branchPopup");
-        if (!popup) return;
+      // ΑΝΟΙΓΜΑ POPUP ΜΕ ΥΠΟΚΑΤΑΣΤΗΜΑΤΑ
+      window.toggleBranchPopup = function () {
+          var popup = document.getElementById("branchPopup");
+          if (!popup) return;
 
-        var branches = Array.isArray(window.currentCustomerBranches) ? window.currentCustomerBranches : [];
+          var branches = Array.isArray(window.currentCustomerBranches) ? window.currentCustomerBranches : [];
 
-        if (popup.style.display === "block") {
-            popup.style.display = "none";
-            return;
-        }
+          if (popup.style.display === "block") {
+              popup.style.display = "none";
+              return;
+          }
 
-        var html = '<div style="padding:10px; background:#f8fafc; font-size:11px; color:#64748b; font-weight:bold; border-bottom:1px solid #e2e8f0;">ΕΠΙΛΟΞΤΕ ΥΠΟΚΑΤΑΣΤΗΜΑ</div>';
+          var html = '<div style="padding:10px; background:#f8fafc; font-size:11px; color:#64748b; font-weight:bold; border-bottom:1px solid #e2e8f0;">ΕΠΙΛΟΞΤΕ ΥΠΟΚΑΤΑΣΤΗΜΑ</div>';
 
-        if (branches.length === 0) {
-            html += '<div style="padding:15px; text-align:center; color:#94a3b8;">Δεν υπάρχουν υποκαταστήματα.</div>';
-        } else {
-            for (var i = 0; i < branches.length; i++) {
-                var b = branches[i];
-                var isObj = b && typeof b === "object";
-                var addr = typeof b === "string" ? b : ((isObj && b.addr) ? b.addr : ((isObj && b.address) ? b.address : ""));
-                var city = (isObj && b.city) ? (", " + b.city) : "";
-                var fullAddr = String(addr + city).trim();
+          if (branches.length === 0) {
+              html += '<div style="padding:15px; text-align:center; color:#94a3b8;">Δεν υπάρχουν υποκαταστήματα.</div>';
+          } else {
+              for (var i = 0; i < branches.length; i++) {
+                  var b = branches[i];
+                  var isObj = b && typeof b === "object";
+                  var addr = typeof b === "string" ? b : ((isObj && b.addr) ? b.addr : ((isObj && b.address) ? b.address : ""));
+                  var city = (isObj && b.city) ? (", " + b.city) : "";
+                  var fullAddr = String(addr + city).trim();
 
-                html +=
-                    '<div class="triton-branch-item" data-addr="' + _safeEscape(fullAddr) + '" ' +
-                    'style="padding:12px; cursor:pointer; border-bottom:1px solid #f1f5f9; font-size:13px;" ' +
-                    'onmouseover="this.style.background=\'#f0f9ff\'" ' +
-                    'onmouseout="this.style.background=\'white\'">' +
-                    "📍 " + _safeEscape(fullAddr) +
-                    "</div>";
-            }
-        }
+                  html +=
+                      '<div class="triton-branch-item" data-addr="' + _safeEscape(fullAddr) + '" ' +
+                      'style="padding:12px; cursor:pointer; border-bottom:1px solid #f1f5f9; font-size:13px; background:white;" ' +
+                      'onmouseover="this.style.background=\'#f0f9ff\'" ' +
+                      'onmouseout="this.style.background=\'white\'">' +
+                      "📍 " + _safeEscape(fullAddr) +
+                      "</div>";
+              }
+          }
 
-        popup.innerHTML = html;
-        popup.style.display = "block";
+          popup.innerHTML = html;
+          popup.style.display = "block";
 
-        popup.querySelectorAll(".triton-branch-item").forEach(function (item) {
-            item.addEventListener("click", function () {
-                window.selectBranch(item.getAttribute("data-addr") || "");
-            });
-        });
-    };
+          popup.querySelectorAll(".triton-branch-item").forEach(function (item) {
+              item.addEventListener("click", function () {
+                  window.selectBranch(item.getAttribute("data-addr") || "");
+              });
+          });
+      };
 
-    // ΕΠΙΛΟΓΗ ΥΠΟΚΑΤΑΣΤΗΜΑΤΟΣ ΑΠΟ ΤΟ POPUP
-    window.selectBranch = function (val) {
-        var input = document.getElementById("deliveryPoint");
-        var popup = document.getElementById("branchPopup");
-        if (input) {
-            input.value = val;
-            input.dispatchEvent(new Event("input", { bubbles: true }));
-            input.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-        if (popup) popup.style.display = "none";
-    };
+      // ΕΠΙΛΟΓΗ ΥΠΟΚΑΤΑΣΤΗΜΑΤΟΣ ΑΠΟ ΤΟ POPUP
+      window.selectBranch = function (val) {
+          var input = document.getElementById("deliveryPoint");
+          var popup = document.getElementById("branchPopup");
+          if (input) {
+              input.value = val;
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+              input.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          if (popup) popup.style.display = "none";
+      };
 
-    // ΚΛΕΙΣΙΜΟ POPUP ΑΝ ΚΑΝΕΙΣ ΚΛΙΚ ΕΞΩ
-    document.addEventListener("click", function (event) {
-        var popup = document.getElementById("branchPopup");
-        var input = document.getElementById("deliveryPoint");
-        if (popup && popup.style.display === "block" && (!input || !input.contains(event.target)) && !popup.contains(event.target)) {
-            popup.style.display = "none";
-        }
-    });
+      // ΚΛΕΙΣΙΜΟ POPUP ΑΝ ΚΑΝΕΙΣ ΚΛΙΚ ΕΞΩ
+      document.addEventListener("click", function (event) {
+          var popup = document.getElementById("branchPopup");
+          var input = document.getElementById("deliveryPoint");
+          if (popup && popup.style.display === "block" && (!input || !input.contains(event.target)) && !popup.contains(event.target)) {
+              popup.style.display = "none";
+          }
+      });
 
-    function toggleReferenceField() {
-        var selectEl = document.getElementById("invoiceType");
-        var container = document.getElementById("refFieldContainer");
-        var inputEl = document.getElementById("externalReference");
+      function toggleReferenceField() {
+          var selectEl = document.getElementById("invoiceType");
+          var container = document.getElementById("refFieldContainer");
+          var inputEl = document.getElementById("externalReference");
 
-        if (!selectEl || !container || !inputEl) return;
+          if (!selectEl || !container || !inputEl) return;
 
-        var value = String(selectEl.value || "");
-        var isSpecial = value.indexOf("ΠΙΣΤΩΤΙΚΟ") !== -1 || value.indexOf("ΑΠΟΔΕΙΞΗ") !== -1;
+          var value = String(selectEl.value || "");
+          var isSpecial = value.indexOf("ΠΙΣΤΩΤΙΚΟ") !== -1 || value.indexOf("ΑΠΟΔΕΙΞΗ") !== -1;
 
-        if (isSpecial) {
-            container.style.setProperty("display", "flex", "important");
-            inputEl.disabled = false;
-            inputEl.removeAttribute("disabled");
-            inputEl.style.pointerEvents = "auto";
-            inputEl.style.background = "#0f172a";
-            inputEl.style.color = "#7dd3fc";
+          if (isSpecial) {
+              container.style.setProperty("display", "flex", "important");
+              inputEl.disabled = false;
+              inputEl.removeAttribute("disabled");
+              inputEl.style.pointerEvents = "auto";
+              inputEl.style.background = "#0f172a";
+              inputEl.style.color = "#7dd3fc";
 
-            setTimeout(function () {
-                inputEl.focus();
-            }, 100);
-        } else {
-            container.style.setProperty("display", "none", "important");
-            inputEl.disabled = true;
-            inputEl.setAttribute("disabled", "disabled");
-            inputEl.value = "";
-        }
-    }
+              setTimeout(function () {
+                  inputEl.focus();
+              }, 100);
+          } else {
+              container.style.setProperty("display", "none", "important");
+              inputEl.disabled = true;
+              inputEl.setAttribute("disabled", "disabled");
+              inputEl.value = "";
+          }
+      }
 
-    window.toggleReferenceField = toggleReferenceField;
+      window.toggleReferenceField = toggleReferenceField;
 
-    document.addEventListener("DOMContentLoaded", function () {
-        toggleReferenceField();
-    });
+      document.addEventListener("DOMContentLoaded", function () {
+          toggleReferenceField();
+      });
 
-    async function saveTritonInvoice() {
-        var sb = window.client || window._supabase || window.supabase;
-        if (!sb) {
-            alert("❌ Σφάλμα: Η σύνδεση Supabase δεν εντοπίστηκε.");
-            return;
-        }
+      async function saveTritonInvoice() {
+          var sb = window.client || window._supabase || window.supabase;
+          if (!sb) {
+              alert("❌ Σφάλμα: Η σύνδεση Supabase δεν εντοπίστηκε.");
+              return;
+          }
 
-        var tenantId = _resolveTenantId();
-        if (!tenantId) {
-            alert("❌ Σφάλμα: Δεν εντοπίστηκε ενεργός ενοικιαστής (tenant_id).");
-            return;
-        }
+          var tenantId = _resolveTenantId();
+          if (!tenantId) {
+              alert("❌ Σφάλμα: Δεν εντοπίστηκε ενεργός ενοικιαστής (tenant_id).");
+              return;
+          }
 
-        var typeEl = document.getElementById("invoiceType");
-        var type = typeEl ? String(typeEl.value || "") : "";
+          var typeEl = document.getElementById("invoiceType");
+          var type = typeEl ? String(typeEl.value || "") : "";
 
-        var refInput = document.getElementById("externalReference");
-        var ref = refInput ? String(refInput.value || "").trim() : "";
+          var refInput = document.getElementById("externalReference");
+          var ref = refInput ? String(refInput.value || "").trim() : "";
 
-        var custNameEl = document.getElementById("customerName") || document.getElementById("custName") || document.getElementById("invCustomer");
-        var customerName = custNameEl ? String(custNameEl.value || "").trim() : "";
+          var custNameEl = document.getElementById("customerName") || document.getElementById("custName") || document.getElementById("invCustomer");
+          var customerName = custNameEl ? String(custNameEl.value || "").trim() : "";
 
-        if (!customerName) {
-            alert("⚠️ Παρακαλώ επιλέξτε πελάτη.");
-            return;
-        }
+          if (!customerName) {
+              alert("⚠️ Παρακαλώ επιλέξτε πελάτη.");
+              return;
+          }
 
-        var totalEl = document.getElementById("grandTotal") || document.getElementById("totalAmount");
-        var totalText = "0";
-        if (totalEl) {
-            totalText = (typeof totalEl.innerText === "string" && totalEl.innerText)
-                ? totalEl.innerText
-                : (totalEl.value || "0");
-        }
+          var totalEl = document.getElementById("grandTotal") || document.getElementById("totalAmount");
+          var totalText = "0";
+          if (totalEl) {
+              totalText = (typeof totalEl.innerText === "string" && totalEl.innerText)
+                  ? totalEl.innerText
+                  : (totalEl.value || "0");
+          }
 
-        var totalAmount = parseFloat(
-            String(totalText).replace("€", "").replace(/\./g, "").replace(",", ".").replace(/[^\d.-]/g, "")
-        ) || 0;
+          var totalAmount = parseFloat(
+              String(totalText).replace("€", "").replace(/\./g, "").replace(",", ".").replace(/[^\d.-]/g, "")
+          ) || 0;
 
-        if (type.indexOf("ΠΙΣΤΩΤΙΚΟ") !== -1 || type.indexOf("ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ") !== -1) {
-            totalAmount = -Math.abs(totalAmount);
-        }
+          if (type.indexOf("ΠΙΣΤΩΤΙΚΟ") !== -1 || type.indexOf("ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ") !== -1) {
+              totalAmount = -Math.abs(totalAmount);
+          }
 
-        var customerId = (window.currentCustomer && window.currentCustomer.id) || window.currentCustomerId || null;
-        var branchEl = document.getElementById("deliveryPoint");
-        var deliveryPoint = branchEl ? String(branchEl.value || "").trim() : "";
+          var customerId = (window.currentCustomer && window.currentCustomer.id) || window.currentCustomerId || null;
+          var branchEl = document.getElementById("deliveryPoint");
+          var deliveryPoint = branchEl ? String(branchEl.value || "").trim() : "";
 
-        try {
-            var payload = {
-                tenant_id: tenantId,
-                customer_id: customerId,
-                customer_name: customerName,
-                invoice_type: type,
-                delivery_point: deliveryPoint,
-                grand_total: totalAmount,
-                mark: ref,
-                status: "completed",
-                created_at: new Date().toISOString()
-            };
+          try {
+              var payload = {
+                  tenant_id: tenantId,
+                  customer_id: customerId,
+                  customer_name: customerName,
+                  invoice_type: type,
+                  delivery_point: deliveryPoint,
+                  grand_total: totalAmount,
+                  mark: ref,
+                  status: "completed",
+                  created_at: new Date().toISOString()
+              };
 
-            var invRes = await sb.from("invoices").insert([payload]);
-            if (invRes && invRes.error) throw invRes.error;
+              var invRes = await sb.from("invoices").insert([payload]);
+              if (invRes && invRes.error) throw invRes.error;
 
-            var rpcParams = {
-                p_tenant_id: tenantId,
-                cust_name: customerName,
-                amount_to_add: totalAmount
-            };
-            if (customerId) rpcParams.p_customer_id = customerId;
+              var rpcParams = {
+                  p_tenant_id: tenantId,
+                  cust_name: customerName,
+                  amount_to_add: totalAmount
+              };
+              if (customerId) rpcParams.p_customer_id = customerId;
 
-            var rpcRes = await sb.rpc("update_customer_balance", rpcParams);
-            if (rpcRes && rpcRes.error) throw rpcRes.error;
+              var rpcRes = await sb.rpc("update_customer_balance", rpcParams);
+              if (rpcRes && rpcRes.error) throw rpcRes.error;
 
-            alert("✅ Triton: Η εγγραφή ολοκληρώθηκε!");
-            if (refInput) refInput.value = "";
-        } catch (err) {
-            console.error("Triton Database Error:", err && err.message ? err.message : err);
-            alert("❌ Σφάλμα Triton: " + (err && err.message ? err.message : String(err)));
-        }
-    }
+              alert("✅ Triton: Η εγγραφή ολοκληρώθηκε!");
+              if (refInput) refInput.value = "";
+          } catch (err) {
+              console.error("Triton Database Error:", err && err.message ? err.message : err);
+              alert("❌ Σφάλμα Triton: " + (err && err.message ? err.message : String(err)));
+          }
+      }
 
-    window.saveTritonInvoice = saveTritonInvoice;
-})();
-//]]>
-</script> 
- 
+      window.saveTritonInvoice = saveTritonInvoice;
+  })();
+  </script>
   <!-- Modals καταχώρισης & ρυθμίσεων (με ένδειξη σύνδεσης  --> 
   
   <div id="newCustomerModal" class="triton-modal" style="display:none; position:fixed; z-index:20000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5);">
@@ -4830,15 +4836,17 @@ window.addNewRowWithData = addNewRowWithData;
  
   </script> 
   
-    <script> 
-  
-   <!--  μηχανισμός πελατολογίου / ειδικού τιμοκαταλόγου  -->     
-      
-  (function () {
+   <script>
+// ============================================================================
+// ΜΗΧΑΝΙΣΜΟΣ ΠΕΛΑΤΟΛΟΓΙΟΥ, ΕΙΔΙΚΟΥ ΤΙΜΟΚΑΤΑΛΟΓΟΥ & MULTI-TENANT RESOLVER
+// ============================================================================
+(function () {
+    // Επιστρέφει τον ενεργό client της Supabase ανεξάρτητα από το όνομα στο window
     function _getSb() {
         return window.client || window._supabase || window.supabase || null;
     }
 
+    // Επιστρέφει όνομα πίνακα από το TRITON_CONTRACT ή το προεπιλεγμένο fallback
     function _getContractTable(key, fallback) {
         try {
             var c = window.TRITON_CONTRACT;
@@ -4847,6 +4855,7 @@ window.addNewRowWithData = addNewRowWithData;
         return fallback;
     }
 
+    // Εντοπίζει το ενεργό tenant_id για multi-tenant απομόνωση
     function _getActiveTenantId() {
         try {
             if (window.currentTenantId) return window.currentTenantId;
@@ -4861,6 +4870,7 @@ window.addNewRowWithData = addNewRowWithData;
         return null;
     }
 
+    // Ασφαλής μετατροπή τιμής σε αριθμό (υποστηρίζει κόμμα δεκαδικών)
     function _num(val, fallback) {
         var fb = fallback !== undefined ? fallback : 0;
         if (val === undefined || val === null || String(val).trim() === "") return fb;
@@ -4868,6 +4878,7 @@ window.addNewRowWithData = addNewRowWithData;
         return isFinite(n) ? n : fb;
     }
 
+    // Κανονικοποίηση ονόματος προϊόντος (χωρίς τόνους/σημεία στίξης) για σύγκριση
     function _normLabel(str) {
         return String(str || "")
             .normalize("NFD")
@@ -4883,10 +4894,12 @@ window.addNewRowWithData = addNewRowWithData;
             .join(" ");
     }
 
+    // Τοπική κατάσταση ειδικού τιμοκαταλόγου πελάτη & timers αποθήκευσης
     var _invCustomerProducts = [];
     var _invActiveCustomer = null;
     var _invPriceTimers = new WeakMap();
 
+    // Φόρτωση ειδικών τιμών πελάτη από τον πίνακα customer_products (φιλτραρισμένο ανά tenant)
     async function _loadCustomerProductsDb(custId, explicitTenantId) {
         _invCustomerProducts = [];
         window.currentCustomerPricelist = [];
@@ -4938,223 +4951,224 @@ window.addNewRowWithData = addNewRowWithData;
 
     window.tritonLoadCustomerProductsDb = _loadCustomerProductsDb;
     window.tritonNormProductLabel = _normLabel;
-})();
-  
-   <!--  μηχανισμός πελατολογίου / ειδικού τιμοκαταλόγου  -->     
-      
-      function _safeProdMatch(p, q) {
-    if (!p || !q) return false;
-    var term = String(q).trim().toLowerCase();
-    if (!term) return false;
 
-    var code = String(p.code !== undefined ? p.code : (p.product_code || "")).trim().toLowerCase();
-    var name = String(p.name !== undefined ? p.name : (p.product_name || "")).trim().toLowerCase();
-    if (code === term || name === term) return true;
+    // ------------------------------------------------------------------------
+    // 1. ΒΟΗΘΗΤΙΚΑ MATCHING & PARSING ΛΙΣΤΩΝ ΤΙΜΩΝ
+    // ------------------------------------------------------------------------
+    function _safeProdMatch(p, q) {
+        if (!p || !q) return false;
+        var term = String(q).trim().toLowerCase();
+        if (!term) return false;
 
-    var nTerm = _normLabel(term);
-    var nName = _normLabel(name);
-    if (nTerm && nName && nName === nTerm) return true;
+        var code = String(p.code !== undefined ? p.code : (p.product_code || "")).trim().toLowerCase();
+        var name = String(p.name !== undefined ? p.name : (p.product_name || "")).trim().toLowerCase();
+        if (code === term || name === term) return true;
 
-    return name.indexOf(term) !== -1 || Boolean(nTerm && nName && nName.indexOf(nTerm) !== -1);
-}
+        var nTerm = _normLabel(term);
+        var nName = _normLabel(name);
+        if (nTerm && nName && nName === nTerm) return true;
 
-var _matchProd = (typeof _prodMatches === "function") ? _prodMatches : _safeProdMatch;
-
-function _parseList(val) {
-    if (Array.isArray(val)) return val;
-    if (typeof val === "string" && val.trim()) {
-        try {
-            var parsed = JSON.parse(val);
-            return Array.isArray(parsed) ? parsed : [];
-        } catch (_) {
-            return [];
-        }
+        return name.indexOf(term) !== -1 || Boolean(nTerm && nName && nName.indexOf(nTerm) !== -1);
     }
-    return [];
-}
-window._tritonParseList = _parseList;
 
-function _getCustomerPricingForProduct(prodOrQuery) {
-    var activeCust = _invActiveCustomer || window.currentCustomer || null;
-    var custId = window.currentCustomerId || (activeCust && activeCust.id) || null;
-    if (!custId || !prodOrQuery) return null;
+    var _matchProd = (typeof _prodMatches === "function") ? _prodMatches : _safeProdMatch;
 
-    var activeTenantId = (typeof _getActiveTenantId === "function")
-        ? _getActiveTenantId()
-        : (window.currentTenantId || null);
+    function _parseList(val) {
+        if (Array.isArray(val)) return val;
+        if (typeof val === "string" && val.trim()) {
+            try {
+                var parsed = JSON.parse(val);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
+            }
+        }
+        return [];
+    }
+    window._tritonParseList = _parseList;
 
-    // Άμυνα multi-tenant: αν ο ενεργός πελάτης έχει tenant_id που δεν ταιριάζει, μην επιστρέφεις τιμές του
-    if (activeCust && activeTenantId && activeCust.tenant_id && String(activeCust.tenant_id) !== String(activeTenantId)) {
+    // Αναζήτηση ειδικής τιμής/έκπτωσης πελάτη κατά σειρά προτεραιότητας:
+    // 1) customer_products  2) customer.pricelist  3) customer.special_prices
+    function _getCustomerPricingForProduct(prodOrQuery) {
+        var activeCust = _invActiveCustomer || window.currentCustomer || null;
+        var custId = window.currentCustomerId || (activeCust && activeCust.id) || null;
+        if (!custId || !prodOrQuery) return null;
+
+        var activeTenantId = _getActiveTenantId() || window.currentTenantId || null;
+
+        // Άμυνα multi-tenant: μπλοκάρει τιμές αν ο πελάτης ανήκει σε άλλο tenant
+        if (activeCust && activeTenantId && activeCust.tenant_id && String(activeCust.tenant_id) !== String(activeTenantId)) {
+            return null;
+        }
+
+        var allProds = Array.isArray(window.allProducts) ? window.allProducts : [];
+        var prodObj = (typeof prodOrQuery === "object" && prodOrQuery !== null)
+            ? prodOrQuery
+            : (allProds.find(function (p) { return _matchProd(p, prodOrQuery); }) || {
+                code: String(prodOrQuery).trim(),
+                name: String(prodOrQuery).trim()
+            });
+
+        var rawQuery = typeof prodOrQuery === "string" ? prodOrQuery.trim().toLowerCase() : "";
+        var rawProdName =
+            (prodObj.name !== undefined ? prodObj.name :
+            (prodObj.product_name !== undefined ? prodObj.product_name :
+            (typeof prodOrQuery === "string" ? prodOrQuery : "")));
+        var prodName = String(rawProdName || "").trim();
+        var prodCode = String(prodObj.code !== undefined ? prodObj.code : (prodObj.product_code || "")).trim().toLowerCase();
+        var prodId = (prodObj.id !== undefined && prodObj.id !== null) ? String(prodObj.id).trim() : "";
+        var normName = _normLabel(prodName);
+
+        // 1. ΠΡΩΤΑ από το customer_products
+        var cp = Array.isArray(_invCustomerProducts) ? _invCustomerProducts.find(function (row) {
+            if (!row || String(row.customer_id) !== String(custId)) return false;
+            if (activeTenantId && row.tenant_id && String(row.tenant_id) !== String(activeTenantId)) return false;
+
+            var rowCode = String(row.code !== undefined ? row.code : (row.product_code || "")).trim().toLowerCase();
+            var rowProdId = (row.product_id !== undefined && row.product_id !== null) ? String(row.product_id).trim() : "";
+            var rowName = String(row.product_name !== undefined ? row.product_name : (row.name || "")).trim();
+            var normRowName = _normLabel(rowName);
+
+            if (prodCode && rowCode && rowCode === prodCode) return true;
+            if (rawQuery && rowCode && rowCode === rawQuery) return true;
+            if (prodId && rowProdId && rowProdId === prodId) return true;
+            if (prodName && rowName && rowName.toLowerCase() === prodName.toLowerCase()) return true;
+            if (normName && normRowName && normRowName === normName) return true;
+
+            return false;
+        }) : null;
+
+        if (cp && cp.price !== null && cp.price !== undefined && String(cp.price).trim() !== "") {
+            return {
+                price: _num(cp.price, 0),
+                discount: Math.abs(_num(cp.discount, 0)),
+                source: "customer_products"
+            };
+        }
+
+        // 2. ΕΑΝ δεν υπάρχει στο customer_products, έλεγχος customer.pricelist
+        var cust = activeCust;
+        var pricelist = cust ? _parseList(cust.pricelist) : [];
+        if (pricelist.length > 0) {
+            var m1 = pricelist.find(function (item) {
+                if (!item || typeof item !== "object") return false;
+                var iCode = String(item.code !== undefined ? item.code : "").trim().toLowerCase();
+                var iName = String(item.name !== undefined ? item.name : (item.product_name || "")).trim();
+                if (prodCode && iCode && iCode === prodCode) return true;
+                if (rawQuery && iCode && iCode === rawQuery) return true;
+                if (prodName && iName && iName.toLowerCase() === prodName.toLowerCase()) return true;
+                if (normName && iName && _normLabel(iName) === normName) return true;
+                return false;
+            });
+            if (m1 && m1.price !== null && m1.price !== undefined && String(m1.price).trim() !== "") {
+                return {
+                    price: _num(m1.price, 0),
+                    discount: Math.abs(_num(m1.discount, 0)),
+                    source: "pricelist"
+                };
+            }
+        }
+
+        // 3. Τέλος, έλεγχος customer.special_prices
+        var specialPrices = cust ? _parseList(cust.special_prices) : [];
+        if (specialPrices.length > 0) {
+            var m2 = specialPrices.find(function (item) {
+                if (!item || typeof item !== "object") return false;
+                var spId = (item.product_id !== undefined && item.product_id !== null) ? String(item.product_id).trim() : "";
+                var spName = String(item.product_name !== undefined ? item.product_name : (item.name || "")).trim();
+                if (prodId && spId && spId === prodId) return true;
+                if (prodName && spName && spName.toLowerCase() === prodName.toLowerCase()) return true;
+                if (normName && spName && _normLabel(spName) === normName) return true;
+                return false;
+            });
+            if (m2 && m2.price !== null && m2.price !== undefined && String(m2.price).trim() !== "") {
+                return {
+                    price: _num(m2.price, 0),
+                    discount: Math.abs(_num(m2.discount, 0)),
+                    source: "special_prices"
+                };
+            }
+        }
+
         return null;
     }
 
-    var allProds = Array.isArray(window.allProducts) ? window.allProducts : [];
-    var prodObj = (typeof prodOrQuery === "object" && prodOrQuery !== null)
-        ? prodOrQuery
-        : (allProds.find(function (p) { return _matchProd(p, prodOrQuery); }) || {
-            code: String(prodOrQuery).trim(),
-            name: String(prodOrQuery).trim()
+    // ------------------------------------------------------------------------
+    // 2. ΤΕΛΙΚΟΣ RESOLVER ΠΡΟΪΟΝΤΟΣ ΑΝΑ ΠΕΛΑΤΗ
+    // ------------------------------------------------------------------------
+    window.resolveProductForCustomer = function (productOrQuery) {
+        if (!productOrQuery) return null;
+
+        var isObj = typeof productOrQuery === "object" && productOrQuery !== null;
+        var rawCode = isObj
+            ? String(productOrQuery.code !== undefined ? productOrQuery.code : (productOrQuery.product_code || "")).trim()
+            : String(productOrQuery).trim();
+        var rawName = isObj
+            ? String(productOrQuery.name !== undefined ? productOrQuery.name : (productOrQuery.product_name || "")).trim()
+            : String(productOrQuery).trim();
+
+        var codeQ = rawCode.toLowerCase();
+        var nameQ = rawName.toLowerCase();
+
+        var activeTenantId = _getActiveTenantId() || window.currentTenantId || null;
+
+        var allProds = Array.isArray(window.allProducts) ? window.allProducts : [];
+        var tenantProds = activeTenantId
+            ? allProds.filter(function (p) { return !p || !p.tenant_id || String(p.tenant_id) === String(activeTenantId); })
+            : allProds;
+
+        var globalProd = (isObj && productOrQuery.price !== undefined)
+            ? productOrQuery
+            : tenantProds.find(function (p) { return _matchProd(p, codeQ || nameQ); });
+
+        if (globalProd && activeTenantId && globalProd.tenant_id && String(globalProd.tenant_id) !== String(activeTenantId)) {
+            globalProd = null;
+        }
+
+        var custPricing = _getCustomerPricingForProduct(globalProd || {
+            id: isObj ? productOrQuery.id : null,
+            code: rawCode,
+            name: rawName
         });
 
-    var rawQuery = typeof prodOrQuery === "string" ? prodOrQuery.trim().toLowerCase() : "";
-    var rawProdName =
-        (prodObj.name !== undefined ? prodObj.name :
-        (prodObj.product_name !== undefined ? prodObj.product_name :
-        (typeof prodOrQuery === "string" ? prodOrQuery : "")));
-    var prodName = String(rawProdName || "").trim();
-    var prodCode = String(prodObj.code !== undefined ? prodObj.code : (prodObj.product_code || "")).trim().toLowerCase();
-    var prodId = (prodObj.id !== undefined && prodObj.id !== null) ? String(prodObj.id).trim() : "";
-    var normName = _normLabel(prodName);
+        var rawVat =
+            (globalProd && globalProd.vat_percent !== undefined && globalProd.vat_percent !== null) ? globalProd.vat_percent :
+            ((globalProd && globalProd.vat !== undefined && globalProd.vat !== null) ? globalProd.vat : 24);
+        var vat = _num(rawVat, 24);
 
-    // 1. ΠΡΩΤΑ από το customer_products
-    var cp = Array.isArray(_invCustomerProducts) ? _invCustomerProducts.find(function (row) {
-        if (!row || String(row.customer_id) !== String(custId)) return false;
-        if (activeTenantId && row.tenant_id && String(row.tenant_id) !== String(activeTenantId)) return false;
-
-        var rowCode = String(row.code !== undefined ? row.code : (row.product_code || "")).trim().toLowerCase();
-        var rowProdId = (row.product_id !== undefined && row.product_id !== null) ? String(row.product_id).trim() : "";
-        var rowName = String(row.product_name !== undefined ? row.product_name : (row.name || "")).trim();
-        var normRowName = _normLabel(rowName);
-
-        if (prodCode && rowCode && rowCode === prodCode) return true;
-        if (rawQuery && rowCode && rowCode === rawQuery) return true;
-        if (prodId && rowProdId && rowProdId === prodId) return true;
-        if (prodName && rowName && rowName.toLowerCase() === prodName.toLowerCase()) return true;
-        if (normName && normRowName && normRowName === normName) return true;
-
-        return false;
-    }) : null;
-
-    if (cp && cp.price !== null && cp.price !== undefined && String(cp.price).trim() !== "") {
-        return {
-            price: _num(cp.price, 0),
-            discount: Math.abs(_num(cp.discount, 0)),
-            source: "customer_products"
-        };
-    }
-
-    // 2. ΕΑΝ δεν υπάρχει στο customer_products, δες τυχόν λίστες πάνω στον πελάτη
-    var cust = activeCust;
-    var pricelist = cust ? _parseList(cust.pricelist) : [];
-    if (pricelist.length > 0) {
-        var m1 = pricelist.find(function (item) {
-            if (!item || typeof item !== "object") return false;
-            var iCode = String(item.code !== undefined ? item.code : "").trim().toLowerCase();
-            var iName = String(item.name !== undefined ? item.name : (item.product_name || "")).trim();
-            if (prodCode && iCode && iCode === prodCode) return true;
-            if (rawQuery && iCode && iCode === rawQuery) return true;
-            if (prodName && iName && iName.toLowerCase() === prodName.toLowerCase()) return true;
-            if (normName && iName && _normLabel(iName) === normName) return true;
-            return false;
-        });
-        if (m1 && m1.price !== null && m1.price !== undefined && String(m1.price).trim() !== "") {
+        if (custPricing) {
             return {
-                price: _num(m1.price, 0),
-                discount: Math.abs(_num(m1.discount, 0)),
-                source: "pricelist"
+                id: (globalProd && globalProd.id) || (isObj ? productOrQuery.id : null) || null,
+                code: (globalProd && (globalProd.code || globalProd.product_code)) || rawCode || "",
+                name: (globalProd && (globalProd.name || globalProd.product_name)) || rawName || "",
+                price: _num(custPricing.price, 0),
+                discount: Math.abs(_num(custPricing.discount, 0)),
+                vat: vat,
+                source: custPricing.source
             };
         }
-    }
 
-    var specialPrices = cust ? _parseList(cust.special_prices) : [];
-    if (specialPrices.length > 0) {
-        var m2 = specialPrices.find(function (item) {
-            if (!item || typeof item !== "object") return false;
-            var spId = (item.product_id !== undefined && item.product_id !== null) ? String(item.product_id).trim() : "";
-            var spName = String(item.product_name !== undefined ? item.product_name : (item.name || "")).trim();
-            if (prodId && spId && spId === prodId) return true;
-            if (prodName && spName && spName.toLowerCase() === prodName.toLowerCase()) return true;
-            if (normName && spName && _normLabel(spName) === normName) return true;
-            return false;
-        });
-        if (m2 && m2.price !== null && m2.price !== undefined && String(m2.price).trim() !== "") {
+        if (globalProd) {
             return {
-                price: _num(m2.price, 0),
-                discount: Math.abs(_num(m2.discount, 0)),
-                source: "special_prices"
+                id: globalProd.id || null,
+                code: globalProd.code || globalProd.product_code || "",
+                name: globalProd.name || globalProd.product_name || "",
+                price: _num(globalProd.price, 0),
+                discount: 0,
+                vat: vat,
+                source: window.TRITON_CONTRACT && window.TRITON_CONTRACT.tables
+                    ? window.TRITON_CONTRACT.tables.products
+                    : "products"
             };
         }
-    }
 
-    return null;
-}
-      
- <!--  τελικός resolver προϊόντος ανά πελάτη  -->      
-      
-   window.resolveProductForCustomer = function (productOrQuery) {
-    if (!productOrQuery) return null;
+        return null;
+    };
 
-    var isObj = typeof productOrQuery === "object" && productOrQuery !== null;
-    var rawCode = isObj
-        ? String(productOrQuery.code !== undefined ? productOrQuery.code : (productOrQuery.product_code || "")).trim()
-        : String(productOrQuery).trim();
-    var rawName = isObj
-        ? String(productOrQuery.name !== undefined ? productOrQuery.name : (productOrQuery.product_name || "")).trim()
-        : String(productOrQuery).trim();
-
-    var codeQ = rawCode.toLowerCase();
-    var nameQ = rawName.toLowerCase();
-
-    var activeTenantId = (typeof _getActiveTenantId === "function")
-        ? _getActiveTenantId()
-        : (window.currentTenantId || null);
-
-    var allProds = Array.isArray(window.allProducts) ? window.allProducts : [];
-    var tenantProds = activeTenantId
-        ? allProds.filter(function (p) { return !p || !p.tenant_id || String(p.tenant_id) === String(activeTenantId); })
-        : allProds;
-
-    var globalProd = (isObj && productOrQuery.price !== undefined)
-        ? productOrQuery
-        : tenantProds.find(function (p) { return _matchProd(p, codeQ || nameQ); });
-
-    if (globalProd && activeTenantId && globalProd.tenant_id && String(globalProd.tenant_id) !== String(activeTenantId)) {
-        globalProd = null;
-    }
-
-    var custPricing = _getCustomerPricingForProduct(globalProd || {
-        id: isObj ? productOrQuery.id : null,
-        code: rawCode,
-        name: rawName
-    });
-
-    var rawVat =
-        (globalProd && globalProd.vat_percent !== undefined && globalProd.vat_percent !== null) ? globalProd.vat_percent :
-        ((globalProd && globalProd.vat !== undefined && globalProd.vat !== null) ? globalProd.vat : 24);
-    var vat = _num(rawVat, 24);
-
-    if (custPricing) {
-        return {
-            id: (globalProd && globalProd.id) || (isObj ? productOrQuery.id : null) || null,
-            code: (globalProd && (globalProd.code || globalProd.product_code)) || rawCode || "",
-            name: (globalProd && (globalProd.name || globalProd.product_name)) || rawName || "",
-            price: _num(custPricing.price, 0),
-            discount: Math.abs(_num(custPricing.discount, 0)),
-            vat: vat,
-            source: custPricing.source
-        };
-    }
-
-    if (globalProd) {
-        return {
-            id: globalProd.id || null,
-            code: globalProd.code || globalProd.product_code || "",
-            name: globalProd.name || globalProd.product_name || "",
-            price: _num(globalProd.price, 0),
-            discount: 0,
-            vat: vat,
-            source: window.TRITON_CONTRACT && window.TRITON_CONTRACT.tables
-                ? window.TRITON_CONTRACT.tables.products
-                : "products"
-        };
-    }
-
-    return null;
-};
-      
-   <!--  μηχανισμός εφαρμογής & αυτόματου συγχρονισμού πελατολογίου  -->        
-      
-   function _getCustomersTable() {
+    // ------------------------------------------------------------------------
+    // 3. ΕΦΑΡΜΟΓΗ ΤΙΜΩΝ ΣΕ ΓΡΑΜΜΕΣ & ΑΥΤΟΜΑΤΟΣ ΣΥΓΧΡΟΝΙΣΜΟΣ ΠΕΛΑΤΟΛΟΓΙΟΥ
+    // ------------------------------------------------------------------------
+    function _getCustomersTable() {
         try {
             if (window.TRITON_CONTRACT && window.TRITON_CONTRACT.tables && window.TRITON_CONTRACT.tables.customers) {
                 return window.TRITON_CONTRACT.tables.customers;
@@ -5164,12 +5178,8 @@ function _getCustomerPricingForProduct(prodOrQuery) {
     }
 
     function _getTenantIdSafe() {
-        try {
-            if (typeof _getActiveTenantId === "function") {
-                var tid = _getActiveTenantId();
-                if (tid) return tid;
-            }
-        } catch (_) {}
+        var tid = _getActiveTenantId();
+        if (tid) return tid;
         if (window.currentTenantId) return window.currentTenantId;
         if (window.currentTenant && (window.currentTenant.id || window.currentTenant.tenant_id)) {
             return window.currentTenant.id || window.currentTenant.tenant_id;
@@ -5186,6 +5196,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         });
     }
 
+    // Εφαρμόζει τη resolved τιμή, έκπτωση και ΦΠΑ σε γραμμή του τιμολογίου
     function _applyResolvedToRow(row, prod) {
         if (!row || !prod) return;
         var resolved = window.resolveProductForCustomer(prod);
@@ -5210,6 +5221,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         }
     }
 
+    // Φορτώνει φρέσκο πελάτη από Supabase, ενημερώνει τον τιμοκατάλογο και ξαναϋπολογίζει τις γραμμές
     window.applyCustomerPricingContext = async function (cust) {
         var sb = _getSb();
         var freshCust = cust || null;
@@ -5239,9 +5251,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         window.currentCustomer = freshCust;
         window.currentCustomerId = (freshCust && freshCust.id) ? freshCust.id : null;
 
-        if (typeof _loadCustomerProductsDb === "function") {
-            await _loadCustomerProductsDb(window.currentCustomerId, effectiveTenantId);
-        }
+        await _loadCustomerProductsDb(window.currentCustomerId, effectiveTenantId);
 
         var custPricelist = freshCust ? _parseList(freshCust.pricelist) : [];
 
@@ -5289,6 +5299,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         }
     };
 
+    // Αποθηκεύει αλλαγή τιμής/έκπτωσης γραμμής στον pricelist του πελάτη (εκτός reprint mode)
     async function _syncRowPriceToCustomer(row) {
         if (window.__TRITON_REPRINT_MODE) return;
 
@@ -5347,6 +5358,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         }
     }
 
+    // Debounce 450ms όταν αλλάζει χειροκίνητα η τιμή ή η έκπτωση σε γραμμή
     document.addEventListener("input", function (e) {
         if (window.__TRITON_REPRINT_MODE) return;
         var target = e.target;
@@ -5362,6 +5374,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         _invPriceTimers.set(row, t);
     }, true);
 
+    // Εφαρμογή ειδικής τιμής πελάτη αμέσως μετά την επιλογή προϊόντος από τα αποτελέσματα
     document.addEventListener("mousedown", function (e) {
         var itemEl = e.target && e.target.closest ? e.target.closest("#product-results > div") : null;
         if (!itemEl) return;
@@ -5402,14 +5415,16 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         }, 20);
     }, true);
 })();
-      
- 
-  </script>   
+</script>
   
    <!--  καθαρή έκδοση του Product Pricing Resolver  -->     
   
   <script>
+// ============================================================================
+// RESOLVER ΤΙΜΟΚΑΤΑΛΟΓΟΥ ΠΕΛΑΤΗ (FALLBACK / NORMALIZER ΓΙΑ window.resolveProductForCustomer)
+// ============================================================================
 (function () {
+    // Επιστρέφει το ενεργό tenant_id για multi-tenant φιλτράρισμα
     function getTenantId() {
         try {
             if (window.currentTenantId) return String(window.currentTenantId);
@@ -5424,6 +5439,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return null;
     }
 
+    // Επιστρέφει όνομα πίνακα από το TRITON_CONTRACT ή το προεπιλεγμένο fallback
     function getContractTable(key, fallback) {
         try {
             var c = window.TRITON_CONTRACT;
@@ -5432,6 +5448,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return fallback;
     }
 
+    // Ασφαλής μετατροπή σε αριθμό (υποστηρίζει κόμμα δεκαδικών)
     function parseNum(val, fallback) {
         var fb = fallback !== undefined ? fallback : 0;
         if (val === undefined || val === null || String(val).trim() === "") return fb;
@@ -5439,6 +5456,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return isFinite(n) ? n : fb;
     }
 
+    // Στρογγυλοποίηση σε 2 δεκαδικά
     function round2(n) {
         return Math.round(parseNum(n, 0) * 100) / 100;
     }
@@ -5447,6 +5465,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return String(v !== undefined && v !== null ? v : "").trim().toLowerCase();
     }
 
+    // Κανονικοποίηση λέξεων/tokens προϊόντος για αντιστοίχιση ανεξαρτήτως σειράς ή τόνων
     function normTokens(str) {
         return String(str || "")
             .normalize("NFD")
@@ -5462,6 +5481,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
             .join(" ");
     }
 
+    // Ενοποιεί διαφορετικά σχήματα πεδίων (product_id/id, vat_percent/vat, custom_price/price)
     function mapPricelistEntry(item) {
         var obj = item && typeof item === "object" ? item : {};
         var rawProdId = obj.product_id !== undefined ? obj.product_id : null;
@@ -5475,7 +5495,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return {
             id: rawId,
             product_id: rawProdId,
-            tenant_id: obj.tenant_id || null,
+            tenant_id: obj.tenant_id || getTenantId() || null,
             code: String(rawCode).trim(),
             name: String(rawName).trim(),
             price: round2(rawPrice),
@@ -5484,6 +5504,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         };
     }
 
+    // Εξάγει καθαρό πίνακα τιμοκαταλόγου από το αντικείμενο πελάτη (array ή JSON string)
     function extractCleanCustomerPricelist(customer) {
         if (!customer || typeof customer !== "object") return [];
         var rawList = customer.pricelist !== undefined ? customer.pricelist : (customer.price_list || []);
@@ -5503,10 +5524,29 @@ function _getCustomerPricingForProduct(prodOrQuery) {
 
     window.tritonExtractCleanPricelist = extractCleanCustomerPricelist;
 
+    // Κρατάμε αναφορά σε προηγούμενο resolver (π.χ. του customer_products) αν υπάρχει
+    var prevResolver = (typeof window.resolveProductForCustomer === "function")
+        ? window.resolveProductForCustomer
+        : null;
+
+    // Επιλύει τιμή, έκπτωση και ΦΠΑ προϊόντος για τον ενεργό πελάτη και tenant
     window.resolveProductForCustomer = function (productOrQuery) {
         if (!productOrQuery) return null;
 
         var tenantId = getTenantId();
+        var activeCust = window.currentCustomer || null;
+        if (activeCust && tenantId && activeCust.tenant_id && String(activeCust.tenant_id) !== tenantId) {
+            return null;
+        }
+
+        // Αν υπάρχει ήδη ο resolver με customer_products & special_prices, προτίμησέ τον όταν ταιριάζει το tenant
+        if (prevResolver && prevResolver !== window.resolveProductForCustomer) {
+            var prevRes = prevResolver(productOrQuery);
+            if (prevRes && prevRes.source === "customer_products") {
+                return prevRes;
+            }
+        }
+
         var isObj = typeof productOrQuery === "object" && productOrQuery !== null;
         var idQ = normText(isObj ? (productOrQuery.product_id !== undefined ? productOrQuery.product_id : productOrQuery.id) : "");
         var codeQ = normText(isObj ? (productOrQuery.code !== undefined ? productOrQuery.code : productOrQuery.product_code) : productOrQuery);
@@ -5590,17 +5630,16 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return null;
     };
 })();
-</script>
-    
- <!--  ενοποιημένη έκδοση εφαρμογής τιμοκαταλόγου πελάτη   -->  
-  
-  <script>
+<!-- Ενοποιημένη έκδοση εφαρμογής τιμοκαταλόγου πελάτη (multi-tenant) -->
+<script>
 (function () {
+    // Επιστρέφει τον ενεργό Supabase client (κοινό helper ή global fallback)
     function _getSbLocal() {
         if (typeof getSb === "function") return getSb();
         return window.client || window._supabase || window.supabase || null;
     }
 
+    // Επιστρέφει το όνομα πίνακα από το TRITON_CONTRACT ή το προεπιλεγμένο όνομα
     function _getContractTableLocal(key, fallback) {
         try {
             var c = window.TRITON_CONTRACT;
@@ -5609,6 +5648,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return fallback;
     }
 
+    // Εντοπίζει το tenant_id από τον πελάτη, τα globals ή τον helper συνεδρίας
     function _getTenantIdLocal(cust) {
         if (cust && cust.tenant_id) return String(cust.tenant_id);
         try {
@@ -5624,6 +5664,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return null;
     }
 
+    // Ασφαλής μετατροπή σε αριθμό (με υποστήριξη ελληνικού κόμματος)
     function _parseNumLocal(val, fallback) {
         if (typeof parseNum === "function") return parseNum(val, fallback);
         var fb = fallback !== undefined ? fallback : 0;
@@ -5632,6 +5673,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return isFinite(n) ? n : fb;
     }
 
+    // Στρογγυλοποίηση σε 2 δεκαδικά
     function _round2Local(n) {
         if (typeof round2 === "function") return round2(n);
         return Math.round(_parseNumLocal(n, 0) * 100) / 100;
@@ -5642,6 +5684,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return String(v !== undefined && v !== null ? v : "").trim().toLowerCase();
     }
 
+    // Κανονικοποίηση περιγραφής προϊόντος για σύγκριση ανεξαρτήτως τόνων/σειράς λέξεων
     function _normTokensLocal(str) {
         if (typeof normTokens === "function") return normTokens(str);
         return String(str || "")
@@ -5658,6 +5701,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
             .join(" ");
     }
 
+    // Ενοποίηση εγγραφής τιμοκαταλόγου σε σταθερή μορφή
     function _mapEntryLocal(item) {
         if (typeof mapPricelistEntry === "function") return mapPricelistEntry(item);
         var obj = item && typeof item === "object" ? item : {};
@@ -5680,6 +5724,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         };
     }
 
+    // Εξαγωγή καθαρού τιμοκαταλόγου από το αντικείμενο πελάτη (JSON ή array)
     function _extractListLocal(cust) {
         if (typeof extractCleanCustomerPricelist === "function") return extractCleanCustomerPricelist(cust);
         if (!cust || typeof cust !== "object") return [];
@@ -5693,6 +5738,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
             .map(_mapEntryLocal);
     }
 
+    // Εφαρμόζει τη resolved τιμή/έκπτωση/ΦΠΑ σε μία γραμμή του τιμολογίου
     function applyResolvedToInvoiceRow(row, queryObj) {
         if (!row || typeof window.resolveProductForCustomer !== "function") return;
         var resolved = window.resolveProductForCustomer(queryObj);
@@ -5717,6 +5763,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         }
     }
 
+    // Κεντρική εφαρμογή context πελάτη: φέρνει φρέσκα στοιχεία, συγχρονίζει customer_products & ενημερώνει γραμμές
     window.applyCustomerPricingContext = async function (cust) {
         if (!cust) {
             window.currentCustomer = null;
@@ -5756,6 +5803,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         var mergedList = baseList.slice();
         var resolvedCustId = (freshCust && freshCust.id) ? freshCust.id : null;
 
+        // Συγχώνευση με customer_products (υπερισχύει των εγγραφών στη στήλη pricelist)
         if (sb && resolvedCustId) {
             try {
                 var cpQuery = sb
@@ -5798,6 +5846,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
 
         if (window.__TRITON_REPRINT_MODE) return;
 
+        // Εφαρμογή τιμών σε ήδη συμπληρωμένες γραμμές τιμολογίου
         var rows = document.querySelectorAll(".item-row, .invoice-row, .inv-row");
         for (var r = 0; r < rows.length; r++) {
             var row = rows[r];
@@ -5814,6 +5863,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         }
     };
 
+    // Αυτόματη εφαρμογή ειδικής τιμής πελάτη κατά την επιλογή προϊόντος από το dropdown
     if (!window.__TRITON_PRICELIST_DROPDOWN_BOUND) {
         window.__TRITON_PRICELIST_DROPDOWN_BOUND = true;
         document.addEventListener("mousedown", function (e) {
@@ -5846,11 +5896,10 @@ function _getCustomerPricingForProduct(prodOrQuery) {
     }
 })();
 </script>
-  
- <!--  μηχανισμός τύπου παραστατικού & συσχετιζόμενου πεδίου αναφοράς    -->  
-  
-  <script>
+<!-- Μηχανισμός τύπου παραστατικού & συσχετιζόμενου πεδίου αναφοράς -->
+<script>
 (function () {
+    // Αντιστοίχιση κωδικών / παραμέτρων URL (?type=) σε τυπικούς τίτλους παραστατικών
     const TYPE_MAP = Object.freeze({
         "TIM": "ΤΙΜΟΛΟΓΙΟ - ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ",
         "INVOICE": "ΤΙΜΟΛΟΓΙΟ - ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ",
@@ -5864,14 +5913,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         "ΠΙΣΤΩΤΙΚΟ ΣΥΣΧΕΤΙΖΟΜΕΝΟ": "ΠΙΣΤΩΤΙΚΟ ΣΥΣΧΕΤΙΖΟΜΕΝΟ"
     });
 
-    const EXTERNAL_REF_TYPES = new Set([
-        "ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ",
-        "ΠΙΣΤΩΤΙΚΟ ΣΥΣΧΕΤΙΖΟΜΕΝΟ",
-        "ΠΙΣΤΩΤΙΚΟ ΜΗ ΣΥΣΧΕΤΙΖΟΜΕΝΟ",
-        "ΤΙΜΟΛΟΓΙΟ ΑΓΟΡΑΣ",
-        "ΔΕΛΤΙΟ ΠΟΣΟΤΙΚΗΣ ΠΑΡΑΛΑΒΗΣ"
-    ]);
-
+    // Κανονικοποίηση κειμένου (χωρίς τόνους, πεζά/κεφαλαία και πολλαπλά κενά)
     function normalizeDocKey(val) {
         return String(val || "")
             .normalize("NFD")
@@ -5881,6 +5923,16 @@ function _getCustomerPricingForProduct(prodOrQuery) {
             .toUpperCase();
     }
 
+    // Τύποι παραστατικών που απαιτούν πεδίο αναφοράς προηγούμενου/σχετικού παραστατικού
+    const EXTERNAL_REF_TYPES = new Set([
+        "ΔΕΛΤΙΟ ΑΠΟΣΤΟΛΗΣ",
+        "ΠΙΣΤΩΤΙΚΟ ΣΥΣΧΕΤΙΖΟΜΕΝΟ",
+        "ΠΙΣΤΩΤΙΚΟ ΜΗ ΣΥΣΧΕΤΙΖΟΜΕΝΟ",
+        "ΤΙΜΟΛΟΓΙΟ ΑΓΟΡΑΣ",
+        "ΔΕΛΤΙΟ ΠΟΣΟΤΙΚΗΣ ΠΑΡΑΛΑΒΗΣ"
+    ].map(normalizeDocKey));
+
+    // Εμφανίζει/ενεργοποιεί ή κρύβει/απενεργοποιεί το πεδίο εξωτερικής αναφοράς
     function syncExternalRefState(options) {
         const opts = options || {};
         const sel = document.getElementById("mainDocType");
@@ -5888,8 +5940,8 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         const container = document.getElementById("refFieldContainer");
         if (!sel || !refInput) return;
 
-        const currentVal = String(sel.value || "").trim();
-        const needsRef = EXTERNAL_REF_TYPES.has(currentVal) || EXTERNAL_REF_TYPES.has(normalizeDocKey(currentVal));
+        const currentKey = normalizeDocKey(sel.value);
+        const needsRef = EXTERNAL_REF_TYPES.has(currentKey);
 
         if (container) {
             container.style.setProperty("display", needsRef ? "flex" : "none", "important");
@@ -5912,6 +5964,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         }
     }
 
+    // Συνδέει τον listener αλλαγής και προεπιλέγει τύπο παραστατικού από το query string (?type=)
     function applyUrlDocType() {
         const sel = document.getElementById("mainDocType");
         if (!sel) return;
@@ -5943,9 +5996,11 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         syncExternalRefState();
     }
 
+    // Εξαγωγή βοηθητικών στο window για συμβατότητα με υπόλοιπα scripts του invoice.html
     window.toggleReferenceField = syncExternalRefState;
     window.TRITON_DOC_TYPE_MAP = TYPE_MAP;
 
+    // Εκκίνηση μόλις είναι έτοιμο το DOM
     if (document.readyState === "loading") {
         window.addEventListener("DOMContentLoaded", applyUrlDocType, { once: true });
     } else {
@@ -5953,14 +6008,13 @@ function _getCustomerPricingForProduct(prodOrQuery) {
     }
 })();
 </script>
-  
- <!--  παράθυρο (modal/popup) της καρτέλας κινήσεων πελάτη    -->   
-  
-  <script>
-//<![CDATA[
+ <!-- Παράθυρο (modal/popup) καρτέλας κινήσεων πελάτη - TRITON ERP -->
+<script>
 (function () {
+    // Επιστρέφει τον ενεργό client της Supabase
     const getSb = () => window.client || window._supabase || window.supabase || null;
 
+    // Επιστρέφει όνομα πίνακα από το TRITON_CONTRACT ή το προεπιλεγμένο fallback
     function getContractTable(key, fallback) {
         try {
             const c = window.TRITON_CONTRACT;
@@ -5969,6 +6023,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return fallback;
     }
 
+    // Εντοπίζει το ενεργό tenant_id για multi-tenant απομόνωση
     function getActiveTenantId() {
         try {
             if (window.currentTenantId) return String(window.currentTenantId);
@@ -5983,6 +6038,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return "";
     }
 
+    // Βοηθητικοί κανόνες κανονικοποίησης & μορφοποίησης
     function normStr(val) {
         return String(val ?? "").trim();
     }
@@ -6024,6 +6080,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return el;
     }
 
+    // Δημιουργεί ή επιστρέφει το modal της καρτέλας κινήσεων
     function ensureModal() {
         const existing = document.getElementById("tritonCustomerLedgerModal");
         if (existing) return existing;
@@ -6195,6 +6252,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return overlay;
     }
 
+    // Ασφαλής ανάκτηση γραμμών από Supabase με φίλτρο tenant_id και fallback αν λείπει η στήλη
     async function fetchRowsSafe(sb, table, tenantId) {
         if (!sb || typeof sb.from !== "function") return [];
         try {
@@ -6205,7 +6263,6 @@ function _getCustomerPricingForProduct(prodOrQuery) {
             const res = await query;
             if (!res.error && Array.isArray(res.data)) return res.data;
             if (res.error && tenantId) {
-                // Fallback αν κάποιος πίνακας (π.χ. transaction_items) δεν έχει στήλη tenant_id
                 const fallbackRes = await sb.from(table).select("*").limit(1000);
                 if (!fallbackRes.error && Array.isArray(fallbackRes.data)) return fallbackRes.data;
             }
@@ -6215,6 +6272,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return [];
     }
 
+    // Κάρτα συνόλου στο κάτω μέρος της καρτέλας
     function renderStatCard(label, value, isBalance) {
         const card = makeElLocal(document, "div", {
             backgroundColor: isBalance ? "#020617" : "#ffffff",
@@ -6238,6 +6296,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         return card;
     }
 
+    // Συμπληρώνει τα στοιχεία πελάτη στην κεφαλίδα του modal
     function renderCustomerHeader(hdrEl, customer) {
         if (!hdrEl) return;
         hdrEl.textContent = "";
@@ -6247,6 +6306,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         hdrEl.appendChild(makeElLocal(document, "div", null, "Tilefono / Poli: " + ([customer.phone, customer.city].filter(Boolean).join(" - ") || "-")));
     }
 
+    // Κεντρικό άνοιγμα και υπολογισμός καρτέλας κινήσεων πελάτη
     window.openCustomerLedgerPopup = async function (overrideInput) {
         const tenantId = getActiveTenantId();
         const customer = typeof window.tritonGetCurrentCustomer === "function"
@@ -6289,6 +6349,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         let normName = normLower(customer.name);
         let normAfm = normDigits(customer.afm);
 
+        // Αντιστοίχιση πελάτη εντός του ενεργού tenant
         const matchedCust = customersList.find(cObj => {
             if (tenantId && cObj.tenant_id && String(cObj.tenant_id) !== tenantId) return false;
             const cId = normLower(cObj.id || cObj.customer_id);
@@ -6314,31 +6375,39 @@ function _getCustomerPricingForProduct(prodOrQuery) {
 
         renderCustomerHeader(hdr, customer);
 
+        const rawRows = allTx
+            .filter(r => {
+                if (!normId && !normName && !normAfm) return false;
+                if (tenantId && r.tenant_id && String(r.tenant_id) !== tenantId) return false;
+                const rCustId = normLower(r.customer_id);
+                const rAfm = normDigits(r.customer_afm || r.afm || r.vat_number);
+                const rName = normLower(r.customer_name || r.customer || r.onomasia || r.name);
+                if (normId && rCustId && rCustId === normId) return true;
+                if (normAfm && rAfm && rAfm === normAfm) return true;
+                if (normName && rName && (rName === normName || rName.includes(normName) || normName.includes(rName))) return true;
+                return false;
+            })
+            .sort((a, b) => {
+                const ta = new Date(a.date || a.invoice_date || a.created_at || 0).getTime() || 0;
+                const tb = new Date(b.date || b.invoice_date || b.created_at || 0).getTime() || 0;
+                return ta - tb;
+            });
+
+        const allowedTxIds = new Set(rawRows.map(r => normLower(r.id)).filter(Boolean));
         const itemsByTx = {};
         allItems.forEach(it => {
             if (tenantId && it.tenant_id && String(it.tenant_id) !== tenantId) return;
             const tId = normLower(it.transaction_id);
-            if (!tId) return;
+            if (!tId || !allowedTxIds.has(tId)) return;
             if (!itemsByTx[tId]) itemsByTx[tId] = [];
             itemsByTx[tId].push(it);
-        });
-
-        const rawRows = allTx.filter(r => {
-            if (!normId && !normName && !normAfm) return false;
-            if (tenantId && r.tenant_id && String(r.tenant_id) !== tenantId) return false;
-            const rCustId = normLower(r.customer_id);
-            const rAfm = normDigits(r.customer_afm || r.afm || r.vat_number);
-            const rName = normLower(r.customer_name || r.customer || r.onomasia || r.name);
-            if (normId && rCustId && rCustId === normId) return true;
-            if (normAfm && rAfm && rAfm === normAfm) return true;
-            if (normName && rName && (rName === normName || rName.includes(normName) || normName.includes(rName))) return true;
-            return false;
         });
 
         let running = 0;
         let totalDebit = 0;
         let totalCredit = 0;
 
+        // Κανονικοποίηση κινήσεων & υπολογισμός κυλιόμενου υπολοίπου
         const normalized = rawRows.map(r => {
             const typeStr = normLower(r.type || r.doc_type || r.kind);
             const rawAmount = toNum(
@@ -6489,12 +6558,14 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         sum.appendChild(renderStatCard("Ypoloipo Pelati", fmtMoneyLocal(running), true));
     };
 
+    // Συμβατότητα με παλαιότερες κλήσεις κουμπιών καρτέλας/πληρωμής
     window.openPaymentInterface = function (e) {
         if (e && typeof e.preventDefault === "function") e.preventDefault();
         if (e && typeof e.stopPropagation === "function") e.stopPropagation();
         return window.openCustomerLedgerPopup();
     };
 
+    // Κεντρικός click interceptor για κουμπιά καρτέλας κινήσεων
     if (!window.__TRITON_LEDGER_CLICK_BOUND) {
         window.__TRITON_LEDGER_CLICK_BOUND = true;
         document.addEventListener("click", function (ev) {
@@ -6511,7 +6582,6 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         }, true);
     }
 })();
-//]]>
 </script>
   
  <!--  αναλυτική έκδοση του παραθύρου καρτέλας πελάτη    -->   
@@ -7180,6 +7250,703 @@ function _getCustomerPricingForProduct(prodOrQuery) {
                     aitiTd.appendChild(itemsBox);
                 } else {
                     aitiTd.appendChild(topLine);
+                  
+  </script>                
+                  
+              <!-- Αναλυτική έκδοση παραθύρου καρτέλας κινήσεων πελάτη - TRITON ERP -->
+<script>
+(function () {
+    // Fallback στοιχεία σύνδεσης Supabase μόνο αν δεν έχει αρχικοποιηθεί client από το hub/σελίδα
+    var FALLBACK_SUPABASE_URL = "https://pizzmcznytsfqlxnttbv.supabase.co";
+    var FALLBACK_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
+
+    // Επιστρέφει όνομα πίνακα από το TRITON_CONTRACT ή το προεπιλεγμένο fallback
+    function getContractTable(key, fallback) {
+        try {
+            var c = window.TRITON_CONTRACT;
+            if (c && c.tables && c.tables[key]) return c.tables[key];
+        } catch (_) {}
+        return fallback;
+    }
+
+    // Εντοπίζει το ενεργό tenant_id για multi-tenant απομόνωση
+    function getActiveTenantId() {
+        try {
+            if (window.currentTenantId) return String(window.currentTenantId);
+            if (window.tenantId) return String(window.tenantId);
+            if (window.currentTenant && (window.currentTenant.id || window.currentTenant.tenant_id)) {
+                return String(window.currentTenant.id || window.currentTenant.tenant_id);
+            }
+            var keys = (window.TRITON_CONTRACT && window.TRITON_CONTRACT.storageKeys) || {};
+            var rawActive = localStorage.getItem(keys.activeTenant || "triton_active_tenant");
+            if (rawActive) return String(rawActive).trim();
+        } catch (_) {}
+        return "";
+    }
+
+    // Επιστρέφει τον ενεργό client της Supabase (ή δημιουργεί fallback μόνο αν λείπει)
+    function getSb() {
+        if (window.client && typeof window.client.from === "function") return window.client;
+        if (window._supabase && typeof window._supabase.from === "function") return window._supabase;
+        if (window.supabase && typeof window.supabase.createClient === "function") {
+            window.client = window.supabase.createClient(FALLBACK_SUPABASE_URL, FALLBACK_SUPABASE_ANON_KEY);
+            return window.client;
+        }
+        return null;
+    }
+
+    // Βοηθητικός έλεγχος τιμών από λίστα IDs στοιχείων DOM
+    function getValByIds(ids) {
+        var found = "";
+        ids.forEach(function (id) {
+            if (found) return;
+            var el = document.getElementById(id);
+            if (el) {
+                var raw = String(el.value || el.textContent || "").trim();
+                if (raw) found = raw;
+            }
+        });
+        return found;
+    }
+
+    // Επιστρέφει την επωνυμία της ενεργής επιχείρησης για εκτυπώσεις & email
+    function getActiveCompanyLabel() {
+        var fromWindow =
+            (window.currentTenant && (window.currentTenant.company_name || window.currentTenant.name)) ||
+            (window.currentCompany && window.currentCompany.name) ||
+            (window.tenantProfile && (window.tenantProfile.company_name || window.tenantProfile.name)) ||
+            window.currentTenantName ||
+            "";
+        if (String(fromWindow).trim()) return String(fromWindow).trim();
+
+        var fromDom = getValByIds([
+            "compName", "companyName", "tenantName", "businessName",
+            "newCompName", "viewCompName", "invCompanyName"
+        ]);
+        if (fromDom) return fromDom;
+
+        var idVal = getActiveTenantId() || getValByIds(["tenantId", "compId", "companyId"]);
+        return idVal ? ("ID: " + idVal) : "ΕΠΙΧΕΙΡΗΣΗ";
+    }
+
+    // Συλλέγει τα στοιχεία του ενεργού πελάτη (με άμυνα κατά διαρροής άλλου tenant)
+    function getCurrentCustomer(overrideInput) {
+        var ov = overrideInput || {};
+        var tenantId = getActiveTenantId();
+        var winCust = window.currentCustomer && typeof window.currentCustomer === "object" ? window.currentCustomer : null;
+        if (winCust && tenantId && winCust.tenant_id && String(winCust.tenant_id) !== tenantId) {
+            winCust = null;
+        }
+
+        var name = String(ov.customer_name || ov.name || (winCust && winCust.name) || "").trim() ||
+            getValByIds(["custName", "customerName", "invCustName", "clientName", "newCustName", "custSelect", "customerSelect"]);
+        var afm = String(ov.customer_afm || ov.afm || (winCust && winCust.afm) || "").trim() ||
+            getValByIds(["custAfm", "customerAfm", "invCustAfm", "clientAfm", "afm", "newCustAfm"]);
+        afm = afm.replace(/\D/g, "");
+        var email = String(ov.email || (winCust && winCust.email) || "").trim() ||
+            getValByIds(["custEmail", "customerEmail", "invCustEmail", "clientEmail", "email", "newCustEmail"]);
+        var phone = String(ov.phone || (winCust && winCust.phone) || "").trim() ||
+            getValByIds(["custPhone", "customerPhone", "invCustPhone", "clientPhone", "phone", "newCustPhone"]);
+        var city = String(ov.city || (winCust && winCust.city) || "").trim() ||
+            getValByIds(["custCity", "customerCity", "invCustCity", "clientCity", "city", "newCustCity"]);
+        var id = String(ov.customer_id || ov.id || (winCust && winCust.id) || "").trim() ||
+            getValByIds(["custId", "customerId", "selectedCustomerId", "clientId"]);
+
+        return { id: id, tenant_id: tenantId || null, name: name, afm: afm, email: email, phone: phone, city: city };
+    }
+
+    // Μορφοποίηση ποσών & ημερομηνιών
+    function fmtMoney(n) {
+        var num = Number(n || 0);
+        return num.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " EUR";
+    }
+
+    function fmtDate(d) {
+        if (!d) return "-";
+        var dt = new Date(d);
+        if (isNaN(dt.getTime())) return String(d);
+        return dt.toLocaleDateString("el-GR");
+    }
+
+    function extractBranchCode(rawBranch) {
+        var b = String(rawBranch || "").trim();
+        if (!b) return "-";
+        var m = b.match(/^(\d{2,5})\b/);
+        return (m && m[1]) ? m[1] : b;
+    }
+
+    function extractDocNumber(r) {
+        var series = String(r.doc_series || r["Σειρά"] || "").trim();
+        var num = String(r.invoice_number || r.doc_number || r["Παραστατικό"] || "").trim();
+        if (series && num) return series + " - " + num;
+        if (num) return num;
+        if (series) return series;
+        return "-";
+    }
+
+    function extractAitiologia(r) {
+        var baseType = String(r.type || r.doc_type || r["Αιτιολογία"] || "ΚΙΝΗΣΗ").trim();
+        var extra = (r.description && r.description !== "NULL") ? String(r.description).trim() : String(r.notes || "").trim();
+        if (extra && extra.toLowerCase() !== baseType.toLowerCase()) {
+            return baseType + " (" + extra + ")";
+        }
+        return baseType;
+    }
+
+    // Ασφαλής δημιουργία DOM στοιχείου με styles & textContent
+    function makeEl(doc, tag, styles, text) {
+        var el = doc.createElement(tag);
+        if (styles) {
+            Object.keys(styles).forEach(function (k) {
+                el.style[k] = styles[k];
+            });
+        }
+        if (text !== undefined && text !== null) {
+            el.textContent = String(text);
+        }
+        return el;
+    }
+
+    // Κατάσταση τελευταίας καρτέλας (απομονωμένη ανά tenant)
+    var lastLedgerState = { tenant_id: null, customer: null, rows: [], totalDebit: 0, totalCredit: 0, balance: 0 };
+    window.lastLedgerState = lastLedgerState;
+
+    function getSafeLedgerState() {
+        var state = window.lastLedgerState || lastLedgerState;
+        var tenantId = getActiveTenantId();
+        if (tenantId && state.tenant_id && String(state.tenant_id) !== tenantId) {
+            return { tenant_id: tenantId, customer: getCurrentCustomer(), rows: [], totalDebit: 0, totalCredit: 0, balance: 0 };
+        }
+        return state;
+    }
+
+    // Εκτύπωση καρτέλας σε νέο παράθυρο
+    function printLedger() {
+        var state = getSafeLedgerState();
+        var c = state.customer || {};
+        var compLabel = getActiveCompanyLabel();
+        var win = window.open("", "_blank", "width=1100,height=780");
+        if (!win) return;
+
+        var doc = win.document;
+        doc.title = "Καρτέλα Πελάτη - " + (c.name || "");
+        var body = doc.body;
+        body.textContent = "";
+        body.style.fontFamily = "Segoe UI, sans-serif";
+        body.style.color = "#002d5c";
+        body.style.margin = "20px";
+
+        body.appendChild(makeEl(doc, "h2", { margin: "0 0 4px 0", color: "#002d5c" }, "ΚΑΡΤΕΛΑ ΚΙΝΗΣΕΩΝ ΠΕΛΑΤΗ"));
+        body.appendChild(makeEl(doc, "div", { color: "#0096c7", fontWeight: "bold", marginBottom: "14px" }, compLabel));
+
+        var info = makeEl(doc, "div", {
+            border: "1px solid #90e0ef",
+            borderLeft: "4px solid #0096c7",
+            padding: "10px 12px",
+            marginBottom: "14px",
+            fontSize: "12px"
+        });
+        info.appendChild(makeEl(doc, "div", null, "Πελάτης: " + (c.name || "-")));
+        info.appendChild(makeEl(doc, "div", null, "ΑΦΜ: " + (c.afm || "-")));
+        info.appendChild(makeEl(doc, "div", null, "Ημερομηνία Εκτύπωσης: " + new Date().toLocaleDateString("el-GR")));
+        body.appendChild(info);
+
+        var tbl = makeEl(doc, "table", { width: "100%", borderCollapse: "collapse", fontSize: "11px" });
+        var thead = makeEl(doc, "thead");
+        var thr = makeEl(doc, "tr");
+        var headers = [
+            "Ημερομηνία", "Αρ. Παραστατικού", "Αιτιολογία", "Κατάστημα",
+            "Χρέωση", "Πίστωση", "Χρέωση (Προοδ.)", "Πίστωση (Προοδ.)", "Υπόλοιπο"
+        ];
+        headers.forEach(function (hText, idx) {
+            var th = makeEl(doc, "th", {
+                backgroundColor: "#002d5c",
+                color: "#ffffff",
+                padding: "7px 6px",
+                textAlign: idx >= 4 ? "right" : "left"
+            }, hText);
+            thr.appendChild(th);
+        });
+        thead.appendChild(thr);
+        tbl.appendChild(thead);
+
+        var tbody = makeEl(doc, "tbody");
+        (state.rows || []).forEach(function (r) {
+            var tr = makeEl(doc, "tr");
+            var cStyle = { padding: "7px 6px", borderBottom: "1px solid #cbd5e1", textAlign: "left", verticalAlign: "top" };
+            var nStyle = { padding: "7px 6px", borderBottom: "1px solid #cbd5e1", textAlign: "right", verticalAlign: "top" };
+            tr.appendChild(makeEl(doc, "td", cStyle, r.date));
+            tr.appendChild(makeEl(doc, "td", cStyle, r.docNo));
+            tr.appendChild(makeEl(doc, "td", cStyle, r.aitiologia));
+            tr.appendChild(makeEl(doc, "td", cStyle, r.branchCode));
+            tr.appendChild(makeEl(doc, "td", nStyle, r.debit ? fmtMoney(r.debit) : "-"));
+            tr.appendChild(makeEl(doc, "td", nStyle, r.credit ? fmtMoney(r.credit) : "-"));
+            tr.appendChild(makeEl(doc, "td", nStyle, fmtMoney(r.progDebit)));
+            tr.appendChild(makeEl(doc, "td", nStyle, fmtMoney(r.progCredit)));
+            tr.appendChild(makeEl(doc, "td", { padding: "7px 6px", borderBottom: "1px solid #cbd5e1", textAlign: "right", fontWeight: "bold", verticalAlign: "top" }, fmtMoney(r.running)));
+            tbody.appendChild(tr);
+        });
+        tbl.appendChild(tbody);
+        body.appendChild(tbl);
+
+        var tot = makeEl(doc, "div", { marginTop: "14px", textAlign: "right", fontSize: "13px", fontWeight: "bold" });
+        tot.appendChild(makeEl(doc, "div", null, "Σύνολο Χρεώσεων: " + fmtMoney(state.totalDebit)));
+        tot.appendChild(makeEl(doc, "div", null, "Σύνολο Πιστώσεων: " + fmtMoney(state.totalCredit)));
+        tot.appendChild(makeEl(doc, "div", null, "Τελικό Υπόλοιπο: " + fmtMoney(state.balance)));
+        body.appendChild(tot);
+
+        win.focus();
+        setTimeout(function () { win.print(); }, 250);
+    }
+
+    // Αποστολή καρτέλας μέσω Gmail web compose
+    function emailLedger() {
+        var state = getSafeLedgerState();
+        var c = state.customer || {};
+        var to = prompt("Email παραλήπτη:", c.email || "");
+        if (!to) return;
+
+        var nl = String.fromCharCode(10);
+        var visibleRows = (state.rows || []).slice(-120);
+        var lines = visibleRows.map(function (r) {
+            return r.date + " | Αρ.Παρ: " + r.docNo + " | " + r.aitiologia + " | Κατ: " + r.branchCode + " | Χρ: " + fmtMoney(r.debit) + " | Πιστ: " + fmtMoney(r.credit) + " | Προοδ.Χρ: " + fmtMoney(r.progDebit) + " | Προοδ.Πιστ: " + fmtMoney(r.progCredit) + " | Υπόλ: " + fmtMoney(r.running);
+        });
+        if ((state.rows || []).length > visibleRows.length) {
+            lines.unshift("(...εμφανίζονται οι τελευταίες " + visibleRows.length + " κινήσεις από " + state.rows.length + "...)");
+        }
+
+        var tenantName = getActiveCompanyLabel();
+        var subject = "Καρτέλα Πελάτη - " + (c.name || "Πελάτης") + (tenantName ? " (" + tenantName + ")" : "");
+        var bodyText =
+            "Πελάτης: " + (c.name || "") + (c.afm ? " - ΑΦΜ: " + c.afm : "") + nl + nl +
+            (lines.length ? lines.join(nl) : "Δεν υπάρχουν κινήσεις.") + nl + nl +
+            "Σύνολο Χρεώσεων: " + fmtMoney(state.totalDebit) + nl +
+            "Σύνολο Πιστώσεων: " + fmtMoney(state.totalCredit) + nl +
+            "Τελικό Υπόλοιπο: " + fmtMoney(state.balance) +
+            (tenantName ? nl + nl + tenantName : "");
+
+        var gmailUrl =
+            "https://mail.google.com/mail/?view=cm&fs=1&tf=1" +
+            "&to=" + encodeURIComponent(to.trim()) +
+            "&su=" + encodeURIComponent(subject) +
+            "&body=" + encodeURIComponent(bodyText);
+
+        window.open(gmailUrl, "_blank", "noopener,noreferrer");
+    }
+
+    // Δημιουργεί ή επιστρέφει το modal της αναλυτικής καρτέλας
+    function ensureModal() {
+        var existing = document.getElementById("tritonCustomerLedgerModal");
+        if (existing) return existing;
+
+        var overlay = makeEl(document, "div", {
+            position: "fixed",
+            left: "0", top: "0", right: "0", bottom: "0",
+            zIndex: "2147483647",
+            backgroundColor: "rgba(0, 45, 92, 0.72)",
+            display: "none",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+            fontFamily: "Segoe UI, sans-serif"
+        });
+        overlay.id = "tritonCustomerLedgerModal";
+
+        var box = makeEl(document, "div", {
+            backgroundColor: "#ffffff",
+            width: "100%",
+            maxWidth: "1180px",
+            maxHeight: "90vh",
+            borderRadius: "16px",
+            overflow: "hidden",
+            display: "flex",
+            flexDirection: "column",
+            boxShadow: "0 25px 50px -12px rgba(0, 45, 92, 0.45)",
+            border: "2px solid #00b4d8"
+        });
+
+        var header = makeEl(document, "div", {
+            background: "linear-gradient(90deg, #002d5c 0%, #0077b6 100%)",
+            color: "#ffffff",
+            padding: "15px 22px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center"
+        });
+        header.appendChild(makeEl(document, "div", { fontSize: "17px", fontWeight: "bold" }, "ΚΑΡΤΕΛΑ ΠΕΛΑΤΗ - TRITON ERP"));
+
+        var closeTop = makeEl(document, "button", {
+            backgroundColor: "rgba(255,255,255,0.16)",
+            color: "#ffffff",
+            border: "1px solid rgba(255,255,255,0.3)",
+            width: "34px", height: "34px",
+            borderRadius: "8px",
+            fontSize: "16px",
+            cursor: "pointer",
+            fontWeight: "bold"
+        }, "X");
+        closeTop.type = "button";
+        header.appendChild(closeTop);
+
+        var body = makeEl(document, "div", {
+            padding: "20px 22px",
+            overflowY: "auto",
+            flex: "1",
+            backgroundColor: "#f4f9fc"
+        });
+
+        var infoCard = makeEl(document, "div", {
+            backgroundColor: "#ffffff",
+            border: "1px solid #90e0ef",
+            borderLeft: "5px solid #00b4d8",
+            borderRadius: "10px",
+            padding: "12px 16px",
+            marginBottom: "16px",
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gap: "10px",
+            fontSize: "13px",
+            color: "#002d5c"
+        });
+        infoCard.id = "tclCustHeader";
+
+        var tableWrap = makeEl(document, "div", { fontSize: "12px", overflowX: "auto" });
+        tableWrap.id = "tclTableWrap";
+
+        var summary = makeEl(document, "div", {
+            marginTop: "16px",
+            display: "flex",
+            justifyContent: "flex-end",
+            gap: "14px",
+            flexWrap: "wrap"
+        });
+        summary.id = "tclSummary";
+
+        body.appendChild(infoCard);
+        body.appendChild(tableWrap);
+        body.appendChild(summary);
+
+        var footer = makeEl(document, "div", {
+            backgroundColor: "#ffffff",
+            borderTop: "1px solid #cde7f3",
+            padding: "14px 22px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "12px",
+            flexWrap: "wrap"
+        });
+
+        var leftBtns = makeEl(document, "div", { display: "flex", gap: "10px", flexWrap: "wrap" });
+        var btnPrint = makeEl(document, "button", {
+            backgroundColor: "#0077b6", color: "#ffffff", border: "none",
+            borderRadius: "10px", padding: "10px 18px", fontWeight: "bold", fontSize: "13px", cursor: "pointer"
+        }, "Εκτύπωση Καρτέλας");
+        btnPrint.type = "button";
+        btnPrint.onclick = printLedger;
+
+        var btnEmail = makeEl(document, "button", {
+            backgroundColor: "#002d5c", color: "#90e0ef", border: "1px solid #00b4d8",
+            borderRadius: "10px", padding: "10px 18px", fontWeight: "bold", fontSize: "13px", cursor: "pointer"
+        }, "Αποστολή σε Email");
+        btnEmail.type = "button";
+        btnEmail.onclick = emailLedger;
+
+        leftBtns.appendChild(btnPrint);
+        leftBtns.appendChild(btnEmail);
+
+        var btnClose = makeEl(document, "button", {
+            backgroundColor: "#e0f2fe", color: "#002d5c", border: "1px solid #bae6fd",
+            borderRadius: "10px", padding: "10px 18px", fontWeight: "bold", fontSize: "13px", cursor: "pointer"
+        }, "Κλείσιμο");
+        btnClose.type = "button";
+
+        footer.appendChild(leftBtns);
+        footer.appendChild(btnClose);
+
+        box.appendChild(header);
+        box.appendChild(body);
+        box.appendChild(footer);
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+
+        var closeFn = function () { overlay.style.display = "none"; };
+        closeTop.onclick = closeFn;
+        btnClose.onclick = closeFn;
+        overlay.addEventListener("click", function (e) { if (e.target === overlay) closeFn(); });
+
+        return overlay;
+    }
+
+    // Ασφαλής ανάκτηση πίνακα από Supabase με φίλτρο tenant_id
+    async function fetchRowsSafe(sb, table, tenantId) {
+        if (!sb || typeof sb.from !== "function") return [];
+        try {
+            var q = sb.from(table).select("*").limit(2000);
+            if (tenantId) q = q.eq("tenant_id", tenantId);
+            var res = await q;
+            if (!res.error && Array.isArray(res.data)) return res.data;
+            if (res.error && tenantId) {
+                var fb = await sb.from(table).select("*").limit(2000);
+                if (!fb.error && Array.isArray(fb.data)) return fb.data;
+            }
+        } catch (err) {
+            console.warn("Fetch error on " + table, err);
+        }
+        return [];
+    }
+
+    // Άμεση ανάκτηση κινήσεων βάσει customer_id ως fallback
+    async function fetchTxByCustomerIdDirect(sb, custId, tenantId) {
+        if (!sb || typeof sb.from !== "function" || !custId) return [];
+        try {
+            var txTable = getContractTable("transactions", "transactions");
+            var q = sb.from(txTable).select("*").eq("customer_id", custId);
+            if (tenantId) q = q.eq("tenant_id", tenantId);
+            var res = await q;
+            if (!res.error && Array.isArray(res.data)) return res.data;
+        } catch (err) {
+            console.warn("Direct tx fetch error", err);
+        }
+        return [];
+    }
+
+    // Κάρτα συνόλου στο κάτω μέρος της καρτέλας
+    function renderStatCard(label, value, isBalance) {
+        var card = makeEl(document, "div", {
+            backgroundColor: isBalance ? "#002d5c" : "#ffffff",
+            border: isBalance ? "1px solid #00b4d8" : "1px solid #90e0ef",
+            borderRadius: "10px",
+            padding: "10px 16px",
+            minWidth: "160px",
+            textAlign: "right"
+        });
+        card.appendChild(makeEl(document, "div", {
+            fontSize: "11px", color: isBalance ? "#90e0ef" : "#475569", fontWeight: "bold"
+        }, label));
+        card.appendChild(makeEl(document, "div", {
+            fontSize: "16px", color: isBalance ? "#48cae4" : "#002d5c", fontWeight: "bold", marginTop: "2px"
+        }, value));
+        return card;
+    }
+
+    // Φόρτωση, ταξινόμηση & απόδοση αναλυτικής καρτέλας κινήσεων πελάτη
+    async function runLedgerPopup(overrideInput) {
+        var tenantId = getActiveTenantId();
+        var customer = getCurrentCustomer(overrideInput);
+        var modal = ensureModal();
+        modal.style.display = "flex";
+
+        var hdr = document.getElementById("tclCustHeader");
+        var wrap = document.getElementById("tclTableWrap");
+        var sum = document.getElementById("tclSummary");
+
+        hdr.textContent = "";
+        hdr.appendChild(makeEl(document, "div", null, "Πελάτης: " + (customer.name || "Δεν επιλέχθηκε")));
+        hdr.appendChild(makeEl(document, "div", null, "ΑΦΜ: " + (customer.afm || "-")));
+        hdr.appendChild(makeEl(document, "div", null, "Email: " + (customer.email || "-")));
+        hdr.appendChild(makeEl(document, "div", null, "Τηλέφωνο / Πόλη: " + ([customer.phone, customer.city].filter(Boolean).join(" - ") || "-")));
+
+        wrap.textContent = "";
+        wrap.appendChild(makeEl(document, "div", { padding: "20px", textAlign: "center", color: "#0077b6", fontWeight: "bold" }, "Αναζήτηση κινήσεων στο Supabase..."));
+        sum.textContent = "";
+
+        var sb = getSb();
+        var customersTable = getContractTable("customers", "customers");
+        var transactionsTable = getContractTable("transactions", "transactions");
+        var invoicesTable = getContractTable("invoices", "invoices");
+
+        var customersList = await fetchRowsSafe(sb, customersTable, tenantId);
+        var allTx = await fetchRowsSafe(sb, transactionsTable, tenantId);
+        if (!allTx.length) allTx = await fetchRowsSafe(sb, invoicesTable, tenantId);
+        var allItems = await fetchRowsSafe(sb, "transaction_items", tenantId);
+
+        var normId = String(customer.id || "").trim().toLowerCase();
+        var normName = String(customer.name || "").trim().toLowerCase();
+        var normAfm = String(customer.afm || "").replace(/\D/g, "");
+
+        var matchedCust = null;
+        for (var i = 0; i < customersList.length; i++) {
+            var cObj = customersList[i];
+            if (tenantId && cObj.tenant_id && String(cObj.tenant_id) !== tenantId) continue;
+            var cId = String(cObj.id || cObj.customer_id || "").trim().toLowerCase();
+            var cName = String(cObj.name || cObj.customer_name || cObj.company_name || cObj.onomasia || "").trim().toLowerCase();
+            var cAfm = String(cObj.afm || cObj.customer_afm || cObj.tax_id || cObj.vat_number || "").replace(/\D/g, "");
+            if ((normId && cId === normId) || (normAfm && cAfm && cAfm === normAfm) || (normName && cName && (cName === normName || cName.indexOf(normName) !== -1 || normName.indexOf(cName) !== -1))) {
+                matchedCust = cObj;
+                break;
+            }
+        }
+
+        if (matchedCust) {
+            if (!customer.id) customer.id = String(matchedCust.id || matchedCust.customer_id || "").trim();
+            if (!customer.name) customer.name = String(matchedCust.name || matchedCust.customer_name || matchedCust.company_name || matchedCust.onomasia || "").trim();
+            if (!customer.afm) customer.afm = String(matchedCust.afm || matchedCust.customer_afm || matchedCust.tax_id || matchedCust.vat_number || "").replace(/\D/g, "");
+            if (!customer.email) customer.email = String(matchedCust.email || "").trim();
+            if (!customer.phone) customer.phone = String(matchedCust.phone || matchedCust.telephone || "").trim();
+            if (!customer.city) customer.city = String(matchedCust.city || matchedCust.area || "").trim();
+            customer.tenant_id = matchedCust.tenant_id || tenantId || null;
+        }
+
+        normId = String(customer.id || "").trim().toLowerCase();
+        normName = String(customer.name || "").trim().toLowerCase();
+        normAfm = String(customer.afm || "").replace(/\D/g, "");
+
+        hdr.textContent = "";
+        hdr.appendChild(makeEl(document, "div", null, "Πελάτης: " + (customer.name || "Δεν επιλέχθηκε")));
+        hdr.appendChild(makeEl(document, "div", null, "ΑΦΜ: " + (customer.afm || "-")));
+        hdr.appendChild(makeEl(document, "div", null, "Email: " + (customer.email || "-")));
+        hdr.appendChild(makeEl(document, "div", null, "Τηλέφωνο / Πόλη: " + ([customer.phone, customer.city].filter(Boolean).join(" - ") || "-")));
+
+        var rawRows = allTx.filter(function (r) {
+            if (!normId && !normName && !normAfm) return false;
+            if (tenantId && r.tenant_id && String(r.tenant_id) !== tenantId) return false;
+            var rCustId = String(r.customer_id || "").trim().toLowerCase();
+            var rAfm = String(r.customer_afm || r.afm || r.vat_number || "").replace(/\D/g, "");
+            var rName = String(r.customer_name || r.customer || r.onomasia || r.name || "").trim().toLowerCase();
+            if (normId && rCustId && rCustId === normId) return true;
+            if (normAfm && rAfm && rAfm === normAfm) return true;
+            if (normName && rName && (rName === normName || rName.indexOf(normName) !== -1 || normName.indexOf(rName) !== -1)) return true;
+            return false;
+        });
+
+        if (!rawRows.length && customer.id) {
+            rawRows = await fetchTxByCustomerIdDirect(sb, customer.id, tenantId);
+        }
+
+        // Ταξινόμηση κινήσεων κατά ημερομηνία για σωστή προοδευτική χρέωση/πίστωση & υπόλοιπο
+        rawRows.sort(function (a, b) {
+            var ta = new Date(a.issue_date || a["Ημερομηνία"] || a.date || a.invoice_date || a.created_at || 0).getTime() || 0;
+            var tb = new Date(b.issue_date || b["Ημερομηνία"] || b.date || b.invoice_date || b.created_at || 0).getTime() || 0;
+            return ta - tb;
+        });
+
+        var allowedTxIds = {};
+        rawRows.forEach(function (r) {
+            var k = String(r.id || "").trim().toLowerCase();
+            if (k) allowedTxIds[k] = true;
+        });
+
+        var itemsByTx = {};
+        for (var j = 0; j < allItems.length; j++) {
+            var it = allItems[j];
+            if (tenantId && it.tenant_id && String(it.tenant_id) !== tenantId) continue;
+            var tId = String(it.transaction_id || "").trim().toLowerCase();
+            if (!tId || !allowedTxIds[tId]) continue;
+            if (!itemsByTx[tId]) itemsByTx[tId] = [];
+            itemsByTx[tId].push(it);
+        }
+
+        var running = 0;
+        var totalDebit = 0;
+        var totalCredit = 0;
+        var normalized = [];
+
+        rawRows.forEach(function (r) {
+            var typeStr = String(r.type || r.doc_type || r.kind || r["Αιτιολογία"] || "").toLowerCase();
+            var rawAmount = Number(r.amount !== undefined ? r.amount : (r.total !== undefined ? r.total : (r.grand_total !== undefined ? r.grand_total : (r.final_amount || 0))));
+            var isCredit =
+                Number(r.credit || r["Πίστωση"] || 0) > 0 ||
+                /πιστωτ|εισπραξ|πληρωμ|payment|credit|receipt/.test(typeStr) ||
+                rawAmount < 0;
+
+            var debit = Number(r.debit || r["Χρέωση"] || (!isCredit ? Math.abs(rawAmount) : 0));
+            var credit = Number(r.credit || r["Πίστωση"] || (isCredit ? Math.abs(rawAmount) : 0));
+
+            totalDebit += debit;
+            totalCredit += credit;
+            running += (debit - credit);
+
+            var rawBranch = r.branch_name || r["Κατάστημα"] || "";
+            var txKey = String(r.id || "").trim().toLowerCase();
+            var txLines = itemsByTx[txKey] || [];
+
+            normalized.push({
+                date: fmtDate(r.issue_date || r["Ημερομηνία"] || r.date || r.invoice_date || r.created_at),
+                docNo: extractDocNumber(r),
+                aitiologia: extractAitiologia(r),
+                branchCode: extractBranchCode(rawBranch),
+                items: txLines,
+                debit: debit,
+                credit: credit,
+                progDebit: totalDebit,
+                progCredit: totalCredit,
+                running: running
+            });
+        });
+
+        lastLedgerState = { tenant_id: tenantId || null, customer: customer, rows: normalized, totalDebit: totalDebit, totalCredit: totalCredit, balance: running };
+        window.lastLedgerState = lastLedgerState;
+
+        wrap.textContent = "";
+        if (!normalized.length) {
+            wrap.appendChild(makeEl(document, "div", {
+                backgroundColor: "#ffffff", padding: "24px", borderRadius: "10px", textAlign: "center", color: "#475569"
+            }, "Δεν βρέθηκαν καταχωρημένες κινήσεις για τον πελάτη " + (customer.name || customer.afm || "-") + "."));
+        } else {
+            var tbl = makeEl(document, "table", {
+                width: "100%", borderCollapse: "collapse", backgroundColor: "#ffffff",
+                borderRadius: "10px", overflow: "hidden", boxShadow: "0 2px 8px rgba(0, 45, 92, 0.06)"
+            });
+
+            var thead = makeEl(document, "thead");
+            var thr = makeEl(document, "tr");
+            var cols = [
+                "Ημερομηνία", "Αρ. Παραστατικού", "Αιτιολογία", "Κατάστημα",
+                "Χρέωση", "Πίστωση", "Χρέωση (Προοδ.)", "Πίστωση (Προοδ.)", "Υπόλοιπο"
+            ];
+            cols.forEach(function (colTitle, cIdx) {
+                var th = makeEl(document, "th", {
+                    backgroundColor: "#002d5c", color: "#90e0ef",
+                    textAlign: cIdx >= 4 ? "right" : "left", padding: "10px 9px", fontSize: "11px", whiteSpace: "nowrap"
+                }, colTitle);
+                thr.appendChild(th);
+            });
+            thead.appendChild(thr);
+            tbl.appendChild(thead);
+
+            var tbody = makeEl(document, "tbody");
+            normalized.forEach(function (row, rowIdx) {
+                var tr = makeEl(document, "tr", { backgroundColor: rowIdx % 2 === 1 ? "#f0f9ff" : "#ffffff" });
+                var cellStyle = { padding: "9px 9px", borderBottom: "1px solid #e2e8f0", color: "#002d5c", verticalAlign: "top" };
+                var numStyle = { padding: "9px 9px", borderBottom: "1px solid #e2e8f0", color: "#002d5c", textAlign: "right", verticalAlign: "top", whiteSpace: "nowrap" };
+
+                tr.appendChild(makeEl(document, "td", cellStyle, row.date));
+                tr.appendChild(makeEl(document, "td", cellStyle, row.docNo));
+
+                var aitiTd = makeEl(document, "td", cellStyle);
+                var topLine = makeEl(document, "div", { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" });
+                topLine.appendChild(makeEl(document, "span", { fontWeight: "600" }, row.aitiologia));
+
+                if (row.items && row.items.length > 0) {
+                    var toggleBtn = makeEl(document, "button", {
+                        backgroundColor: "#e0f2fe", color: "#002d5c", border: "1px solid #00b4d8",
+                        borderRadius: "6px", padding: "2px 8px", fontSize: "11px", fontWeight: "bold", cursor: "pointer"
+                    }, "Είδη (" + row.items.length + ")");
+                    toggleBtn.type = "button";
+
+                    var itemsBox = makeEl(document, "div", {
+                        display: "none", marginTop: "6px", padding: "6px 8px",
+                        backgroundColor: "#f8fafc", border: "1px solid #90e0ef", borderRadius: "6px", fontSize: "11px"
+                    });
+                    row.items.forEach(function (it) {
+                        var qty = Number(it.quantity || 0);
+                        var prc = Number(it.price || 0);
+                        var tot = (!isNaN(Number(it.total)) && Number(it.total) !== 0) ? Number(it.total) : (qty * prc);
+                        itemsBox.appendChild(makeEl(document, "div", null, (it.product_name || "-") + " | Ποσ: " + qty + " | Τιμή: " + fmtMoney(prc) + " | Σύνολο: " + fmtMoney(tot)));
+                    });
+
+                    toggleBtn.onclick = function () {
+                        var isOpen = itemsBox.style.display === "block";
+                        itemsBox.style.display = isOpen ? "none" : "block";
+                        toggleBtn.textContent = (isOpen ? "Είδη (" : "Κρύψε (") + row.items.length + ")";
+                    };
+
+                    topLine.appendChild(toggleBtn);
+                    aitiTd.appendChild(topLine);
+                    aitiTd.appendChild(itemsBox);
+                } else {
+                    aitiTd.appendChild(topLine);
                 }
                 tr.appendChild(aitiTd);
 
@@ -7201,6 +7968,7 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         sum.appendChild(renderStatCard("Υπόλοιπο Πελάτη", fmtMoney(running), true));
     }
 
+    // Κατοχύρωση της αναλυτικής καρτέλας στο window
     try {
         Object.defineProperty(window, "openCustomerLedgerPopup", {
             configurable: true, enumerable: true,
@@ -7211,12 +7979,14 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         window.openCustomerLedgerPopup = runLedgerPopup;
     }
 
+    // Συμβατότητα με παλαιότερες κλήσεις πληρωμής/καρτέλας
     window.openPaymentInterface = function (e) {
         if (e && typeof e.preventDefault === "function") e.preventDefault();
         if (e && typeof e.stopPropagation === "function") e.stopPropagation();
         return runLedgerPopup();
     };
 
+    // Κεντρικός click interceptor για κουμπιά καρτέλας κινήσεων
     if (!window.__TRITON_LEDGER_CLICK_BOUND) {
         window.__TRITON_LEDGER_CLICK_BOUND = true;
         document.addEventListener("click", function (ev) {
@@ -7233,7 +8003,6 @@ function _getCustomerPricingForProduct(prodOrQuery) {
         }, true);
     }
 })();
-//]]>
 </script>
   
  <!--  Κλείδωμα & Διαχείριση Κλικ Καρτέλας Πελάτη (ή Φρουρός Καρτέλας Πελάτη    -->   

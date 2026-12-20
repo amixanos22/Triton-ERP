@@ -11825,7 +11825,58 @@ window.__TRITON_FALLBACK_SB = {
 //]]>
 </script>
   
-   
+ <script>
+(function () {
+  function lockCustomerRowGrid() {
+    const cust = document.getElementById("custName");
+    const row = cust?.parentElement?.parentElement;
+    if (!row) return;
+    row.style.setProperty("display", "grid", "important");
+    row.style.setProperty("grid-template-columns", "2fr 1.2fr 1fr 1fr", "important");
+    row.style.setProperty("gap", "15px", "important");
+    row.style.setProperty("align-items", "end", "important");
+  }
+
+  function floatCustomerDropdown() {
+    const cust = document.getElementById("custName");
+    const dd = document.getElementById("customer-dropdown");
+    if (!cust || !dd) return;
+
+    if (dd.parentElement !== document.body) {
+      document.body.appendChild(dd);
+    }
+
+    const r = cust.getBoundingClientRect();
+    dd.style.setProperty("position", "fixed", "important");
+    dd.style.setProperty("top", (r.bottom + 4) + "px", "important");
+    dd.style.setProperty("left", r.left + "px", "important");
+    dd.style.setProperty("width", r.width + "px", "important");
+    dd.style.setProperty("right", "auto", "important");
+    dd.style.setProperty("max-height", "260px", "important");
+    dd.style.setProperty("overflow-y", "auto", "important");
+    dd.style.setProperty("background", "#ffffff", "important");
+    dd.style.setProperty("border", "2px solid #0284c7", "important");
+    dd.style.setProperty("border-radius", "8px", "important");
+    dd.style.setProperty("box-shadow", "0 10px 25px rgba(2,132,199,0.2)", "important");
+    dd.style.setProperty("z-index", "999999", "important");
+  }
+
+  const obs = new MutationObserver(() => {
+    lockCustomerRowGrid();
+    if (document.getElementById("customer-dropdown")) {
+      floatCustomerDropdown();
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    lockCustomerRowGrid();
+    obs.observe(document.body, { childList: true, subtree: true });
+  });
+
+  window.addEventListener("scroll", floatCustomerDropdown, true);
+  window.addEventListener("resize", floatCustomerDropdown);
+})();
+</script>  
    
   
   

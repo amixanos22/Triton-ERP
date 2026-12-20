@@ -3873,7 +3873,7 @@ window.finalizeAndPrint = function (event) {
             .replace(/'/g, "'");
     }
 
-    // ΑΝΟΙΓΜΑ POPUP ΜΕ ΥΠΟΚΑΤΑΣΤΗΜΑΤΑ
+   // ΑΝΟΙΓΜΑ POPUP ΜΕ ΥΠΟΚΑΤΑΣΤΗΜΑΤΑ
     window.toggleBranchPopup = function () {
         var popup = document.getElementById("branchPopup");
         if (!popup) return;
@@ -3933,7 +3933,7 @@ window.finalizeAndPrint = function (event) {
     document.addEventListener("click", function (event) {
         var popup = document.getElementById("branchPopup");
         var input = document.getElementById("deliveryPoint");
-        if (popup && (!input || !input.contains(event.target)) && !popup.contains(event.target)) {
+        if (popup && popup.style.display === "block" && (!input || !input.contains(event.target)) && !popup.contains(event.target)) {
             popup.style.display = "none";
         }
     });

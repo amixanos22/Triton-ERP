@@ -147,3 +147,33 @@ async function initTenantSession(options = {}) {
         window.__tritonInitPromise = null;
     }
 }
+
+(function autoInitTenantSession() {
+    const page = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
+
+    if (page === "login.html") return;
+    if (page === "index.html") return;
+
+    const customerPages = new Set([
+        "invoice.html",
+        "credit-invoice.html",
+        "deltio.html",
+        "eispraxi.html",
+        "pliromi.html",
+        "proxedio.html"
+    ]);
+
+    const options = {
+        requireAuth: true,
+        loadCustomers: customerPages.has(page),
+        loginUrl: "./login.html"
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => {
+            initTenantSession(options);
+        });
+    } else {
+        initTenantSession(options);
+    }
+})(); 

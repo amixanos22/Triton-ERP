@@ -211,36 +211,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 }
 
  #customer-dropdown {
-    position: absolute !important;
-    top: calc(100% + 4px) !important;
-    left: 0 !important;
-    right: 0 !important;
-    width: 100% !important;
-    max-height: 250px;
-    overflow-y: auto;
-    background: #ffffff !important;
-    border: 1px solid #00b4d8 !important;
-    border-radius: 8px;
-    box-shadow: 0 10px 20px rgba(2, 132, 199, 0.16);
-    transform: none !important;
-    z-index: 99999 !important;
-}
-
-#customer-dropdown div {
-    padding: 10px 12px;
-    cursor: pointer;
-    border-bottom: 1px solid #e0f2fe;
-    color: #0f172a;
-}
-
-#customer-dropdown div:last-child {
-    border-bottom: none;
-}
-
-#customer-dropdown div:hover {
-    background-color: #f0f9ff !important;
-    color: #0369a1 !important;
-}
+        position: absolute; top: 100%; left: 0; width: 100%; z-index: 9999;
+        background: white !important; border: 1px solid #0ea5e9 !important;
+        border-radius: 8px; box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        max-height: 250px; overflow-y: auto;
+    }
+    #customer-dropdown div { padding: 10px; cursor: pointer; }
+    #customer-dropdown div:hover { background-color: #f0f9ff !important; color: #0369a1 !important; }
   #customer-dropdown:empty {
     display: none !important;
     border: none !important;

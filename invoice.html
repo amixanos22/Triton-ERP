@@ -1,4 +1,4 @@
-  <!DOCTYPE html>
+    <!DOCTYPE html>
 <html lang="el">
 <head>
   <meta charset="UTF-8">
@@ -97,11 +97,11 @@ async function initTritonSupabase() {
     window.client = client;
 
     try {
-        const { data, error } = await client
-            .from('customers')
-            .select('*')
-            .order('name', { ascending: true });
+        const tenantId = window.currentTenantId || window.activeTenantId || null;
+        let query = client.from('customers').select('*');
+        if (tenantId) query = query.eq('tenant_id', tenantId);
 
+        const { data, error } = await query.order('name', { ascending: true });
         if (error) throw error;
 
         // Αποθήκευση στη μνήμη για την αναζήτηση
@@ -111,24 +111,35 @@ async function initTritonSupabase() {
         console.error("Σφάλμα φόρτωσης πελατών:", err.message);
     }
 }
-
 // 6. ΕΚΚΙΝΗΣΗ (STARTUP)
 document.addEventListener('DOMContentLoaded', async () => {
-    window.updateDateTime();
+    if (typeof window.updateDateTime === 'function') {
+        window.updateDateTime();
+    }
 
     const docSelect = document.getElementById('mainDocType');
     if (docSelect) {
         try {
             const savedDocType = localStorage.getItem('triton_active_doc_type');
-            if (savedDocType && DOC_TYPE_CONFIG[savedDocType]) {
+            if (savedDocType && typeof DOC_TYPE_CONFIG !== 'undefined' && DOC_TYPE_CONFIG[savedDocType]) {
                 docSelect.value = savedDocType;
             }
         } catch (e) {}
-        docSelect.addEventListener('change', (e) => window.handleDocTypeChange(e.target.value));
-        window.handleDocTypeChange(docSelect.value);
+
+        docSelect.addEventListener('change', (e) => {
+            if (typeof window.handleDocTypeChange === 'function') {
+                window.handleDocTypeChange(e.target.value);
+            }
+        });
+
+        if (typeof window.handleDocTypeChange === 'function') {
+            window.handleDocTypeChange(docSelect.value);
+        }
     }
 
-    await initTritonSupabase();
+    if (typeof initTritonSupabase === 'function') {
+        await initTritonSupabase();
+    }
 
     if (typeof startHealthMonitor === 'function') startHealthMonitor();
     if (typeof window.calculateTotal === 'function') window.calculateTotal();
@@ -1888,6 +1899,8 @@ window.applyCustomerPricingContext = function (cust) {
 
 async function finalizeAndPrint() {
     if (!window.client) return alert("⚠️ Δεν υπάρχει ενεργή σύνδεση με τη βάση δεδομένων.");
+    if (window._tritonFinalizing) return;
+    window._tritonFinalizing = true;
 
     const parseNum = typeof window._tritonParseNum === "function"
         ? window._tritonParseNum
@@ -1904,6 +1917,8 @@ async function finalizeAndPrint() {
             return Number.isNaN(n) ? 0 : n;
         };
 
+    const releaseLock = () => { window._tritonFinalizing = false; };
+
     const tenantId = window.currentTenantId || window.activeTenantId || null;
 
     const afm = String(document.getElementById('custAfm')?.value || "").trim();
@@ -1914,8 +1929,8 @@ async function finalizeAndPrint() {
     const selectedTime = document.getElementById('invoiceTime')?.value || "";
     const fullDateTime = `${selectedDate}T${selectedTime || "00:00"}:00`;
 
-    if (!afm || total === 0) return alert("⚠️ Συμπληρώστε πελάτη και προϊόντα.");
-    if (!selectedDate) return alert("⚠️ Επιλέξτε ημερομηνία!");
+    if (!afm || total === 0) { releaseLock(); return alert("⚠️ Συμπληρώστε πελάτη και προϊόντα."); }
+    if (!selectedDate) { releaseLock(); return alert("⚠️ Επιλέξτε ημερομηνία!"); }
 
     // Συλλογή προϊόντων ΠΡΙΝ το insert στο transactions
     const itemsContainer = document.getElementById('itemsContainer');
@@ -1949,6 +1964,7 @@ async function finalizeAndPrint() {
     }
 
     if (draftItems.length === 0) {
+        releaseLock();
         return alert("⚠️ Δεν βρέθηκαν έγκυρες γραμμές προϊόντων για αποθήκευση.");
     }
 
@@ -1997,14 +2013,27 @@ async function finalizeAndPrint() {
             .insert(itemsToSave);
         if (itemsErr) throw itemsErr;
 
-        // 4. Προαιρετική αποστολή myDATA (αν υπάρχει helper από το Script #10)
+        // 4. Προαιρετική αποστολή myDATA (δεν μπλοκάρει την αποθήκευση αν αποτύχει)
+        let mydataMsg = '';
         if (typeof window.sendInvoiceToMyData === 'function') {
-            await window.sendInvoiceToMyData(mainTrans, itemsToSave);
+            try {
+                const res = await window.sendInvoiceToMyData(mainTrans, itemsToSave);
+                mydataMsg = res?.mark ? `\nmyDATA MARK: ${res.mark}` : '\nmyDATA: OK';
+            } catch (mydataErr) {
+                console.error('myDATA Error:', mydataErr);
+                mydataMsg = `\n⚠️ myDATA: ${mydataErr?.message || mydataErr}`;
+            }
         }
 
-        alert(`✅ Επιτυχία! Το παραστατικό σώθηκε με ${itemsToSave.length} προϊόντα.`);
+        // 5. Προαιρετική εκτύπωση αν υπάρχει helper
+        if (typeof window.printInvoice === 'function') {
+            try { await window.printInvoice(mainTrans, itemsToSave); } catch (pErr) { console.error('Print Error:', pErr); }
+        }
+
+        alert(`✅ Επιτυχία! Το παραστατικό σώθηκε με ${itemsToSave.length} προϊόντα.${mydataMsg}`);
         location.reload();
     } catch (err) {
+        releaseLock();
         console.error("Database Error:", err);
         alert("❌ Σφάλμα: " + (err?.message || err));
     }
@@ -2516,12 +2545,13 @@ function showStatementModal() {
 <script>
 window.escapeHtml = window.escapeHtml || function (value) {
     return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
 };
+
 window._getActiveTenantName = window._getActiveTenantName || function () {
     return (
         window.currentTenantName ||
@@ -2552,20 +2582,32 @@ window._printHtmlDocument = window._printHtmlDocument || function (html, padding
 
     document.body.appendChild(printDiv);
 
-    const elementsToHide = document.querySelectorAll('body > :not(#printArea)');
-    const prevDisplays = [];
-    elementsToHide.forEach((el, i) => {
-        prevDisplays[i] = el.style.display;
+    const prevDisplays = elementsToHide.map((el) => el.style.display);
+
+    let cleaned = false;
+    const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        elementsToHide.forEach((el, i) => {
+            el.style.display = prevDisplays[i];
+        });
+        const area = document.getElementById('printArea');
+        if (area) area.remove();
+        window.removeEventListener('afterprint', cleanup);
+    };
+
+    elementsToHide.forEach((el) => {
         el.style.display = 'none';
     });
 
     printDiv.style.display = 'block';
-    window.print();
+    window.addEventListener('afterprint', cleanup, { once: true });
 
-    elementsToHide.forEach((el, i) => {
-        el.style.display = prevDisplays[i];
-    });
-    printDiv.remove();
+    try {
+        window.print();
+    } finally {
+        setTimeout(cleanup, 1500);
+    }
 };
 </script>
 
@@ -5120,11 +5162,37 @@ window.addNewRowWithData = addNewRowWithData;
         return null;
     }
 
-    // ------------------------------------------------------------------------
+   // ------------------------------------------------------------------------
     // 2. ΤΕΛΙΚΟΣ RESOLVER ΠΡΟΪΟΝΤΟΣ ΑΝΑ ΠΕΛΑΤΗ
     // ------------------------------------------------------------------------
     window.resolveProductForCustomer = function (productOrQuery) {
         if (!productOrQuery) return null;
+
+        var numFn = typeof _num === "function"
+            ? _num
+            : (typeof window._tritonParseNum === "function"
+                ? window._tritonParseNum
+                : function (v, fb) {
+                    var n = parseFloat(String(v ?? "").replace(",", "."));
+                    return Number.isNaN(n) ? (fb !== undefined ? fb : 0) : n;
+                });
+
+        var getTenantIdFn = typeof _getActiveTenantId === "function"
+            ? _getActiveTenantId
+            : function () { return window.currentTenantId || window.activeTenantId || null; };
+
+        var matchProdFn = typeof _matchProd === "function"
+            ? _matchProd
+            : function (p, q) {
+                if (!p || !q) return false;
+                var code = String(p.code || p.product_code || "").toLowerCase();
+                var name = String(p.name || p.product_name || "").toLowerCase();
+                return code === q || name.includes(q);
+            };
+
+        var getCustPricingFn = typeof _getCustomerPricingForProduct === "function"
+            ? _getCustomerPricingForProduct
+            : function () { return null; };
 
         var isObj = typeof productOrQuery === "object" && productOrQuery !== null;
         var rawCode = isObj
@@ -5137,7 +5205,7 @@ window.addNewRowWithData = addNewRowWithData;
         var codeQ = rawCode.toLowerCase();
         var nameQ = rawName.toLowerCase();
 
-        var activeTenantId = _getActiveTenantId() || window.currentTenantId || null;
+        var activeTenantId = getTenantIdFn() || window.currentTenantId || window.activeTenantId || null;
 
         var allProds = Array.isArray(window.allProducts) ? window.allProducts : [];
         var tenantProds = activeTenantId
@@ -5146,13 +5214,13 @@ window.addNewRowWithData = addNewRowWithData;
 
         var globalProd = (isObj && productOrQuery.price !== undefined)
             ? productOrQuery
-            : tenantProds.find(function (p) { return _matchProd(p, codeQ || nameQ); });
+            : tenantProds.find(function (p) { return matchProdFn(p, codeQ || nameQ); });
 
         if (globalProd && activeTenantId && globalProd.tenant_id && String(globalProd.tenant_id) !== String(activeTenantId)) {
             globalProd = null;
         }
 
-        var custPricing = _getCustomerPricingForProduct(globalProd || {
+        var custPricing = getCustPricingFn(globalProd || {
             id: isObj ? productOrQuery.id : null,
             code: rawCode,
             name: rawName
@@ -5161,15 +5229,15 @@ window.addNewRowWithData = addNewRowWithData;
         var rawVat =
             (globalProd && globalProd.vat_percent !== undefined && globalProd.vat_percent !== null) ? globalProd.vat_percent :
             ((globalProd && globalProd.vat !== undefined && globalProd.vat !== null) ? globalProd.vat : 24);
-        var vat = _num(rawVat, 24);
+        var vat = numFn(rawVat, 24);
 
         if (custPricing) {
             return {
                 id: (globalProd && globalProd.id) || (isObj ? productOrQuery.id : null) || null,
                 code: (globalProd && (globalProd.code || globalProd.product_code)) || rawCode || "",
                 name: (globalProd && (globalProd.name || globalProd.product_name)) || rawName || "",
-                price: _num(custPricing.price, 0),
-                discount: Math.abs(_num(custPricing.discount, 0)),
+                price: numFn(custPricing.price, 0),
+                discount: Math.abs(numFn(custPricing.discount, 0)),
                 vat: vat,
                 source: custPricing.source
             };
@@ -5180,7 +5248,7 @@ window.addNewRowWithData = addNewRowWithData;
                 id: globalProd.id || null,
                 code: globalProd.code || globalProd.product_code || "",
                 name: globalProd.name || globalProd.product_name || "",
-                price: _num(globalProd.price, 0),
+                price: numFn(globalProd.price, 0),
                 discount: 0,
                 vat: vat,
                 source: window.TRITON_CONTRACT && window.TRITON_CONTRACT.tables
@@ -5191,7 +5259,6 @@ window.addNewRowWithData = addNewRowWithData;
 
         return null;
     };
-
     // ------------------------------------------------------------------------
     // 3. ΕΦΑΡΜΟΓΗ ΤΙΜΩΝ ΣΕ ΓΡΑΜΜΕΣ & ΑΥΤΟΜΑΤΟΣ ΣΥΓΧΡΟΝΙΣΜΟΣ ΠΕΛΑΤΟΛΟΓΙΟΥ
     // ------------------------------------------------------------------------
@@ -12056,6 +12123,7 @@ if (document.readyState === "loading") {
   }
 })();
 </script>
+  
   <script>
 function _buildMyDataXmlFromTransaction(mainTrans, itemsToSave, counterpartVat, issueDate) {
     const tenantInfo = typeof window._getActiveTenantInfo === 'function'
@@ -12305,5 +12373,6 @@ async function finalizeAndPrint() {
     }
 }
 </script>
+  
 </body>
 </html>

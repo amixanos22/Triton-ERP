@@ -2565,6 +2565,111 @@ if (typeof origCompleteLogin === 'function' && !origCompleteLogin.__tritonWrappe
     window.completeLogin = wrappedLogin;
 }
 </script>
-         
+<script>
+(function () {
+  function getInvoiceSrc() {
+    const frame =
+      document.querySelector('iframe[src*="invoice.html"]') ||
+      document.querySelector('iframe');
+    return frame?.src || `${window.location.origin}/invoice.html?type=TIM`;
+  }
+
+  function buildPrintUrl(payload = {}) {
+    const url = new URL(getInvoiceSrc(), window.location.origin);
+    url.searchParams.set('autoprint', '1');
+    if (payload.invoiceId) url.searchParams.set('invoice_id', String(payload.invoiceId));
+    if (payload.mark)      url.searchParams.set('mark', String(payload.mark));
+    if (payload.uid)       url.searchParams.set('uid', String(payload.uid));
+    if (payload.qr)        url.searchParams.set('qr', String(payload.qr));
+    return url.toString();
+  }
+
+  function showPrintBanner(printUrl) {
+    let bar = document.getElementById('tritonPrintFallbackBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'tritonPrintFallbackBar';
+      bar.style.cssText = [
+        'position:fixed',
+        'right:16px',
+        'bottom:16px',
+        'z-index:99999',
+        'display:flex',
+        'align-items:center',
+        'gap:10px',
+        'padding:12px 16px',
+        'border-radius:10px',
+        'background:#002d5c',
+        'color:#ffffff',
+        'border:1px solid #00b4d8',
+        'box-shadow:0 8px 24px rgba(2,6,23,0.45)',
+        'font-family:system-ui,-apple-system,sans-serif',
+        'font-size:14px'
+      ].join(';');
+
+      const txt = document.createElement('span');
+      txt.textContent = 'Το παράθυρο εκτύπωσης μπλοκαρίστηκε από τον browser.';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Άνοιγμα εκτύπωσης';
+      btn.style.cssText = [
+        'padding:7px 12px',
+        'border-radius:7px',
+        'border:none',
+        'cursor:pointer',
+        'background:#00b4d8',
+        'color:#020617',
+        'font-weight:700'
+      ].join(';');
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.textContent = '✕';
+      closeBtn.style.cssText = [
+        'background:transparent',
+        'color:#ffffff',
+        'border:none',
+        'cursor:pointer',
+        'font-size:16px',
+        'padding:0 4px'
+      ].join(';');
+      closeBtn.onclick = () => bar.remove();
+
+      bar.append(txt, btn, closeBtn);
+      document.body.appendChild(bar);
+    }
+
+    const btn = bar.querySelector('button');
+    btn.onclick = () => {
+      window.open(printUrl, '_blank');
+      bar.remove();
+    };
+  }
+
+  function openInvoicePrintWindow(payload = {}) {
+    const printUrl = buildPrintUrl(payload);
+    const win = window.open(printUrl, '_blank');
+    if (!win) {
+      showPrintBanner(printUrl);
+    }
+    return win;
+  }
+
+  if (window.__tritonHubPrintHandler) {
+    window.removeEventListener('message', window.__tritonHubPrintHandler);
+  }
+
+  window.__tritonHubPrintHandler = (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (event.data && event.data.type === 'TRITON_PRINT_INVOICE') {
+      openInvoicePrintWindow(event.data);
+    }
+  };
+
+  window.addEventListener('message', window.__tritonHubPrintHandler);
+  window.printInvoiceFrame = openInvoicePrintWindow;
+})();
+</script>         
 </body>
 </html>

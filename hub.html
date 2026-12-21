@@ -757,7 +757,7 @@ async function checkTritonContractStatus(profileBtn) {
 
 
  
- <div id="loginOverlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #020617; z-index: 999999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(15px);">
+ <div id="loginOverlay" style="position: fixed; inset: 0; width: 100%; height: 100%; background: #020617; z-index: 999999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(15px);">
 
     <!-- 1. ΕΙΣΟΔΟΣ / ACCESS KEY -->
     <div id="masterGate" style="background: #0f172a; padding: 40px; border-radius: 24px; width: 90%; max-width: 380px; text-align: center; border: 1px solid #1e293b; box-shadow: 0 25px 50px rgba(0,0,0,0.5);">
@@ -769,7 +769,7 @@ async function checkTritonContractStatus(profileBtn) {
                placeholder="Κωδικός Ενοικίασης"
                style="width: 100%; padding: 14px; border-radius: 10px; background: #1e293b; color: white; border: 1px solid #334155; text-align: center; font-size: 1.1rem; outline: none;">
 
-        <button type="button" onclick="unlockTriton()" style="width: 100%; padding: 14px; background: #00b4d8; color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 15px;">ΕΞΟΥΣΙΟΔΟΤΗΣΗ</button>
+        <button type="button" onclick="unlockTriton()" style="width: 100%; padding: 14px; background: #00b4d8; color: #020617; border: none; border-radius: 10px; font-weight: 800; cursor: pointer; margin-top: 15px;">ΕΞΟΥΣΙΟΔΟΤΗΣΗ</button>
         <p id="unlockError" style="color: #ef4444; font-size: 0.8rem; margin-top: 15px; display: none; font-weight: bold;">❌ Μη έγκυρο κλειδί πρόσβασης.</p>
     </div>
 
@@ -802,7 +802,7 @@ async function checkTritonContractStatus(profileBtn) {
                style="width: 100%; padding: 12px; margin-bottom: 14px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: white; outline: none;">
 
         <button type="button" id="onbSaveBtn" onclick="saveTenantOnboarding()"
-                style="width: 100%; padding: 14px; background: #00b4d8; color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer;">
+                style="width: 100%; padding: 14px; background: #00b4d8; color: #020617; border: none; border-radius: 10px; font-weight: 800; cursor: pointer;">
             ΑΠΟΘΗΚΕΥΣΗ & ΛΗΨΗ ID
         </button>
 
@@ -829,7 +829,7 @@ async function checkTritonContractStatus(profileBtn) {
                placeholder="Ο Κωδικός σας"
                style="width: 100%; padding: 14px; margin-bottom: 20px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: white; outline: none;">
 
-        <button type="button" onclick="completeLogin()" style="width: 100%; padding: 14px; background: #00b4d8; color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer;">ΕΚΚΙΝΗΣΗ</button>
+        <button type="button" onclick="completeLogin()" style="width: 100%; padding: 14px; background: #00b4d8; color: #020617; border: none; border-radius: 10px; font-weight: 800; cursor: pointer;">ΕΚΚΙΝΗΣΗ</button>
 
         <div style="margin: 20px 0; color: #475569; font-size: 0.8rem; position: relative;">
             <span style="background: #0f172a; padding: 0 10px; position: relative; z-index: 1;">ή συνέχεια με</span>
@@ -849,7 +849,6 @@ async function checkTritonContractStatus(profileBtn) {
         </div>
     </div>
 </div>
- 
  <aside class="sidebar">
     <div class="logo-container">
         <span style="font-size: 24px;">🚀</span>
@@ -2314,6 +2313,85 @@ if (document.readyState === 'loading') {
     checkTenantContractGate();
 }
 </script>
-  
+  <script>
+(function () {
+    const GATES = ["masterGate", "tenantOnboardingGate", "authGate"];
+
+    function showGate(gateId) {
+        const overlay = document.getElementById("loginOverlay");
+        if (overlay) overlay.style.display = "flex";
+        GATES.forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = id === gateId ? "block" : "none";
+        });
+    }
+
+    function hideOverlay() {
+        const overlay = document.getElementById("loginOverlay");
+        if (overlay) overlay.style.display = "none";
+    }
+
+    window.TritonGates = {
+        showMaster() { showGate("masterGate"); },
+        showOnboarding() { showGate("tenantOnboardingGate"); },
+        showAuth() { showGate("authGate"); },
+        unlockApp() { hideOverlay(); }
+    };
+
+    window.backToMasterGate = function () {
+        const err = document.getElementById("unlockError");
+        if (err) err.style.display = "none";
+        showGate("masterGate");
+    };
+
+    const origUnlock = window.unlockTriton;
+    window.unlockTriton = async function () {
+        if (typeof origUnlock === "function") {
+            const res = await origUnlock();
+            if (res === false) return;
+        }
+        const hasTenant = Boolean(
+            window.__TRITON_TENANT_ID__ ||
+            localStorage.getItem("triton_tenant_id") ||
+            localStorage.getItem("triton_active_tenant_id")
+        );
+        showGate(hasTenant ? "authGate" : "tenantOnboardingGate");
+    };
+
+    const origSaveOnb = window.saveTenantOnboarding;
+    window.saveTenantOnboarding = async function () {
+        const name = (document.getElementById("onbCompanyName")?.value || "").trim();
+        const email = (document.getElementById("onbEmail")?.value || "").trim();
+        const errEl = document.getElementById("onbError");
+        if (!name || !email) {
+            if (errEl) {
+                errEl.textContent = "Συμπλήρωσε Επωνυμία και Email επιχείρησης.";
+                errEl.style.display = "block";
+            }
+            return;
+        }
+        if (errEl) errEl.style.display = "none";
+
+        if (typeof origSaveOnb === "function") {
+            const res = await origSaveOnb();
+            if (res === false) return;
+        }
+        showGate("authGate");
+    };
+
+    const origCompleteLogin = window.completeLogin;
+    window.completeLogin = async function () {
+        if (typeof origCompleteLogin === "function") {
+            const res = await origCompleteLogin();
+            if (res === false) return;
+        }
+        hideOverlay();
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+        showGate("masterGate");
+    });
+})();
+</script>
 </body>
 </html>

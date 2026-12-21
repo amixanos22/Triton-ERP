@@ -1168,26 +1168,20 @@ function calcInv() {
     `;
 }
 
-function finalizeInvoice() {
-    const customer = document.getElementById('invCustomer').value;
-    if(!customer) { alert("Συμπληρώστε πελάτη!"); return; }
-    
-    alert("🚀 Το τιμολόγιο εκδόθηκε επιτυχώς!");
-    closeInvoiceForm();
+ function setLoginOverlayVisible(visible) {
+    const loginOverlay = document.getElementById('loginOverlay');
+    if (!loginOverlay) return;
+    loginOverlay.style.display = visible ? 'flex' : 'none';
+    loginOverlay.style.zIndex = visible ? '999999' : '-1';
 }
 
-// --- 4. INITIALIZATION ---
 window.onload = function() {
     console.log("🔱 Triton ERP: Initializing System...");
 
-    // 1. Έλεγχος Login
-    if(localStorage.getItem('isLoggedIn') === 'true') {
-        const loginOverlay = document.getElementById('loginOverlay');
-        if(loginOverlay) {
-            loginOverlay.style.display = "none";
-            loginOverlay.style.zIndex = "-1";
-        }
-    }
+    // 1. Έλεγχος Login & Tenant (κρύβει το overlay μόνο όταν όντως έχεις πρόσβαση)
+    const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+    const tenantId = localStorage.getItem('triton_tenant_id');
+    setLoginOverlayVisible(!(isLoggedIn && tenantId));
 
     // 2. Φόρτωση Branding στα έγγραφα
     if (typeof loadBizBranding === "function") loadBizBranding();
@@ -1195,9 +1189,9 @@ window.onload = function() {
     // 3. Ενεργοποίηση του Triton Hint (αν λείπουν στοιχεία)
     const savedData = localStorage.getItem('triton_settings');
     if (!savedData || savedData === '{}') {
-        showTritonHint(); 
+        showTritonHint();
     }
-    
+
     console.log("🔱 Triton: System Ready.");
 };
    </script>

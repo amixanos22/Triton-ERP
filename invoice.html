@@ -1896,8 +1896,51 @@ window.applyCustomerPricingContext = function (cust) {
         window.calculateTotal();
     }
 };
+window._applyMyDataResult = async function (mainTrans, res) {
+    if (!res || typeof res !== 'object') return;
 
-async function finalizeAndPrint() {
+    const mark = res.mark ?? res.MARK ?? null;
+    const uid = res.uid ?? res.invoiceUid ?? res.invoice_uid ?? null;
+    const qrValue = res.qrUrl ?? res.qr_url ?? res.qrCode ?? res.qr_code ?? res.qr ?? null;
+
+    // 1. Ενημέρωση DOM πριν την εκτύπωση
+    const markEl = document.getElementById('idxMark');
+    if (markEl && mark) {
+        markEl.textContent = `MARK: ${mark}`;
+    }
+
+    const qrContainer =
+        document.getElementById('mydataQr') ||
+        document.getElementById('idxQr') ||
+        document.querySelector('[data-mydata-qr]');
+    if (qrContainer && qrValue) {
+        if (/^data:image\/|^https?:\/\//i.test(String(qrValue))) {
+            qrContainer.innerHTML = `<img src="${String(qrValue).replace(/"/g, '&quot;')}" alt="myDATA QR" style="max-width:100%;height:auto;" />`;
+        } else {
+            qrContainer.textContent = String(qrValue);
+        }
+    }
+
+    // 2. Ενημέρωση βάσης (μόνο αν έχουμε client και id συναλλαγής)
+    if (window.client && mainTrans?.id && (mark || uid || qrValue)) {
+        const patch = {
+            mydata_status: mark ? 'sent' : 'pending',
+        };
+        if (mark) patch.mark = String(mark);
+        if (uid) patch.uid = String(uid);
+        if (qrValue) patch.qr_code = String(qrValue);
+
+        const { error } = await window.client
+            .from('transactions')
+            .update(patch)
+            .eq('id', mainTrans.id);
+
+        if (error) {
+            console.warn('myDATA DB update warning:', error.message);
+        }
+    }
+};
+ async function finalizeAndPrint() {
     if (!window.client) return alert("⚠️ Δεν υπάρχει ενεργή σύνδεση με τη βάση δεδομένων.");
     if (window._tritonFinalizing) return;
     window._tritonFinalizing = true;
@@ -1968,6 +2011,75 @@ async function finalizeAndPrint() {
         return alert("⚠️ Δεν βρέθηκαν έγκυρες γραμμές προϊόντων για αποθήκευση.");
     }
 
+    // Helper: ενημερώνει DOM (MARK/QR) + DB με ασφάλεια αν λείπει κάποια στήλη
+    const applyMyDataResult = async (trans, res) => {
+        if (typeof window._applyMyDataResult === 'function') {
+            await window._applyMyDataResult(trans, res);
+        }
+        if (!res || typeof res !== 'object') return trans;
+
+        const mark = res.mark ?? res.MARK ?? res.invoiceMark ?? null;
+        const uid = res.uid ?? res.invoiceUid ?? res.invoice_uid ?? null;
+        const qrValue = res.qrUrl ?? res.qr_url ?? res.qrCode ?? res.qr_code ?? res.qr ?? null;
+
+        const markEl = document.getElementById('idxMark');
+        if (markEl && mark) {
+            markEl.textContent = `MARK: ${mark}`;
+        }
+
+        const qrContainer =
+            document.getElementById('mydataQr') ||
+            document.getElementById('idxQr') ||
+            document.querySelector('[data-mydata-qr]');
+        if (qrContainer && qrValue) {
+            if (/^data:image\/|^https?:\/\//i.test(String(qrValue))) {
+                qrContainer.innerHTML = `<img src="${String(qrValue).replace(/"/g, '&quot;')}" alt="myDATA QR" style="max-width:100%;height:auto;" />`;
+            } else {
+                qrContainer.textContent = String(qrValue);
+            }
+        }
+
+        const updatedTrans = {
+            ...trans,
+            mark: mark ?? trans.mark ?? null,
+            uid: uid ?? trans.uid ?? null,
+            qr_code: qrValue ?? trans.qr_code ?? null,
+        };
+
+        if (trans?.id && (mark || uid || qrValue)) {
+            const candidatePatch = {
+                mydata_status: mark ? 'sent' : 'pending',
+                ...(mark ? { mark: String(mark) } : {}),
+                ...(uid ? { uid: String(uid) } : {}),
+                ...(qrValue ? { qr_code: String(qrValue) } : {}),
+            };
+
+            let patch = { ...candidatePatch };
+            for (let attempt = 0; attempt < 4; attempt++) {
+                const { error } = await window.client
+                    .from('transactions')
+                    .update(patch)
+                    .eq('id', trans.id);
+
+                if (!error) break;
+
+                // Αν λείπει στήλη από το transactions, αφαιρούμε το άγνωστο κλειδί και ξαναδοκιμάζουμε
+                const missingColMatch = String(error.message || '').match(/column "([^"]+)"/i);
+                if (missingColMatch && missingColMatch[1] in patch) {
+                    delete patch[missingColMatch[1]];
+                    if (Object.keys(patch).length === 0) break;
+                } else {
+                    console.warn('myDATA DB update warning:', error.message);
+                    break;
+                }
+            }
+        }
+
+        return updatedTrans;
+    };
+
+    let shouldReload = false;
+
     try {
         // 1. Εύρεση Πελάτη (εντός tenant)
         let custQuery = window.client.from('customers').select('id').eq('afm', afm);
@@ -1991,12 +2103,13 @@ async function finalizeAndPrint() {
         };
         if (tenantId) payload.tenant_id = tenantId;
 
-        const { data: mainTrans, error: mainErr } = await window.client
+        const { data: insertedTrans, error: mainErr } = await window.client
             .from('transactions')
             .insert([payload])
             .select()
             .single();
-        if (mainErr || !mainTrans) throw mainErr || new Error("Αποτυχία αποθήκευσης παραστατικού.");
+        if (mainErr || !insertedTrans) throw mainErr || new Error("Αποτυχία αποθήκευσης παραστατικού.");
+        let mainTrans = insertedTrans;
 
         // 3. Αποθήκευση Προϊόντων (με tenant_id όπου υπάρχει)
         const itemsToSave = draftItems.map((it) => {
@@ -2013,29 +2126,50 @@ async function finalizeAndPrint() {
             .insert(itemsToSave);
         if (itemsErr) throw itemsErr;
 
-        // 4. Προαιρετική αποστολή myDATA (δεν μπλοκάρει την αποθήκευση αν αποτύχει)
+        // 4. Αποστολή myDATA (χωρίς διπλή αποστολή αν υπάρχει ήδη MARK)
         let mydataMsg = '';
-        if (typeof window.sendInvoiceToMyData === 'function') {
+        if (mainTrans?.mark) {
+            mainTrans = await applyMyDataResult(mainTrans, {
+                mark: mainTrans.mark,
+                uid: mainTrans.uid,
+                qr_code: mainTrans.qr_code,
+            });
+            mydataMsg = `\nmyDATA MARK: ${mainTrans.mark} (ήδη διαβιβασμένο)`;
+        } else if (typeof window.sendInvoiceToMyData === 'function') {
             try {
                 const res = await window.sendInvoiceToMyData(mainTrans, itemsToSave);
+                mainTrans = await applyMyDataResult(mainTrans, res);
                 mydataMsg = res?.mark ? `\nmyDATA MARK: ${res.mark}` : '\nmyDATA: OK';
             } catch (mydataErr) {
                 console.error('myDATA Error:', mydataErr);
+                await window.client
+                    .from('transactions')
+                    .update({ mydata_status: 'error' })
+                    .eq('id', mainTrans.id)
+                    .then(() => {}, () => {});
                 mydataMsg = `\n⚠️ myDATA: ${mydataErr?.message || mydataErr}`;
             }
         }
 
-        // 5. Προαιρετική εκτύπωση αν υπάρχει helper
+        // 5. Εκτύπωση (αφού έχουν ενημερωθεί MARK & QR)
         if (typeof window.printInvoice === 'function') {
-            try { await window.printInvoice(mainTrans, itemsToSave); } catch (pErr) { console.error('Print Error:', pErr); }
+            try {
+                await window.printInvoice(mainTrans, itemsToSave);
+            } catch (pErr) {
+                console.error('Print Error:', pErr);
+            }
         }
 
         alert(`✅ Επιτυχία! Το παραστατικό σώθηκε με ${itemsToSave.length} προϊόντα.${mydataMsg}`);
-        location.reload();
+        shouldReload = true;
     } catch (err) {
-        releaseLock();
         console.error("Database Error:", err);
         alert("❌ Σφάλμα: " + (err?.message || err));
+    } finally {
+        releaseLock();
+        if (shouldReload) {
+            location.reload();
+        }
     }
 }
 </script>

@@ -649,6 +649,49 @@ body {
     50% { transform: scale(1.1); opacity: 0.7; border-color: #ef4444; }
     100% { transform: scale(1); opacity: 1; }
 } 
+
+           :root {
+    --bg-app: #0b1628;          /* πιο μαλακό από το #020617 */
+    --bg-sidebar: #0f2038;      /* σκούρο ναυτικό TRITON */
+    --bg-topbar: #132844;
+    --bg-card: #162c46;         /* κάρτες αντί για κατάλευκο που "χτυπάει" */
+    --border-soft: rgba(0, 180, 216, 0.22);
+    --text-main: #e6f1f8;
+    --text-muted: #93adc4;
+    --accent-cyan: #00b4d8;
+    --accent-navy: #002d5c;
+}
+
+body {
+    background: var(--bg-app);
+    color: var(--text-main);
+}
+
+.sidebar {
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-soft);
+}
+
+.topbar {
+    background: var(--bg-topbar);
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.kpi-card,
+.chart-card,
+.table-card {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-soft);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+/* Καθάρισμα πορτοκαλί/κεχριμπαρένιας μπάρας στο 4ο KPI */
+.kpi-card:nth-child(4),
+.kpi-card.warning,
+.kpi-card[data-accent="warning"] {
+    border-top-color: var(--accent-cyan) !important;
+}
 </style>
     
 </head>

@@ -1684,20 +1684,33 @@ window.downloadBackup = function() {
     a.click();
 };
 
-// ==========================================
+ // ==========================================
 // 🚀 6. STARTUP
 // ==========================================
+function setLoginOverlayState(visible) {
+    const overlay = document.getElementById('loginOverlay');
+    if (!overlay) return;
+    overlay.style.display = visible ? 'flex' : 'none';
+    overlay.style.zIndex = visible ? '999999' : '-1';
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
-    const isLoggedIn = localStorage.getItem('triton_is_logged_in') === 'true';
+    const flagLoggedIn = localStorage.getItem('triton_is_logged_in') === 'true';
+    const legacyLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+    const isLoggedIn = flagLoggedIn || legacyLoggedIn;
+
     const savedTenantId = localStorage.getItem('triton_tenant_id');
     const sb = typeof getTritonSupabase === 'function' ? getTritonSupabase() : null;
 
     if (savedTenantId) {
         window.currentTenantId = savedTenantId;
         window.activeTenantId = savedTenantId;
+        // Κρατάμε ενιαίο το νέο κλειδί αν υπήρχε μόνο το παλιό
+        if (legacyLoggedIn && !flagLoggedIn) {
+            localStorage.setItem('triton_is_logged_in', 'true');
+        }
     }
 
-    // Αν υπάρχει ενεργό Supabase session, επιβεβαιώνουμε κι αυτό
     let hasValidSession = isLoggedIn;
     if (sb?.auth?.getSession) {
         try {
@@ -1707,17 +1720,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (hasValidSession && savedTenantId) {
-        const overlay = document.getElementById('loginOverlay');
-        if (overlay) overlay.style.display = 'none';
+        setLoginOverlayState(false);
         if (typeof refreshTritonDashboard === 'function') {
             refreshTritonDashboard();
         }
         return;
     }
 
-    // Διαφορετικά μένει ανοιχτό το gate (με κρυμμένα τα onboarding/auth μέχρι την unlockTriton)
-    const overlay = document.getElementById('loginOverlay');
-    if (overlay) overlay.style.display = 'flex';
+    // Διαφορετικά μένει ανοιχτό το gate
+    setLoginOverlayState(true);
     if (typeof backToMasterGate === 'function') {
         backToMasterGate();
     }

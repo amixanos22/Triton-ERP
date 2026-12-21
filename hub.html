@@ -2565,5 +2565,141 @@ if (typeof origCompleteLogin === 'function' && !origCompleteLogin.__tritonWrappe
     window.completeLogin = wrappedLogin;
 }
 </script>
+         <script>
+(function () {
+  const MYDATA_URL = 'https://pizzmcznytsfqlxnttbv.supabase.co/functions/v1/send-mydata-invoice';
+
+  function getSb() {
+    return window.client || window.supabaseClient || window.sb || null;
+  }
+
+  function getTenantId(mainTrans) {
+    try {
+      const q = new URLSearchParams(window.location.search).get('tenant_id');
+      if (q && q.trim()) return q.trim();
+    } catch (_) {}
+
+    try {
+      if (window.parent && window.parent !== window) {
+        const pq = new URLSearchParams(window.parent.location.search).get('tenant_id');
+        if (pq && pq.trim()) return pq.trim();
+      }
+    } catch (_) {}
+
+    return (
+      mainTrans?.tenant_id ||
+      window.currentTenantId ||
+      window.activeTenantId ||
+      window.__TRITON_TENANT_ID__ ||
+      window.ACTIVE_TENANT_ID ||
+      window.CURRENT_TENANT_ID ||
+      localStorage.getItem('triton_tenant_id') ||
+      sessionStorage.getItem('active_tenant_id') ||
+      localStorage.getItem('triton_active_tenant_id') ||
+      localStorage.getItem('tenant_id') ||
+      ''
+    );
+  }
+
+  function waitFrames(n = 5) {
+    return new Promise(resolve => {
+      let i = 0;
+      const step = () => (++i >= n ? resolve() : requestAnimationFrame(step));
+      requestAnimationFrame(step);
+    });
+  }
+
+  function applyMyDataToDom({ mark, uid, qr }) {
+    if (mark) {
+      const markEl =
+        document.querySelector('[data-mydata-mark]') ||
+        document.getElementById('mydataMark') ||
+        [...document.querySelectorAll('*')].find(
+          el => el.children.length === 0 && /MARK\s*:/i.test(el.textContent || '')
+        );
+      if (markEl) {
+        if ('value' in markEl && markEl.tagName === 'INPUT') {
+          markEl.value = mark;
+        } else {
+          markEl.textContent = /MARK\s*:/i.test(markEl.textContent || '') ? `MARK: ${mark}` : mark;
+        }
+      }
+    }
+
+    if (qr) {
+      const qrBox =
+        document.querySelector('[data-mydata-qr]') ||
+        document.getElementById('mydataQrBox') ||
+        [...document.querySelectorAll('*')].find(
+          el => /myDATA\s*QR\s*CODE/i.test(el.textContent || '') && el.children.length <= 2
+        );
+      if (qrBox) {
+        if (/^https?:\/\//i.test(qr) || qr.startsWith('data:image/')) {
+          qrBox.innerHTML = `<img src="${qr}" alt="myDATA QR" style="width:100%;height:100%;object-fit:contain;">`;
+        } else if (typeof window.QRCode === 'function') {
+          qrBox.innerHTML = '';
+          new window.QRCode(qrBox, { text: qr, width: 110, height: 110 });
+        } else {
+          qrBox.textContent = qr;
+        }
+      }
+    }
+
+    if (uid) window.__lastMyDataUid = uid;
+  }
+
+  function triggerPrintSafe() {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'TRITON_PRINT_INVOICE' }, window.location.origin);
+    } else {
+      window.print();
+    }
+  }
+
+  // Κρατάμε τη δική σου συνάρτηση αποστολής, αλλά γεμίζουμε και MARK/QR στο DOM
+  const origSend = window.sendInvoiceToMyData;
+  if (typeof origSend === 'function') {
+    window.sendInvoiceToMyData = async function (mainTrans, itemsToSave) {
+      const res = await origSend.call(this, mainTrans, itemsToSave);
+      const mark = res?.mark || res?.invoiceMark || res?.invoice_mark || '';
+      const uid  = res?.uid  || res?.invoiceUid  || res?.invoice_uid  || '';
+      const qr   = res?.qr   || res?.qrUrl        || res?.qr_url       || res?.qrCode || '';
+      applyMyDataToDom({ mark, uid, qr });
+
+      const sb = getSb();
+      const tenantId = getTenantId(mainTrans);
+      if (sb && typeof sb.from === 'function' && mainTrans?.id && (mark || uid)) {
+        let q = sb
+          .from('transactions')
+          .update({ mydata_mark: mark || null, mydata_uid: uid || null, mydata_qr: qr || null })
+          .eq('id', mainTrans.id);
+        if (tenantId) q = q.eq('tenant_id', tenantId);
+        await q;
+      }
+      await waitFrames(5);
+      return res;
+    };
+  }
+
+  // Αν το printInvoice του κώδικα σου δεν στέλνει postMessage στο hub, το δένουμε ασφαλώς
+  const origPrintInvoice = window.printInvoice;
+  window.printInvoice = async function (mainTrans, itemsToSave) {
+    await waitFrames(4);
+    if (typeof origPrintInvoice === 'function' && window.parent === window) {
+      return await origPrintInvoice.call(this, mainTrans, itemsToSave);
+    }
+    triggerPrintSafe();
+  };
+
+  // Αποτροπή πρόωρου reload όσο ο χρήστης έχει ανοιχτό τον εκτυπωτή
+  const origReload = window.location.reload.bind(window.location);
+  window.__tritonSafeReload = function (delayMs = 1500) {
+    setTimeout(() => origReload(), delayMs);
+  };
+
+  // Εκθέτουμε helper αν θες άμεση κλήση από κονσόλα/έλεγχο
+  window.__tritonMyDataEndpoint = MYDATA_URL;
+})();
+</script>
 </body>
 </html>

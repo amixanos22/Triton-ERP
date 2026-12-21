@@ -12,7 +12,7 @@ const CORS_HEADERS: Record<string, string> = {
 };
 
 const MYDATA_ENDPOINTS: Record<string, string> = {
-  dev: "https://mydata-dev.rgpp.gr/myDATA/SendInvoices", // επιβεβαίωσε το ακριβές URL δοκιμών σου
+  dev: "https://mydata-dev.rgpp.gr/myDATA/SendInvoices",
   prod: "https://mydatapi.aade.gr/myDATA/SendInvoices",
 };
 
@@ -49,7 +49,6 @@ serve(async (req) => {
       );
     }
 
-    // 1. Επιβεβαίωση χρήστη από το JWT του
     const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
     });
@@ -60,11 +59,8 @@ serve(async (req) => {
     }
 
     const userId = userData.user.id;
-
-    // 2. Client με service_role μόνο για εσωτερικούς ελέγχους & ανάγνωση κλειδιών
     const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    // Έλεγχος ότι ο χρήστης ανήκει όντως στον ενοικιαστή
     const { data: member, error: memberError } = await adminClient
       .from("tenant_members")
       .select("tenant_id")
@@ -76,7 +72,6 @@ serve(async (req) => {
       return jsonResponse({ error: "Forbidden for this tenant" }, 403);
     }
 
-    // Έλεγχος ότι το τιμολόγιο ανήκει στον ίδιο ενοικιαστή
     const { data: invoice, error: invoiceError } = await adminClient
       .from("invoices")
       .select("id, tenant_id")
@@ -88,7 +83,68 @@ serve(async (req) => {
       return jsonResponse({ error: "Invoice not found for tenant" }, 404);
     }
 
-    // 3. Ανάγνωση ρυθμίσεων myDATA του συγκεκριμένου ενοικιαστή
     const { data: settings, error: settingsError } = await adminClient
       .from("tenant_mydata_settings")
       .select("mydata_user, mydata_env, mydata_subscription_key")
+      .eq("tenant_id", tenant_id)
+      .maybeSingle();
+
+    if (settingsError || !settings) {
+      return jsonResponse({ error: "myDATA settings not found" }, 400);
+    }
+
+    const env = (settings.mydata_env || "dev").toLowerCase();
+    const endpoint = MYDATA_ENDPOINTS[env] ?? MYDATA_ENDPOINTS.dev;
+
+    const aadeResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/xml; charset=utf-8",
+        "aade-user-id": settings.mydata_user,
+        "ocp-apim-subscription-key": settings.mydata_subscription_key,
+      },
+      body: xml,
+    });
+
+    const responseXml = await aadeResponse.text();
+
+    if (!aadeResponse.ok) {
+      await adminClient
+        .from("invoices")
+        .update({
+          mydata_status: "error",
+          mydata_last_error: responseXml.slice(0, 1000),
+        })
+        .eq("id", invoice_id)
+        .eq("tenant_id", tenant_id);
+
+      return jsonResponse(
+        { ok: false, status: aadeResponse.status, responseXml },
+        502
+      );
+    }
+
+    const markMatch = responseXml.match(/<mark>([^<]+)<\/mark>/i);
+    const uidMatch = responseXml.match(/<uid>([^<]+)<\/uid>/i);
+    const mark = markMatch?.[1] ?? null;
+    const uid = uidMatch?.[1] ?? null;
+
+    await adminClient
+      .from("invoices")
+      .update({
+        mydata_status: "sent",
+        mydata_mark: mark,
+        mydata_uid: uid,
+        mydata_last_error: null,
+      })
+      .eq("id", invoice_id)
+      .eq("tenant_id", tenant_id);
+
+    return jsonResponse({ ok: true, mark, uid, responseXml }, 200);
+  } catch (err) {
+    return jsonResponse(
+      { error: err instanceof Error ? err.message : "Unexpected error" },
+      500
+    );
+  }
+});

@@ -12512,6 +12512,7 @@ async function finalizeAndPrint() {
   const MYDATA_URL = 'https://pizzmcznytsfqlxnttbv.supabase.co/functions/v1/send-mydata-invoice';
   let isTransmitting = false;
   let printAfterMyData = false;
+  let printingNow = false;
 
   const origPrint = window.print.bind(window);
 
@@ -12520,27 +12521,67 @@ async function finalizeAndPrint() {
   }
 
   function getTenantId() {
+    try {
+      const q = new URLSearchParams(window.location.search).get('tenant_id');
+      if (q && q.trim()) return q.trim();
+    } catch (_) {}
+
+    try {
+      if (window.parent && window.parent !== window) {
+        const pq = new URLSearchParams(window.parent.location.search).get('tenant_id');
+        if (pq && pq.trim()) return pq.trim();
+      }
+    } catch (_) {}
+
     return (
+      window.__TRITON_TENANT_ID__ ||
+      window.ACTIVE_TENANT_ID ||
       window.CURRENT_TENANT_ID ||
       window.tenantId ||
       localStorage.getItem('triton_tenant_id') ||
+      sessionStorage.getItem('active_tenant_id') ||
+      localStorage.getItem('triton_active_tenant_id') ||
       localStorage.getItem('tenant_id') ||
+      ''
+    );
+  }
+
+  function getApiKey(sb) {
+    return (
+      sb?.supabaseKey ||
+      sb?.apikey ||
+      sb?.rest?.headers?.apikey ||
+      window.SUPABASE_ANON_KEY ||
       ''
     );
   }
 
   function findPrintBtn() {
     return [...document.querySelectorAll('button, [role="button"], input[type="button"], input[type="submit"]')].find(
-      el => /ολοκληρωση\s*&\s*εκτυπωση/i.test((el.textContent || el.value || '').trim())
+      el => /ολοκληρωση\s*&\s*εκτυπωση/i.test((el.textContent || el.value || '').replace(/\s+/g, ' ').trim())
     );
   }
 
-  function waitFrames(n = 4) {
+  function waitFrames(n = 5) {
     return new Promise(resolve => {
       let i = 0;
       const step = () => (++i >= n ? resolve() : requestAnimationFrame(step));
       requestAnimationFrame(step);
     });
+  }
+
+  function triggerPrint() {
+    if (printingNow) return;
+    printingNow = true;
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'TRITON_PRINT_INVOICE' }, window.location.origin);
+      } else {
+        origPrint();
+      }
+    } finally {
+      setTimeout(() => { printingNow = false; }, 600);
+    }
   }
 
   function applyMyDataToDom({ mark, uid, qr }) {
@@ -12552,7 +12593,11 @@ async function finalizeAndPrint() {
           el => el.children.length === 0 && /MARK\s*:/i.test(el.textContent || '')
         );
       if (markEl) {
-        markEl.textContent = /MARK\s*:/i.test(markEl.textContent || '') ? `MARK: ${mark}` : mark;
+        if ('value' in markEl && markEl.tagName === 'INPUT') {
+          markEl.value = mark;
+        } else {
+          markEl.textContent = /MARK\s*:/i.test(markEl.textContent || '') ? `MARK: ${mark}` : mark;
+        }
       }
     }
 
@@ -12609,14 +12654,14 @@ async function finalizeAndPrint() {
     isTransmitting = true;
 
     const btn = findPrintBtn();
-    const oldLabel = btn ? btn.textContent : '';
+    const oldLabel = btn ? (btn.value ?? btn.textContent) : '';
     if (btn) {
       btn.disabled = true;
-      btn.textContent = '⏳ Διαβίβαση myDATA...';
+      if ('value' in btn && btn.tagName === 'INPUT') btn.value = '⏳ Διαβίβαση myDATA...';
+      else btn.textContent = '⏳ Διαβίβαση myDATA...';
     }
 
     try {
-      // Αν η εφαρμογή έχει δικό της save/build hook, περίμενέ το πρώτα
       if (typeof window.saveInvoiceBeforeMyData === 'function') {
         await window.saveInvoiceBeforeMyData();
       }
@@ -12630,15 +12675,14 @@ async function finalizeAndPrint() {
       const { data: { session } } = sb?.auth?.getSession
         ? await sb.auth.getSession()
         : { data: { session: null } };
+      const apikey = getApiKey(sb);
 
       const res = await fetch(MYDATA_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-          ...((sb?.supabaseKey || sb?.rest?.headers?.apikey)
-            ? { apikey: sb.supabaseKey || sb.rest?.headers.apikey }
-            : {})
+          ...(apikey ? { apikey } : {})
         },
         body: JSON.stringify(payload)
       });
@@ -12654,7 +12698,7 @@ async function finalizeAndPrint() {
 
       applyMyDataToDom({ mark, uid, qr });
 
-      if (sb && typeof sb.from === 'function' && payload.invoice_id && (mark || uid)) {
+      if (sb && typeof sb.from === 'function' && payload.invoice_id && !String(payload.invoice_id).startsWith('draft-') && (mark || uid)) {
         await sb
           .from('invoices')
           .update({ mydata_mark: mark || null, mydata_uid: uid || null, mydata_qr: qr || null })
@@ -12665,29 +12709,24 @@ async function finalizeAndPrint() {
       return true;
     } catch (err) {
       console.error('myDATA error:', err);
-      const goPrint = confirm(
+      return confirm(
         `Απέτυχε η διαβίβαση myDATA:\n${err.message}\n\nΘέλεις να συνεχίσεις στην εκτύπωση χωρίς ΜΑΡΚ/QR;`
       );
-      return goPrint;
     } finally {
       isTransmitting = false;
       if (btn) {
         btn.disabled = false;
-        btn.textContent = oldLabel || 'ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ';
+        if ('value' in btn && btn.tagName === 'INPUT') btn.value = oldLabel || 'ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ';
+        else btn.textContent = oldLabel || 'ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ';
       }
     }
   }
 
-  // Κόβει το άμεσο print από το κουμπί μέχρι να πάρει ΜΑΡΚ & QR
   document.addEventListener('click', async (e) => {
     const clickedBtn = e.target.closest('button, [role="button"], input[type="button"], input[type="submit"]');
     if (!clickedBtn) return;
-    const txt = (clickedBtn.textContent || clickedBtn.value || '').trim();
+    const txt = (clickedBtn.textContent || clickedBtn.value || '').replace(/\s+/g, ' ').trim();
     if (!/ολοκληρωση\s*&\s*εκτυπωση/i.test(txt)) return;
-    if (clickedBtn.dataset.mydataDone === '1') {
-      clickedBtn.dataset.mydataDone = '';
-      return;
-    }
 
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -12696,20 +12735,16 @@ async function finalizeAndPrint() {
     const ok = await runMyDataBeforePrint();
     printAfterMyData = false;
 
-    if (ok) {
-      clickedBtn.dataset.mydataDone = '1';
-      origPrint();
-    }
+    if (ok) triggerPrint();
   }, true);
 
-  // Αν ο εσωτερικός κώδικας καλέσει απευθείας window.print() κατά την ολοκλήρωση
   window.print = function () {
     if (printAfterMyData) {
-      origPrint();
+      triggerPrint();
       return;
     }
     runMyDataBeforePrint().then((ok) => {
-      if (ok) origPrint();
+      if (ok) triggerPrint();
     });
   };
 })();

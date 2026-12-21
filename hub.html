@@ -672,33 +672,67 @@ body {
     border-right: 1px solid var(--border-soft);
 }
 
- /* Επαναφορά ευκρίνειας σε κάρτες, πίνακες & μπάρα TRITON */
+ :root {
+    --triton-navy: #002d5c;
+    --triton-cyan: #00b4d8;
+    --triton-sky: #e6f4fa;
+    --triton-surface: #f4f9fc;
+    --triton-border: #b8dce9;
+    --triton-text: #0b2540;
+}
+
+html,
+body {
+    background: var(--triton-sky) !important;
+    color: var(--triton-text) !important;
+    opacity: 1 !important;
+}
+
+/* Αριστερό μενού & πάνω μπάρα στα χρώματα TRITON */
+.sidebar,
+aside,
+nav.sidebar {
+    background: linear-gradient(180deg, #002d5c 0%, #063d6e 100%) !important;
+    color: #ffffff !important;
+    border-right: 1px solid rgba(0, 180, 216, 0.35) !important;
+}
+
 .topbar,
+header.topbar {
+    background: #ffffff !important;
+    color: var(--triton-text) !important;
+    border-bottom: 1px solid var(--triton-border) !important;
+}
+
+/* Κάρτες, γράφημα & πίνακας με καθαρή αντίθεση */
 .kpi-card,
 .chart-card,
 .table-card,
 .card {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: var(--triton-text) !important;
+    border: 1px solid var(--triton-border) !important;
     opacity: 1 !important;
+    box-shadow: 0 6px 18px rgba(0, 45, 92, 0.08) !important;
 }
 
 .kpi-card *,
 .chart-card *,
 .table-card *,
 .topbar * {
-    color: inherit;
     opacity: 1 !important;
 }
 
-/* Αφαίρεση πορτοκαλί/κίτρινου από το 4ο KPI & το μενού */
+/* Καθαρισμός πορτοκαλί / κίτρινων τόνων σε κυανό & ναυτικό */
 .kpi-card:nth-child(4),
+.kpi-card.warning,
 .nav-item.warning,
 [style*="orange"],
 [style*="#f59e0b"],
 [style*="#eab308"] {
-    border-top-color: #00b4d8 !important;
-    border-left-color: #00b4d8 !important;
+    border-top-color: var(--triton-cyan) !important;
+    border-left-color: var(--triton-cyan) !important;
+    color: var(--triton-navy) !important;
 }
 </style>
     

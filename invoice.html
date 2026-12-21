@@ -2543,13 +2543,13 @@ function showStatementModal() {
   
   <!-- Κοινός helper ασφαλείας & branding tenant -->
 <script>
-window.escapeHtml = window.escapeHtml || function (value) {
+ window.escapeHtml = window.escapeHtml || function (value) {
     return String(value ?? '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 };
 
 window._getActiveTenantName = window._getActiveTenantName || function () {

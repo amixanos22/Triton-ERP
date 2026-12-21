@@ -1,4 +1,4 @@
-        <!DOCTYPE html>
+         <!DOCTYPE html>
 <html lang="el">
 <head>
     <meta charset="UTF-8">
@@ -2480,18 +2480,22 @@ if (document.readyState === 'loading') {
         }
     }
 
-    window.TritonGates = {
-        showMaster() { showGate("masterGate"); },
-        showOnboarding() { showGate("tenantOnboardingGate"); },
-        showAuth() { showGate("authGate"); },
-        unlockApp() { hideOverlay(); }
-    };
+    // ... εδώ μένει ο υπόλοιπος κώδικας του IIFE (observer, click listener κ.λπ.) ...
+})();
+window.TritonGates = {
+    showMaster() { showGate('masterGate'); },
+    showOnboarding() { showGate('tenantOnboardingGate'); },
+    showAuth() { showGate('authGate'); },
+    unlockApp() { hideOverlay(); }
+};
 
+if (!window.backToMasterGate) {
     window.backToMasterGate = function () {
-        const err = document.getElementById("unlockError");
-        if (err) err.style.display = "none";
-        showGate("masterGate");
+        const err = document.getElementById('unlockError');
+        if (err) err.style.display = 'none';
+        showGate('masterGate');
     };
+}
 
     const origUnlock = window.unlockTriton;
     if (typeof origUnlock === "function" && !origUnlock.__tritonWrapped) {
@@ -2547,19 +2551,19 @@ if (document.readyState === 'loading') {
         window.saveTenantOnboarding = wrappedSaveOnb;
     }
 
-    const origCompleteLogin = window.completeLogin;
-    if (typeof origCompleteLogin === "function" && !origCompleteLogin.__tritonWrapped) {
-        const wrappedLogin = async function () {
-            const res = await origCompleteLogin();
-            if (res === false) return false;
-            hideOverlay();
-            return true;
-        };
-        wrappedLogin.__tritonWrapped = true;
-        window.completeLogin = wrappedLogin;
-    }
-})();
+   const origCompleteLogin = window.completeLogin;
+if (typeof origCompleteLogin === 'function' && !origCompleteLogin.__tritonWrapped) {
+    const wrappedLogin = async function (...args) {
+        const res = await origCompleteLogin.apply(this, args);
+        if (res === false) return false;
+        if (typeof window.hideOverlay === 'function') {
+            window.hideOverlay();
+        }
+        return true;
+    };
+    wrappedLogin.__tritonWrapped = true;
+    window.completeLogin = wrappedLogin;
+}
 </script>
 </body>
 </html>
- 

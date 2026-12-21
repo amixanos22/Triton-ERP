@@ -12506,248 +12506,255 @@ async function finalizeAndPrint() {
         alert("❌ Σφάλμα: " + (err?.message || err));
     }
 }
-</script>
-  <script>
-(function () {
-  const MYDATA_URL = 'https://pizzmcznytsfqlxnttbv.supabase.co/functions/v1/send-mydata-invoice';
-  let isTransmitting = false;
-  let printAfterMyData = false;
-  let printingNow = false;
+</script> 
+      <script>
+function _buildMyDataXmlFromTransaction(mainTrans, itemsToSave, counterpartVat, issueDate) {
+    const tenantInfo = typeof window._getActiveTenantInfo === 'function'
+        ? window._getActiveTenantInfo()
+        : {};
+    const issuerVat = String(tenantInfo?.afm || '').replace(/\D/g, '');
+    const counterpartVatClean = String(counterpartVat || '').replace(/\D/g, '');
 
-  const origPrint = window.print.bind(window);
+    const total = Number(mainTrans?.amount || 0);
+    const net = total / 1.24;
+    const vat = total - net;
 
-  function getSb() {
-    return window.client || window.supabaseClient || window.sb || null;
-  }
+    const detailsXml = (itemsToSave || []).map((it, idx) => {
+        const lineTotal = Number(it?.total ?? (Number(it?.quantity || 0) * Number(it?.price || 0)));
+        const lineNet = lineTotal / 1.24;
+        const lineVat = lineTotal - lineNet;
+        return `
+      <invoiceDetails>
+        <lineNumber>${idx + 1}</lineNumber>
+        <netValue>${lineNet.toFixed(2)}</netValue>
+        <vatCategory>1</vatCategory>
+        <vatAmount>${lineVat.toFixed(2)}</vatAmount>
+        <invoiceDetailType>1</invoiceDetailType>
+      </invoiceDetails>`;
+    }).join('');
 
-  function getTenantId() {
-    try {
-      const q = new URLSearchParams(window.location.search).get('tenant_id');
-      if (q && q.trim()) return q.trim();
-    } catch (_) {}
+    const invoiceType = String(mainTrans?.type || '').toUpperCase().includes('ΠΙΣΤΩΤΙΚΟ') ? '5.1' : '1.1';
 
-    try {
-      if (window.parent && window.parent !== window) {
-        const pq = new URLSearchParams(window.parent.location.search).get('tenant_id');
-        if (pq && pq.trim()) return pq.trim();
-      }
-    } catch (_) {}
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<InvoicesDoc xmlns="http://www.aade.gr/myDATA/invoice/v1.0">
+  <invoice>
+    <issuer>
+      <vatNumber>${issuerVat}</vatNumber>
+      <country>GR</country>
+      <branch>0</branch>
+    </issuer>
+    <counterpart>
+      <vatNumber>${counterpartVatClean}</vatNumber>
+      <country>GR</country>
+      <branch>0</branch>
+    </counterpart>
+    <invoiceHeader>
+      <series>Α</series>
+      <aa>${mainTrans?.id || 1}</aa>
+      <issueDate>${issueDate}</issueDate>
+      <invoiceType>${invoiceType}</invoiceType>
+      <currency>EUR</currency>
+    </invoiceHeader>
+    ${detailsXml}
+    <invoiceSummary>
+      <totalNetValue>${net.toFixed(2)}</totalNetValue>
+      <totalVatAmount>${vat.toFixed(2)}</totalVatAmount>
+      <totalWithheldAmount>0.00</totalWithheldAmount>
+      <totalFeesAmount>0.00</totalFeesAmount>
+      <totalStampDutyAmount>0.00</totalStampDutyAmount>
+      <totalOtherTaxesAmount>0.00</totalOtherTaxesAmount>
+      <totalDeductionsAmount>0.00</totalDeductionsAmount>
+      <totalGrossValue>${total.toFixed(2)}</totalGrossValue>
+    </invoiceSummary>
+  </invoice>
+</InvoicesDoc>`;
+}
 
-    return (
-      window.__TRITON_TENANT_ID__ ||
-      window.ACTIVE_TENANT_ID ||
-      window.CURRENT_TENANT_ID ||
-      window.tenantId ||
-      localStorage.getItem('triton_tenant_id') ||
-      sessionStorage.getItem('active_tenant_id') ||
-      localStorage.getItem('triton_active_tenant_id') ||
-      localStorage.getItem('tenant_id') ||
-      ''
-    );
-  }
-
-  function getApiKey(sb) {
-    return (
-      sb?.supabaseKey ||
-      sb?.apikey ||
-      sb?.rest?.headers?.apikey ||
-      window.SUPABASE_ANON_KEY ||
-      ''
-    );
-  }
-
-  function findPrintBtn() {
-    return [...document.querySelectorAll('button, [role="button"], input[type="button"], input[type="submit"]')].find(
-      el => /ολοκληρωση\s*&\s*εκτυπωση/i.test((el.textContent || el.value || '').replace(/\s+/g, ' ').trim())
-    );
-  }
-
-  function waitFrames(n = 5) {
-    return new Promise(resolve => {
-      let i = 0;
-      const step = () => (++i >= n ? resolve() : requestAnimationFrame(step));
-      requestAnimationFrame(step);
-    });
-  }
-
-  function triggerPrint() {
-    if (printingNow) return;
-    printingNow = true;
-    try {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: 'TRITON_PRINT_INVOICE' }, window.location.origin);
-      } else {
-        origPrint();
-      }
-    } finally {
-      setTimeout(() => { printingNow = false; }, 600);
+window.sendInvoiceToMyData = async function (mainTrans, itemsToSave) {
+    if (!window.client?.auth?.getSession) {
+        throw new Error('Δεν υπάρχει ενεργός Supabase client.');
     }
-  }
 
-  function applyMyDataToDom({ mark, uid, qr }) {
-    if (mark) {
-      const markEl =
-        document.querySelector('[data-mydata-mark]') ||
-        document.getElementById('mydataMark') ||
-        [...document.querySelectorAll('*')].find(
-          el => el.children.length === 0 && /MARK\s*:/i.test(el.textContent || '')
-        );
-      if (markEl) {
-        if ('value' in markEl && markEl.tagName === 'INPUT') {
-          markEl.value = mark;
-        } else {
-          markEl.textContent = /MARK\s*:/i.test(markEl.textContent || '') ? `MARK: ${mark}` : mark;
+    const { data: { session }, error: sessionError } = await window.client.auth.getSession();
+    if (sessionError || !session?.access_token) {
+        throw new Error('Δεν υπάρχει ενεργή σύνδεση χρήστη.');
+    }
+
+    const tenantId = mainTrans?.tenant_id || window.currentTenantId || window.activeTenantId;
+    if (!tenantId) {
+        throw new Error('Λείπει το tenant_id για την αποστολή στο myDATA.');
+    }
+
+    const counterpartVat = String(document.getElementById('custAfm')?.value || '').trim();
+    const issueDate = String(document.getElementById('invoiceDate')?.value || new Date().toISOString().slice(0, 10));
+    const xml = _buildMyDataXmlFromTransaction(mainTrans, itemsToSave, counterpartVat, issueDate);
+
+    const res = await fetch(
+        'https://pizzmcznytsfqlxnttbv.supabase.co/functions/v1/send-mydata-invoice',
+        {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({
+                invoice_id: mainTrans.id,
+                tenant_id: tenantId,
+                xml,
+            }),
         }
-      }
+    );
+
+    const rawText = await res.text();
+    let result = {};
+    try {
+        result = rawText ? JSON.parse(rawText) : {};
+    } catch {
+        result = { ok: false, error: rawText || `HTTP ${res.status}` };
     }
 
-    if (qr) {
-      const qrBox =
-        document.querySelector('[data-mydata-qr]') ||
-        document.getElementById('mydataQrBox') ||
-        [...document.querySelectorAll('*')].find(
-          el => /myDATA\s*QR\s*CODE/i.test(el.textContent || '') && el.children.length <= 2
-        );
-      if (qrBox) {
-        if (/^https?:\/\//i.test(qr) || qr.startsWith('data:image/')) {
-          qrBox.innerHTML = `<img src="${qr}" alt="myDATA QR" style="width:100%;height:100%;object-fit:contain;">`;
-        } else if (typeof window.QRCode === 'function') {
-          qrBox.innerHTML = '';
-          new window.QRCode(qrBox, { text: qr, width: 110, height: 110 });
-        } else {
-          qrBox.textContent = qr;
+    if (!res.ok || !result.ok) {
+        throw new Error(result.error || result.responseXml || 'Αποτυχία αποστολής στο myDATA');
+    }
+
+    return result;
+};
+
+async function finalizeAndPrint() {
+    if (!window.client) return alert("⚠️ Δεν υπάρχει ενεργή σύνδεση με τη βάση δεδομένων.");
+    if (window._tritonFinalizing) return;
+    window._tritonFinalizing = true;
+
+    const releaseLock = () => { window._tritonFinalizing = false; };
+
+    const parseNum = typeof window._tritonParseNum === "function"
+        ? window._tritonParseNum
+        : (v, fb) => {
+            const n = parseFloat(String(v ?? "").replace(",", "."));
+            return Number.isNaN(n) ? (fb ?? 0) : n;
+        };
+
+    const parseMoney = typeof window._tritonParseMoney === "function"
+        ? window._tritonParseMoney
+        : (txt) => {
+            const clean = String(txt || "0").replace(/[^\d,.-]/g, "").replace(",", ".");
+            const n = parseFloat(clean);
+            return Number.isNaN(n) ? 0 : n;
+        };
+
+    const tenantId = window.currentTenantId || window.activeTenantId || null;
+
+    const afm = String(document.getElementById('custAfm')?.value || "").trim();
+    const totalText = document.getElementById('totalAmount')?.innerText || "0";
+    const total = parseMoney(totalText);
+
+    const selectedDate = document.getElementById('invoiceDate')?.value || "";
+    const selectedTime = document.getElementById('invoiceTime')?.value || "";
+    const fullDateTime = `${selectedDate}T${selectedTime || "00:00"}:00`;
+
+    if (!afm || total === 0) { releaseLock(); return alert("⚠️ Συμπληρώστε πελάτη και προϊόντα."); }
+    if (!selectedDate) { releaseLock(); return alert("⚠️ Επιλέξτε ημερομηνία!"); }
+
+    const itemsContainer = document.getElementById('itemsContainer');
+    const rows = itemsContainer ? Array.from(itemsContainer.children) : [];
+    const draftItems = [];
+
+    for (const row of rows) {
+        const inputs = row.querySelectorAll('input');
+        const codeEl = row.querySelector('.item-code, .row-code') || inputs[0];
+        const descEl = row.querySelector('.item-desc, .row-desc') || inputs[1];
+        const qtyEl  = row.querySelector('.item-qty, .row-qty')   || inputs[2];
+        const priceEl = row.querySelector('.item-price, .row-price') || inputs[3];
+
+        const code = String(codeEl?.value || "").trim();
+        const name = String(descEl?.value || "").trim();
+        const qty = parseNum(qtyEl?.value ?? 0, 0);
+        const price = parseNum(priceEl?.value ?? 0, 0);
+
+        const rowTotalDiv = row.querySelector('.item-total, .row-total') || row.children[6];
+        const rowTotal = parseMoney(rowTotalDiv?.innerText || "0");
+
+        if (name !== "" && qty > 0) {
+            draftItems.push({
+                product_code: code || null,
+                product_name: name,
+                quantity: qty,
+                price,
+                total: rowTotal
+            });
         }
-      }
     }
 
-    if (uid) window.__lastMyDataUid = uid;
-  }
-
-  function collectInvoiceData() {
-    const val = (ids) => {
-      for (const id of ids) {
-        const el = document.getElementById(id) || document.querySelector(`[name="${id}"]`);
-        if (el && String(el.value || '').trim()) return String(el.value).trim();
-      }
-      return '';
-    };
-
-    const invoiceId =
-      window.__currentInvoiceId ||
-      val(['invoiceId', 'invoice_id', 'docId']) ||
-      `draft-${Date.now()}`;
-
-    const xml =
-      (typeof window.buildMyDataXml === 'function' && window.buildMyDataXml()) ||
-      window.__lastInvoiceXml ||
-      '';
-
-    return {
-      invoice_id: invoiceId,
-      tenant_id: getTenantId(),
-      xml
-    };
-  }
-
-  async function runMyDataBeforePrint() {
-    if (isTransmitting) return false;
-    isTransmitting = true;
-
-    const btn = findPrintBtn();
-    const oldLabel = btn ? (btn.value ?? btn.textContent) : '';
-    if (btn) {
-      btn.disabled = true;
-      if ('value' in btn && btn.tagName === 'INPUT') btn.value = '⏳ Διαβίβαση myDATA...';
-      else btn.textContent = '⏳ Διαβίβαση myDATA...';
+    if (draftItems.length === 0) {
+        releaseLock();
+        return alert("⚠️ Δεν βρέθηκαν έγκυρες γραμμές προϊόντων για αποθήκευση.");
     }
 
     try {
-      if (typeof window.saveInvoiceBeforeMyData === 'function') {
-        await window.saveInvoiceBeforeMyData();
-      }
+        let custQuery = window.client.from('customers').select('id').eq('afm', afm);
+        if (tenantId) custQuery = custQuery.eq('tenant_id', tenantId);
+        const { data: custRows, error: custErr } = await custQuery.limit(1);
+        const cust = Array.isArray(custRows) ? custRows[0] : null;
+        if (custErr || !cust) throw new Error("Ο πελάτης με αυτό το ΑΦΜ δεν βρέθηκε.");
 
-      const payload = collectInvoiceData();
-      if (!payload.tenant_id || !payload.xml) {
-        throw new Error('Λείπει tenant_id ή XML παραστατικού για το myDATA.');
-      }
+        const docType = document.getElementById('mainDocType')?.value || 'ΤΙΜΟΛΟΓΙΟ';
+        const branchName = document.getElementById('deliveryPoint')?.value?.trim() || 'Κεντρικό';
+        const notes = document.getElementById('invoiceNotes')?.value || "";
 
-      const sb = getSb();
-      const { data: { session } } = sb?.auth?.getSession
-        ? await sb.auth.getSession()
-        : { data: { session: null } };
-      const apikey = getApiKey(sb);
+        const payload = {
+            customer_id: cust.id,
+            amount: total,
+            type: docType,
+            branch_name: branchName,
+            created_at: fullDateTime,
+            notes
+        };
+        if (tenantId) payload.tenant_id = tenantId;
 
-      const res = await fetch(MYDATA_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-          ...(apikey ? { apikey } : {})
-        },
-        body: JSON.stringify(payload)
-      });
+        const { data: mainTrans, error: mainErr } = await window.client
+            .from('transactions')
+            .insert([payload])
+            .select()
+            .single();
+        if (mainErr || !mainTrans) throw mainErr || new Error("Αποτυχία αποθήκευσης παραστατικού.");
 
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || data.message || `myDATA HTTP ${res.status}`);
-      }
+        const itemsToSave = draftItems.map((it) => {
+            const itemRow = {
+                transaction_id: mainTrans.id,
+                ...it
+            };
+            if (tenantId) itemRow.tenant_id = tenantId;
+            return itemRow;
+        });
 
-      const mark = data.mark || data.invoiceMark || data.invoice_mark || '';
-      const uid  = data.uid  || data.invoiceUid  || data.invoice_uid  || '';
-      const qr   = data.qr   || data.qrUrl        || data.qr_url       || data.qrCode || '';
+        const { error: itemsErr } = await window.client
+            .from('transaction_items')
+            .insert(itemsToSave);
+        if (itemsErr) throw itemsErr;
 
-      applyMyDataToDom({ mark, uid, qr });
+        let mydataMsg = '';
+        if (typeof window.sendInvoiceToMyData === 'function') {
+            try {
+                const mydataRes = await window.sendInvoiceToMyData(mainTrans, itemsToSave);
+                mydataMsg = mydataRes?.mark ? `\nmyDATA MARK: ${mydataRes.mark}` : '\nmyDATA: OK';
+            } catch (mydataErr) {
+                console.error('myDATA Error:', mydataErr);
+                mydataMsg = `\n⚠️ myDATA σφάλμα: ${mydataErr?.message || mydataErr}`;
+            }
+        }
 
-      if (sb && typeof sb.from === 'function' && payload.invoice_id && !String(payload.invoice_id).startsWith('draft-') && (mark || uid)) {
-        await sb
-          .from('invoices')
-          .update({ mydata_mark: mark || null, mydata_uid: uid || null, mydata_qr: qr || null })
-          .eq('id', payload.invoice_id);
-      }
+        if (typeof window.printInvoice === 'function') {
+            try { await window.printInvoice(mainTrans, itemsToSave); } catch (pErr) { console.error('Print Error:', pErr); }
+        }
 
-      await waitFrames(5);
-      return true;
+        alert(`✅ Επιτυχία! Το παραστατικό σώθηκε με ${itemsToSave.length} προϊόντα.${mydataMsg}`);
+        location.reload();
     } catch (err) {
-      console.error('myDATA error:', err);
-      return confirm(
-        `Απέτυχε η διαβίβαση myDATA:\n${err.message}\n\nΘέλεις να συνεχίσεις στην εκτύπωση χωρίς ΜΑΡΚ/QR;`
-      );
-    } finally {
-      isTransmitting = false;
-      if (btn) {
-        btn.disabled = false;
-        if ('value' in btn && btn.tagName === 'INPUT') btn.value = oldLabel || 'ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ';
-        else btn.textContent = oldLabel || 'ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ';
-      }
+        releaseLock();
+        console.error("Database Error:", err);
+        alert("❌ Σφάλμα: " + (err?.message || err));
     }
-  }
-
-  document.addEventListener('click', async (e) => {
-    const clickedBtn = e.target.closest('button, [role="button"], input[type="button"], input[type="submit"]');
-    if (!clickedBtn) return;
-    const txt = (clickedBtn.textContent || clickedBtn.value || '').replace(/\s+/g, ' ').trim();
-    if (!/ολοκληρωση\s*&\s*εκτυπωση/i.test(txt)) return;
-
-    e.preventDefault();
-    e.stopImmediatePropagation();
-
-    printAfterMyData = true;
-    const ok = await runMyDataBeforePrint();
-    printAfterMyData = false;
-
-    if (ok) triggerPrint();
-  }, true);
-
-  window.print = function () {
-    if (printAfterMyData) {
-      triggerPrint();
-      return;
-    }
-    runMyDataBeforePrint().then((ok) => {
-      if (ok) triggerPrint();
-    });
-  };
-})();
+}
 </script>
 </body>
 </html>

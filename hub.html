@@ -1175,13 +1175,9 @@ function calcInv() {
     loginOverlay.style.zIndex = visible ? '999999' : '-1';
 }
 
+ // --- 4. INITIALIZATION ---
 window.onload = function() {
     console.log("🔱 Triton ERP: Initializing System...");
-
-    // 1. Έλεγχος Login & Tenant (κρύβει το overlay μόνο όταν όντως έχεις πρόσβαση)
-    const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
-    const tenantId = localStorage.getItem('triton_tenant_id');
-    setLoginOverlayVisible(!(isLoggedIn && tenantId));
 
     // 2. Φόρτωση Branding στα έγγραφα
     if (typeof loadBizBranding === "function") loadBizBranding();

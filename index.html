@@ -1,95 +1,116 @@
-  <!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="el">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TRITONAS | Το Μέλλον στη Διαχείριση Επιχειρήσεων</title>
-    
+    <title>TRITON | Το Μέλλον στη Διαχείριση Επιχειρήσεων</title>
+
     <meta name="description" content="Ολοκληρωμένο σύστημα οργάνωσης πελατών, προϊόντων και έκδοσης παραστατικών.">
+    <link rel="icon" type="image/svg+xml" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%23002d5c"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-size="36" fill="%2300b4d8">🔱</text></svg>'>
     <link href='https://fonts.googleapis.com/css?family=Montserrat:400,700,800' rel='stylesheet'>
     <link href='https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css' rel='stylesheet'/>
 
     <style>
         :root {
-            --triton-blue: #0ea5e9;
-            --triton-dark: #0c4a6e;
-            --triton-bg: #ffffff;
-            --text-dark: #1e293b;
-            --text-light: #64748b;
+            --triton-cyan: #00b4d8;
+            --triton-navy: #002d5c;
+            --triton-bg: #020617;
+            --triton-surface: #0f172a;
+            --triton-border: rgba(0, 180, 216, 0.22);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
         }
+
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
             font-family: 'Montserrat', sans-serif;
             background-color: var(--triton-bg);
-            color: var(--text-dark);
+            color: var(--text-main);
             scroll-behavior: smooth;
         }
 
-        /* NAVIGATION BAR */
         header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             padding: 20px 10%;
-            background: white;
+            background: rgba(2, 6, 23, 0.92);
+            backdrop-filter: blur(10px);
             position: sticky;
             top: 0;
             z-index: 1000;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-bottom: 1px solid var(--triton-border);
         }
 
         .logo {
             font-size: 24px;
             font-weight: 800;
-            color: var(--triton-blue);
-            letter-spacing: 1px;
+            letter-spacing: 1.5px;
+        }
+
+        .logo .tri { color: #ffffff; }
+        .logo .ton { color: var(--triton-cyan); }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 24px;
         }
 
         nav a {
-            margin-left: 30px;
             text-decoration: none;
-            color: var(--text-dark);
+            color: var(--text-main);
             font-weight: 600;
             font-size: 14px;
-            transition: 0.3s;
+            transition: 0.25s;
         }
 
-        nav a:hover { color: var(--triton-blue); }
+        nav a:hover { color: var(--triton-cyan); }
 
         .btn-login {
-            background: var(--triton-blue);
-            color: white !important;
-            padding: 10px 25px;
-            border-radius: 50px;
+            background: var(--triton-navy);
+            border: 1px solid var(--triton-cyan);
+            color: #ffffff !important;
+            padding: 11px 22px;
+            border-radius: 10px;
+            font-weight: 700;
         }
 
-        /* HERO SECTION - Η ΠΡΩΤΗ ΜΑΤΙΑ */
+        .btn-login:hover {
+            background: var(--triton-cyan);
+            color: #020617 !important;
+        }
+
         .hero {
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 40px;
             padding: 80px 10%;
-            background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
+            background: radial-gradient(circle at 80% 30%, rgba(0, 180, 216, 0.16), transparent 55%),
+                        linear-gradient(135deg, #020617 0%, #002d5c 100%);
             min-height: 60vh;
         }
 
         .hero-text { flex: 1; }
         .hero-text h1 {
-            font-size: 48px;
+            font-size: 46px;
             font-weight: 800;
-            line-height: 1.2;
+            line-height: 1.18;
             margin-bottom: 20px;
-            color: var(--triton-dark);
+            color: #ffffff;
         }
 
-        .hero-text h1 span { color: var(--triton-blue); }
+        .hero-text h1 span { color: var(--triton-cyan); }
 
         .hero-text p {
             font-size: 18px;
-            color: var(--text-light);
+            color: var(--text-muted);
             margin-bottom: 30px;
-            max-width: 500px;
+            max-width: 520px;
+            line-height: 1.6;
         }
 
         .hero-image {
@@ -98,104 +119,115 @@
         }
 
         .hero-image i {
-            font-size: 250px;
-            color: var(--triton-blue);
-            filter: drop-shadow(20px 20px 50px rgba(14, 165, 233, 0.2));
+            font-size: 220px;
+            color: var(--triton-cyan);
+            filter: drop-shadow(0 0 36px rgba(0, 180, 216, 0.25));
         }
 
-        /* FEATURES SECTION */
         .features {
             padding: 100px 10%;
             text-align: center;
+            background: var(--triton-bg);
         }
 
         .section-title {
             font-size: 32px;
             font-weight: 800;
             margin-bottom: 50px;
+            color: #ffffff;
         }
 
         .features-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 40px;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 32px;
         }
 
         .feature-box {
-            padding: 40px;
-            border-radius: 20px;
-            background: #fff;
-            border: 1px solid #f1f5f9;
-            transition: 0.3s;
+            padding: 38px;
+            border-radius: 18px;
+            background: var(--triton-surface);
+            border: 1px solid var(--triton-border);
+            transition: 0.25s;
         }
 
         .feature-box:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 20px 40px rgba(0,0,0,0.05);
+            transform: translateY(-8px);
+            border-color: var(--triton-cyan);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
         }
 
         .feature-box i {
-            font-size: 40px;
-            color: var(--triton-blue);
-            margin-bottom: 20px;
+            font-size: 38px;
+            color: var(--triton-cyan);
+            margin-bottom: 18px;
         }
 
         .feature-box h3 {
-            margin-bottom: 15px;
+            margin-bottom: 14px;
             font-size: 20px;
+            color: #ffffff;
         }
 
         .feature-box p {
-            color: var(--text-light);
+            color: var(--text-muted);
             line-height: 1.6;
+            margin: 0;
         }
 
-        /* CALL TO ACTION */
         .cta {
-            background: var(--triton-dark);
-            color: white;
+            background: linear-gradient(135deg, var(--triton-navy) 0%, var(--triton-bg) 100%);
+            color: #ffffff;
             padding: 80px 10%;
             text-align: center;
+            border-top: 1px solid var(--triton-border);
         }
 
-        .cta h2 { font-size: 36px; margin-bottom: 20px; }
+        .cta h2 { font-size: 34px; margin-bottom: 16px; }
+        .cta p { color: var(--text-muted); margin: 0 auto 24px; max-width: 600px; }
 
         .btn-large {
             display: inline-block;
-            padding: 18px 40px;
-            background: var(--triton-blue);
-            color: white;
+            padding: 16px 36px;
+            background: var(--triton-cyan);
+            color: #020617;
             text-decoration: none;
             border-radius: 10px;
             font-weight: 800;
-            font-size: 18px;
-            margin-top: 20px;
-            transition: 0.3s;
+            font-size: 16px;
+            transition: 0.25s;
         }
 
-        .btn-large:hover { background: #0284c7; }
+        .btn-large:hover { background: #38bdf8; }
 
         footer {
-            padding: 40px 10%;
+            padding: 36px 10%;
             text-align: center;
             font-size: 14px;
-            color: var(--text-light);
-            border-top: 1px solid #f1f5f9;
+            color: var(--text-muted);
+            background: var(--triton-bg);
+            border-top: 1px solid var(--triton-border);
+        }
+
+        @media (max-width: 900px) {
+            .hero { flex-direction: column; text-align: center; }
+            .hero-text p { margin-left: auto; margin-right: auto; }
+            .hero-image { text-align: center; }
+            .hero-image i { font-size: 140px; }
+            nav { gap: 14px; flex-wrap: wrap; }
         }
     </style>
 </head>
 <body>
 
-     <header>
-        <div class="logo">TRITONAS</div>
+    <header>
+        <div class="logo"><span class="tri">TRI</span><span class="ton">TON</span></div>
         <nav>
             <a href="#features">Χαρακτηριστικά</a>
             <a href="#">Υποστήριξη</a>
-           <a href="login.html" class="btn-large">Είσοδος στην Εφαρμογή</a>
-           
+            <a href="hub.html?flow=gate" class="btn-login" data-enter-app="1">Είσοδος στην Εφαρμογή</a>
         </nav>
     </header>
-
 
     <section class="hero">
         <div class="hero-text">
@@ -232,13 +264,71 @@
     <section class="cta">
         <h2>Είστε έτοιμοι να αναβαθμίσετε τη δουλειά σας;</h2>
         <p>Ξεκινήστε σήμερα με την πιο αξιόπιστη πλατφόρμα διαχείρισης.</p>
-      <a href="login.html" class="btn-large">Ξεκινήστε Τώρα</a>
-        
+        <a href="hub.html?flow=gate" class="btn-large" data-enter-app="1">Ξεκινήστε Τώρα</a>
     </section>
 
     <footer>
-        &copy; 2026 TRITONAS.GR | Built with Vercel & Supabase
+        © 2026 TRITON | Built with Vercel & Supabase
     </footer>
 
+    <script>
+    (function () {
+        function readTenantId() {
+            try {
+                const params = new URLSearchParams(window.location.search || "");
+                const fromUrl = params.get("tenant_id") || params.get("id");
+                if (fromUrl && String(fromUrl).trim()) return String(fromUrl).trim();
+            } catch (_) {}
+
+            const vals = [
+                window.__TRITON_TENANT_ID__,
+                window.ACTIVE_TENANT_ID,
+                localStorage.getItem("triton_tenant_id"),
+                sessionStorage.getItem("active_tenant_id"),
+                localStorage.getItem("triton_active_tenant_id")
+            ];
+            for (let i = 0; i < vals.length; i++) {
+                if (String(vals[i] || "").trim()) return String(vals[i]).trim();
+            }
+            return "";
+        }
+
+        window.goToTenantOnboarding = function (targetUrl) {
+            const base = String(targetUrl || window.TRITON_ONBOARDING_URL || "hub.html?flow=gate").trim();
+            const tid = readTenantId();
+            try {
+                const u = new URL(base, window.location.href);
+                if (u.pathname.toLowerCase().endsWith("/login.html")) {
+                    u.pathname = "/hub.html";
+                }
+                u.searchParams.set("flow", "gate");
+                if (tid) u.searchParams.set("tenant_id", tid);
+                window.location.href = u.toString();
+            } catch (_) {
+                const cleanBase = base.replace(/login\.html/i, "hub.html");
+                const sep = cleanBase.indexOf("?") === -1 ? "?" : "&";
+                const tidParam = tid ? "&tenant_id=" + encodeURIComponent(tid) : "";
+                window.location.href = cleanBase + sep + "flow=gate" + tidParam;
+            }
+        };
+
+        document.addEventListener("click", function (e) {
+            const btn = e.target && e.target.closest ? e.target.closest("a, button") : null;
+            if (!btn) return;
+            const isEnter = btn.hasAttribute("data-enter-app");
+            const txt = String(btn.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+            if (isEnter || txt.indexOf("είσοδος στην εφαρμογή") !== -1 || txt.indexOf("ξεκινήστε τώρα") !== -1) {
+                const href = btn.getAttribute("href");
+                if (href && href !== "#" && !href.startsWith("javascript:")) {
+                    e.preventDefault();
+                    window.goToTenantOnboarding(href);
+                } else {
+                    e.preventDefault();
+                    window.goToTenantOnboarding("hub.html?flow=gate");
+                }
+            }
+        });
+    })();
+    </script>
 </body>
 </html>

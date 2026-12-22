@@ -311,26 +311,44 @@ document.addEventListener('DOMContentLoaded', async () => {
         justify-self: start !important;
     }
 
-    @media print {
-        .top-banner,
-        #connection-status,
-        #statusBadge,
-        #onlineStatus,
-        #tritonStatus,
-        .status-badge,
-        .online-badge,
-        .triton-online-badge,
-        .no-print {
-            display: none !important;
-            visibility: hidden !important;
-        }
-
-        #content {
-            margin-top: 0 !important;
-            box-shadow: none !important;
-        }
+   @media print {
+    .top-banner,
+    #connection-status,
+    #statusBadge,
+    #onlineStatus,
+    #tritonStatus,
+    .status-badge,
+    .online-badge,
+    .triton-online-badge,
+    .no-print {
+        display: none !important;
+        visibility: hidden !important;
     }
-  #idxCompName,
+
+    #content {
+        margin-top: 0 !important;
+        box-shadow: none !important;
+    }
+
+    body > :not(#printArea) {
+        display: none !important;
+    }
+
+    #printArea,
+    #printArea * {
+        visibility: visible !important;
+    }
+
+    #printArea {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #020617 !important;
+    }
+}
+
+#idxCompName,
 #idxTaxId,
 #idxTaxOffice,
 #idxActivity,
@@ -339,12 +357,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 #idxWebsite,
 #idxGemi,
 #idxEmail {
-  text-align: left !important;
+    text-align: left !important;
 }
 
 #idxCompName {
-  font-weight: 800;
-  color: #020617;
+    font-weight: 800;
+    color: #020617;
 }
 </style>
 <script>
@@ -2711,42 +2729,32 @@ window._getActiveTenantInfo = window._getActiveTenantInfo || function () {
     return { name, afm, address, phone };
 };
 
-window._printHtmlDocument = window._printHtmlDocument || function (html, paddingPx = 32) {
+ window._printHtmlDocument = function (html, paddingPx = 32) {
     const existing = document.getElementById('printArea');
     if (existing) existing.remove();
 
     const printDiv = document.createElement('div');
     printDiv.id = 'printArea';
-    printDiv.style.cssText = `display:none; padding:${paddingPx}px; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; color:#0f172a; background:#ffffff;`;
+    printDiv.style.cssText = `display:block; padding:${paddingPx}px; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; color:#020617; background:#ffffff;`;
     printDiv.innerHTML = html;
 
     document.body.appendChild(printDiv);
-
-    const prevDisplays = elementsToHide.map((el) => el.style.display);
 
     let cleaned = false;
     const cleanup = () => {
         if (cleaned) return;
         cleaned = true;
-        elementsToHide.forEach((el, i) => {
-            el.style.display = prevDisplays[i];
-        });
         const area = document.getElementById('printArea');
         if (area) area.remove();
         window.removeEventListener('afterprint', cleanup);
     };
 
-    elementsToHide.forEach((el) => {
-        el.style.display = 'none';
-    });
-
-    printDiv.style.display = 'block';
     window.addEventListener('afterprint', cleanup, { once: true });
 
     try {
         window.print();
     } finally {
-        setTimeout(cleanup, 1500);
+        setTimeout(cleanup, 60000);
     }
 };
 </script>

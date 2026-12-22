@@ -585,15 +585,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         </div>
     </div>
 
-    <div style="margin: 0 20px 15px 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-        <label style="display: block; font-weight: 800; color: #1e293b; margin-bottom: 8px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+  <!-- Περιγραφή: Παρατηρήσεις Τιμολογίου αριστερά και άδειο πλαίσιο ίδιου πλάτους/ύψους δεξιά για να κλείσει το κενό. -->
+<div id="tritonNotesAndBanksRow" style="margin: 0 20px 15px 20px; display: flex; gap: 14px; align-items: stretch;">
+    <div style="flex: 1 1 0; min-width: 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; box-sizing: border-box;">
+        <label for="invoiceNotes" style="display: block; font-weight: 800; color: #1e293b; margin-bottom: 8px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
             📝 Παρατηρήσεις Τιμολογίου
         </label>
         <textarea id="invoiceNotes" rows="2"
-            style="width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 0.95rem; resize: none; box-sizing: border-box; background: #f8fafc; transition: 0.2s;"
+            style="width: 100%; flex: 1 1 auto; min-height: 62px; max-height: 220px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 0.95rem; resize: none; overflow-y: hidden; box-sizing: border-box; background: #f8fafc; transition: 0.15s;"
             placeholder="Προσθέστε σχόλια ή πληροφορίες παράδοσης..."
-            onfocus="this.style.background='#fff'; this.style.borderColor='#0ea5e9';"></textarea>
+            onfocus="this.style.background='#fff'; this.style.borderColor='#00b4d8';"
+            onblur="this.style.background='#f8fafc'; this.style.borderColor='#cbd5e1';"></textarea>
     </div>
+
+    <div id="tritonEmptySideBox" style="flex: 1 1 0; min-width: 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); box-sizing: border-box;"></div>
+</div>
 
     <div class="bottom-bar" style="display: flex; justify-content: space-between; align-items: flex-end; padding: 20px 30px; background: #fff; border-top: 2px solid #f1f5f9; margin-top: 15px;">
         <div style="display: flex; gap: 10px; padding-bottom: 5px; flex-wrap: wrap;">

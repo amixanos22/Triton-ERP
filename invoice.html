@@ -12669,5 +12669,28 @@ if (document.readyState === "loading") {
   })();
 })();
 </script>
+    <script>
+    async function loadBranchesForCustomer(customerId, userId = '70143f01-a1b3-4783-af17-9f5dd9dafd59') {
+  const sb = window.client;
+  if (!sb || !customerId) return [];
+
+  const res = await sb
+    .from('customer_branches')
+    .select('id, customer_id, sub_name, sub_area, sub_phone, sub_email, created_at, user_id')
+    .eq('customer_id', customerId)
+    .eq('user_id', userId)
+    .order('created_at', { ascending: true });
+
+  if (res?.error || !Array.isArray(res?.data)) return [];
+
+  return res.data.map(b => ({
+    ...b,
+    branch_name: b.sub_name || '',
+    address: b.sub_area || b.sub_name || '',
+    phone: b.sub_phone || '',
+    email: b.sub_email || ''
+  }));
+}
+    </script>
 </body>
 </html>

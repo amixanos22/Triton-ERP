@@ -2670,6 +2670,166 @@ if (typeof origCompleteLogin === 'function' && !origCompleteLogin.__tritonWrappe
   window.addEventListener('message', window.__tritonHubPrintHandler);
   window.printInvoiceFrame = openInvoicePrintWindow;
 })();
-</script>         
+</script> 
+            <div style="display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr; gap: 15px; align-items: flex-end; margin-bottom: 15px;">
+                <div class="input-group">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Α.Φ.Μ.</label>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <input type="text" id="custAfm" placeholder="9 ψηφία"
+                               style="flex-grow: 1; min-width: 180px; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px; outline-color: #0ea5e9;">
+                        <button onclick="window.searchMyData && window.searchMyData(document.getElementById('custAfm').value)"
+                                type="button"
+                                style="height: 38px; padding: 0 15px; background: #0ea5e9; color: white; border: none; border-radius: 5px; cursor: pointer; white-space: nowrap; font-weight: bold; font-size: 13px; transition: background 0.2s;">
+                            Αναζήτηση myDATA
+                        </button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Δ.Ο.Υ.</label>
+                    <input type="text" id="custDoy" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                </div>
+
+                <div class="input-group">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Πόλη</label>
+                    <input type="text" id="custCity" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                </div>
+
+                <div class="input-group">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Τ.Κ.</label>
+                    <input type="text" id="custZip" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 2.2fr 1fr 1fr 1.5fr; gap: 15px; align-items: flex-end;">
+                <div class="input-group">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Διεύθυνση Έδρας</label>
+                    <input type="text" id="custAddress" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px; background: white;">
+                </div>
+
+                <div class="input-group">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Τηλέφωνο</label>
+                    <input type="text" id="custPhone" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                </div>
+
+                <div class="input-group">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Email</label>
+                    <input type="email" id="custEmail" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                </div>
+
+                <div class="input-group" style="position: relative;">
+                    <label style="font-weight:bold; color:#0ea5e9; display:block; margin-bottom:5px;">🚚 Τόπος Παράδοσης</label>
+                    <div style="display: flex; gap: 5px;">
+                        <input type="text" id="deliveryPoint"
+                               placeholder="Κάντε κλικ ή γράψτε για αναζήτηση..."
+                               onclick="window.toggleBranchPopup && window.toggleBranchPopup()"
+                               oninput="window.searchBranch && window.searchBranch(this.value)"
+                               autocomplete="off"
+                               style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 2px solid #0ea5e9; border-radius: 5px; cursor: pointer; background: #f0f9ff; font-weight: bold; font-size: 13px;">
+                        <button type="button" onclick="window.clearDeliveryPoint && window.clearDeliveryPoint()"
+                                style="height:38px; background:#64748b; color:white; border:none; border-radius:5px; padding: 0 8px; cursor:pointer;">✕</button>
+                    </div>
+
+                    <div id="branchPopup" style="display:none; position:absolute; top:65px; right:0; width:300px; max-height:250px; overflow-y:auto; background:white; border:2px solid #0ea5e9; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index:9999; border-radius:8px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="padding: 0 25px;">
+        <div class="items-header-bar" style="display: grid; grid-template-columns: 50px 110px 1fr 100px 100px 80px 100px 40px; gap: 20px; background: #f1f5f9; padding: 12px 20px; border-radius: 8px; font-weight: bold; font-size: 0.75rem; color: #475569; align-items: center;">
+            <div style="text-align: center;">Α/Α</div>
+            <div style="text-align: left;">ΚΩΔΙΚΟΣ</div>
+            <div style="text-align: left;">ΠΕΡΙΓΡΑΦΗ</div>
+            <div style="text-align: center;">ΠΟΣΟΤΗΤΑ</div>
+            <div style="text-align: center;">ΤΙΜΗ</div>
+            <div style="text-align: center;">ΕΚΠΤ.%</div>
+            <div style="text-align: right; padding-right: 10px;">ΑΞΙΑ</div>
+            <div></div>
+        </div>
+
+        <div id="scrollContainer" style="margin-top: 5px;">
+            <div id="itemsContainer" style="display: flex; flex-direction: column; gap: 0;">
+            </div>
+        </div>
+    </div>
+
+    <div id="lowStockAlert" style="margin: 0 20px 10px 20px; display: none;">
+        <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-left: 5px solid #0284c7; border-radius: 10px; padding: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                <span style="font-size: 18px;">⚠️</span>
+                <h4 style="color: #0369a1; margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 800;">Προσοχή: Χαμηλό Απόθεμα</h4>
+            </div>
+            <div id="lowStockList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px;"></div>
+        </div>
+    </div>
+
+    <div style="margin: 0 20px 15px 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+        <label style="display: block; font-weight: 800; color: #1e293b; margin-bottom: 8px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+            📝 Παρατηρήσεις Τιμολογίου
+        </label>
+        <textarea id="invoiceNotes" rows="2"
+            style="width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 0.95rem; resize: none; box-sizing: border-box; background: #f8fafc; transition: 0.2s;"
+            placeholder="Προσθέστε σχόλια ή πληροφορίες παράδοσης..."
+            onfocus="this.style.background='#fff'; this.style.borderColor='#0ea5e9';"></textarea>
+    </div>
+
+    <div class="bottom-bar" style="display: flex; justify-content: space-between; align-items: flex-end; padding: 20px 30px; background: #fff; border-top: 2px solid #f1f5f9; margin-top: 15px;">
+        <div style="display: flex; gap: 10px; padding-bottom: 5px; flex-wrap: wrap;">
+            <div id="invDistributionBadge"
+                 style="background: #e0f7fa; color: #002d5c; border: 1px solid #00b4d8; padding: 6px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; min-width: 220px;">
+                <span style="font-weight: 800; font-size: 0.78rem; letter-spacing: 0.03em; color: #0077b6; white-space: nowrap;">
+                    🚚 ΔΙΑΝΟΜΗ:
+                </span>
+                <span id="invDistributionText"
+                      style="background: #ffffff; color: #002d5c; border: 1px solid #00b4d8; border-radius: 6px; padding: 5px 10px; font-weight: 700; font-size: 0.85rem; min-width: 115px; display: inline-block; white-space: nowrap;">
+                    —
+                </span>
+            </div>
+
+            <div id="invTransporterBadge"
+                 style="background: #ffffff; color: #002d5c; border: 1px solid #002d5c; padding: 6px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 360px;">
+                <span style="font-weight: 800; font-size: 0.78rem; letter-spacing: 0.03em; color: #002d5c; white-space: nowrap;">
+                    🚛 ΜΕΤΑΦΟΡΙΚΗ:
+                </span>
+                <span id="invTransporterText"
+                      style="background: #f4fbfd; color: #002d5c; border: 1px solid #0077b6; border-radius: 6px; padding: 5px 10px; font-weight: 700; font-size: 0.85rem; flex: 1 1 auto; display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    —
+                </span>
+            </div>
+
+            <button id="btnFinalizePrint" type="button" onclick="window.completeAndPrintInvoice && window.completeAndPrintInvoice(event)"
+                    style="background: linear-gradient(135deg, #002d5c, #0077b6); color: #ffffff; border: 1px solid #00b4d8; padding: 10px 25px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(0, 45, 92, 0.2); white-space: nowrap;">
+                🖨️ ΟΛΟΚΛΗΡΩΣΗ & ΕΚΤΥΠΩΣΗ
+            </button>
+        </div>
+
+        <div style="text-align: right; min-width: 320px;">
+            <div style="display: grid; grid-template-columns: 1fr auto; gap: 5px 20px; margin-bottom: 12px; font-size: 0.8rem; color: #64748b; font-weight: 600; text-transform: uppercase;">
+                <span>Συνολική Καθαρή Αξία:</span>
+                <span id="netAmount" style="color: #1e293b;">0,00 €</span>
+
+                <span id="vatLabel">ΦΠΑ:</span>
+                <span id="vatAmount" style="color: #1e293b;">0,00 €</span>
+
+                <span>Έκπτωση:</span>
+                <span id="discountAmount" style="color: #0284c7;">0,00 €</span>
+
+                <span style="border-top: 1px solid #e2e8f0; padding-top: 4px; font-weight: 800; color: #1e293b;">Τελική Αξία:</span>
+                <span id="finalValue" style="border-top: 1px solid #e2e8f0; padding-top: 4px; font-weight: 800; color: #1e293b;">0,00 €</span>
+            </div>
+
+            <div style="border-top: 2px solid #0369a1; padding-top: 10px; margin-top: 5px;">
+                <div style="font-size: 0.75rem; color: #0369a1; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: -2px;">
+                    ΣΥΝΟΛΙΚΟ ΠΛΗΡΩΤΕΟ
+                </div>
+                <div id="totalAmount" style="font-size: 2.2rem; font-weight: 900; color: #1e293b; line-height: 1; letter-spacing: -1px;">
+                    0,00 €
+                </div>
+            </div>
+        </div>
+    </div>
+  </div>
+</div> 
 </body>
 </html>

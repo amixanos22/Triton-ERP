@@ -2671,6 +2671,77 @@ if (typeof origCompleteLogin === 'function' && !origCompleteLogin.__tritonWrappe
   window.printInvoiceFrame = openInvoicePrintWindow;
 })();
 </script> 
-            
+   <script>
+window.addEventListener('DOMContentLoaded', () => {
+  const tid = '70143f01-a1b3-4783-af17-9f5dd9dafd59';
+  const sb = (typeof getTritonSupabase === 'function' ? getTritonSupabase() : null) || window.supabase;
+
+  const syncFrame = (fr) => {
+    try {
+      const d = fr.contentDocument;
+      const w = fr.contentWindow;
+      if (!d || !w || !d.getElementById('custName')) return;
+
+      w.activeTenantId = tid;
+      if (sb) w.client = sb;
+
+      w.loadCustomerBranchesIntoFrame = async function(customerId) {
+        if (!customerId || !w.client) {
+          w.currentCustomerBranches = [];
+          return [];
+        }
+        const { data, error } = await w.client
+          .from('customer_branches')
+          .select('id, tenant_id, customer_id, branch_name, sub_name, address, area, city, postal_code, phone, email')
+          .eq('customer_id', customerId)
+          .eq('tenant_id', tid)
+          .order('branch_name', { ascending: true });
+
+        if (error) {
+          w.currentCustomerBranches = [];
+          return [];
+        }
+        w.currentCustomerBranches = (data || []).map(b => ({
+          ...b,
+          addr: b.address || b.branch_name || b.sub_name || ''
+        }));
+        return w.currentCustomerBranches;
+      };
+
+      const orig = w.handleCustomerSearch;
+      if (typeof orig === 'function' && !orig.__tritonSynced) {
+        w.handleCustomerSearch = async function(input) {
+          await orig.call(this, input);
+          const list = d.getElementById('customer-dropdown');
+          if (!list) return;
+          list.querySelectorAll('div').forEach(item => {
+            if (item.__tritonHooked) return;
+            item.__tritonHooked = true;
+            item.addEventListener('click', () => {
+              setTimeout(() => {
+                if (w.currentCustomerId) w.loadCustomerBranchesIntoFrame(w.currentCustomerId);
+              }, 150);
+            });
+          });
+        };
+        w.handleCustomerSearch.__tritonSynced = true;
+      }
+    } catch {}
+  };
+
+  const attachAll = () => {
+    document.querySelectorAll('iframe').forEach(fr => {
+      syncFrame(fr);
+      if (!fr.__tritonLoadBound) {
+        fr.__tritonLoadBound = true;
+        fr.addEventListener('load', () => setTimeout(() => syncFrame(fr), 100));
+      }
+    });
+  };
+
+  attachAll();
+  new MutationObserver(attachAll).observe(document.body, { childList: true, subtree: true });
+});
+</script>         
 </body>
 </html>

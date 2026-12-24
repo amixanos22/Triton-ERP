@@ -735,7 +735,157 @@ header.topbar {
     color: var(--triton-navy) !important;
 }
 </style>
-    
+<style id="triton-nameday-slide-style">
+  #tritonNamedayBanner {
+    position: fixed;
+    left: 24px;
+    bottom: 24px;
+    z-index: 2147483640;
+    width: min(430px, calc(100vw - 36px));
+    background: #002d5c;
+    color: #ffffff;
+    border: 1.5px solid #00b4d8;
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: 0 14px 34px rgba(0, 45, 92, 0.45);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    user-select: none;
+    font-family: inherit;
+    text-align: left;
+    transform: translateX(calc(-100% - 48px));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, visibility 0.35s ease;
+  }
+
+  #tritonNamedayBanner.is-shown {
+    transform: translateX(0);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  #tritonNamedayBanner:hover {
+    border-color: #90e0ef;
+  }
+
+  .triton-tip-trident {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    display: grid;
+    place-items: center;
+  }
+
+  .triton-tip-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #00b4d8;
+    margin: 0 0 3px 0;
+    line-height: 1.2;
+  }
+
+  .triton-tip-text {
+    font-size: 13.5px;
+    color: #f0f9ff;
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  #tritonNamedayModal {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(0, 45, 92, 0.65);
+  }
+
+  #tritonNamedayModal.is-open {
+    display: flex;
+  }
+
+  .triton-nameday-card {
+    width: min(620px, 96vw);
+    max-height: 85vh;
+    overflow: auto;
+    background: #ffffff;
+    color: #002d5c;
+    border: 2.5px solid #002d5c;
+    border-radius: 12px;
+    box-shadow: 0 24px 65px rgba(0, 45, 92, 0.48);
+  }
+
+  .triton-nameday-head {
+    background: linear-gradient(90deg, #002d5c 0%, #0077b6 65%, #00b4d8 100%);
+    color: #ffffff;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+  }
+
+  .triton-nameday-close {
+    background: #ffffff;
+    color: #002d5c;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .triton-nameday-body {
+    padding: 18px;
+    display: grid;
+    gap: 14px;
+  }
+
+  .triton-names-box {
+    background: #f0f9ff;
+    border: 1.5px solid #00b4d8;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 15px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+
+  .triton-nameday-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .triton-btn-secondary,
+  .triton-btn-primary {
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  .triton-btn-secondary {
+    background: #e6f4fa;
+    color: #002d5c;
+    border: 1.5px solid #0077b6;
+  }
+
+  .triton-btn-primary {
+    background: #002d5c;
+    color: #ffffff;
+    border: none;
+  }
+</style>    
 </head>
 <body>
  <div id="triton-hub-overlay" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.9); z-index: 99999; justify-content: center; align-items: center; backdrop-filter: blur(8px);">
@@ -2944,21 +3094,24 @@ window.addEventListener('DOMContentLoaded', () => {
   </div>
 </div>
 
-<script>
+ <script>
 (function () {
   const EORTAZONTES_URL = "eortazontes.html";
+  const SHOW_MS = 5000;   // κάθεται 5 δευτερόλεπτα
+  const HIDE_MS = 10000;  // κρύβεται και ξαναβγαίνει μετά από 10 δευτερόλεπτα
+
   const now = new Date();
   const pad = (n) => String(n).padStart(2, "0");
   const mmdd = `${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const ddmm = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}`;
   const dayKey = `${now.getFullYear()}-${mmdd}`;
-  const storageKey = `triton_nameday_seen_${dayKey}`;
+  const seenKey = `triton_nameday_clicked_${dayKey}`;
 
-  // Ενδεικτικές γιορτές / fallback αν δεν φορτώσει το eortazontes.html
   const FALLBACK_FEASTS = {
     "12-06": { feast: "Αγίου Νικολάου", names: "Νικόλαος, Νίκος, Νικολέτα, Νίκη" },
     "12-24": { feast: "Παραμονή Χριστουγέννων", names: "Ευγενία, Ευγένιος" },
     "12-25": { feast: "Χριστούγεννα", names: "Χρήστος, Χριστίνα, Χρυσούλα, Μανώλης" },
-    "12-26": { feast: "Σύναξη Θεοτόκου / Χρόνια πολλά", names: "Μαρία, Μάριος, Παναγιώτης, Στέφανος" }
+    "12-26": { feast: "Σύναξη Θεοτόκου", names: "Μαρία, Μάριος, Παναγιώτης, Στέφανος" }
   };
 
   const banner = document.getElementById("tritonNamedayBanner");
@@ -2970,31 +3123,26 @@ window.addEventListener('DOMContentLoaded', () => {
   const closeBtn = document.getElementById("tritonNamedayClose");
   const okBtn = document.getElementById("tritonNamedayOk");
 
-  let repeatTimer = null;
+  let showTimer = null;
+  let hideTimer = null;
+  let stopped = localStorage.getItem(seenKey) === "1";
   let cachedInfo = null;
 
   function parseEortazontesHtml(htmlText) {
     const doc = new DOMParser().parseFromString(htmlText, "text/html");
-
-    // 1. Αν το eortazontes.html έχει στοιχείο με data-date="MM-DD" ή id="day-MM-DD"
     const byAttr = doc.querySelector(`[data-date="${mmdd}"], #day-${mmdd}, #d-${mmdd}`);
     if (byAttr) {
       return {
-        feast: byAttr.dataset.feast || `Γιορτές (${pad(now.getDate())}/${pad(now.getMonth() + 1)})`,
+        feast: byAttr.dataset.feast || `Γιορτές ${ddmm}`,
         names: byAttr.textContent.trim()
       };
     }
-
-    // 2. Αναζήτηση γραμμής πίνακα ή λίστας που περιέχει DD/MM ή MM-DD
-    const ddmm = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}`;
-    const candidates = Array.from(doc.querySelectorAll("tr, li, .eortazontes-day, [data-eorti]"));
-    for (const el of candidates) {
+    const rows = Array.from(doc.querySelectorAll("tr, li, .eortazontes-day, [data-eorti]"));
+    for (const el of rows) {
       const txt = (el.textContent || "").trim();
       if (txt.includes(ddmm) || txt.includes(mmdd)) {
         const cleaned = txt.replace(ddmm, "").replace(mmdd, "").replace(/^[\s\-–:|]+/, "").trim();
-        if (cleaned) {
-          return { feast: `Γιορτές ${ddmm}`, names: cleaned };
-        }
+        if (cleaned) return { feast: `Γιορτές ${ddmm}`, names: cleaned };
       }
     }
     return null;
@@ -3005,48 +3153,46 @@ window.addEventListener('DOMContentLoaded', () => {
     try {
       const res = await fetch(EORTAZONTES_URL, { cache: "no-store" });
       if (res.ok) {
-        const html = await res.text();
-        const parsed = parseEortazontesHtml(html);
+        const parsed = parseEortazontesHtml(await res.text());
         if (parsed && parsed.names) {
           cachedInfo = parsed;
           return cachedInfo;
         }
       }
-    } catch (_) {
-      // Χρησιμοποιούμε fallback αν υπάρχει περιορισμός αρχείου/CORS
-    }
+    } catch (_) {}
 
-    const fb = FALLBACK_FEASTS[mmdd];
-    cachedInfo = fb || {
-      feast: `Εορτολόγιο ${pad(now.getDate())}/${pad(now.getMonth() + 1)}`,
+    cachedInfo = FALLBACK_FEASTS[mmdd] || {
+      feast: `Εορτολόγιο ${ddmm}`,
       names: "Δεν βρέθηκαν καταχωρημένα ονόματα στο eortazontes.html για σήμερα."
     };
     return cachedInfo;
   }
 
-  function showBanner() {
-    if (!banner || localStorage.getItem(storageKey) === "1") return;
-    banner.classList.remove("is-visible");
-    void banner.offsetWidth; // επανεκκίνηση animation
-    banner.classList.add("is-visible");
+  function clearTimers() {
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
   }
 
-  function startRepeatUntilClicked() {
-    showBanner();
-    clearInterval(repeatTimer);
-    repeatTimer = setInterval(() => {
-      if (localStorage.getItem(storageKey) === "1") {
-        clearInterval(repeatTimer);
-        return;
-      }
-      showBanner();
-    }, 9000);
+  function cycleBanner() {
+    if (stopped || !banner) return;
+    banner.classList.add("is-shown");
+
+    hideTimer = setTimeout(() => {
+      if (stopped) return;
+      banner.classList.remove("is-shown");
+
+      showTimer = setTimeout(() => {
+        if (stopped) return;
+        cycleBanner();
+      }, HIDE_MS);
+    }, SHOW_MS);
   }
 
-  async function openNamedaysModal() {
-    localStorage.setItem(storageKey, "1");
-    clearInterval(repeatTimer);
-    banner.classList.remove("is-visible");
+  async function onBannerClick() {
+    stopped = true;
+    localStorage.setItem(seenKey, "1");
+    clearTimers();
+    banner.classList.remove("is-shown");
 
     const info = await loadTodayNamedays();
     modalTitleEl.textContent = `Εορτάζοντες — ${info.feast}`;
@@ -3055,33 +3201,31 @@ window.addEventListener('DOMContentLoaded', () => {
     modal.setAttribute("aria-hidden", "false");
   }
 
-  function closeNamedaysModal() {
+  function closeModal() {
     modal.classList.remove("is-open");
     modal.setAttribute("aria-hidden", "true");
   }
 
-  banner.addEventListener("click", openNamedaysModal);
+  banner.addEventListener("click", onBannerClick);
   banner.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      openNamedaysModal();
+      onBannerClick();
     }
   });
-
-  closeBtn.addEventListener("click", closeNamedaysModal);
-  okBtn.addEventListener("click", closeNamedaysModal);
+  closeBtn.addEventListener("click", closeModal);
+  okBtn.addEventListener("click", closeModal);
   modal.addEventListener("click", (e) => {
-    if (e.target === modal) closeNamedaysModal();
+    if (e.target === modal) closeModal();
   });
 
-  // Αρχικοποίηση κειμένου banner από το eortazontes.html
   loadTodayNamedays().then((info) => {
-    titleEl.textContent = `Triton Εορτολόγιο · ${info.feast}`;
-    textEl.textContent = `Σήμερα είναι η γιορτή του/της ${info.feast}. Πατήστε για τα ονόματα.`;
+    titleEl.textContent = `Triton Tip · ${info.feast}`;
+    textEl.textContent = `Σήμερα είναι η γιορτή του/της ${info.feast} — πατήστε για τα ονόματα.`;
   });
 
-  if (localStorage.getItem(storageKey) !== "1") {
-    startRepeatUntilClicked();
+  if (!stopped) {
+    cycleBanner();
   }
 })();
 </script>

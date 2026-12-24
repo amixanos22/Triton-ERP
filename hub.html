@@ -1,4 +1,4 @@
-         <!DOCTYPE html>
+           <!DOCTYPE html>
 <html lang="el">
 <head>
     <meta charset="UTF-8">
@@ -1125,7 +1125,7 @@ async function checkTritonContractStatus(profileBtn) {
   
  <div id="tritonNamedayBanner" role="button" tabindex="0" aria-label="Triton Εορτολόγιο">
   <div class="triton-tip-trident" aria-hidden="true">
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#00b4d8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00b4d8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 3v18"></path>
       <path d="M6 7v4a6 6 0 0 0 12 0V7"></path>
       <path d="M6 7l-2 2"></path>
@@ -1135,8 +1135,8 @@ async function checkTritonContractStatus(profileBtn) {
     </svg>
   </div>
   <div>
-    <p class="triton-tip-title" id="tritonNamedayTitle">Triton Tip</p>
-    <p class="triton-tip-text" id="tritonNamedayText">Σήμερα γιορτάζει η Ευγενία — πατήστε για τα ονόματα.</p>
+    <p class="triton-tip-title" id="tritonNamedayTitle">Triton Εορτολόγιο</p>
+    <p class="triton-tip-text" id="tritonNamedayText">Σήμερα είναι η γιορτή του Αγίου Νικολάου — πατήστε για τα ονόματα.</p>
   </div>
 </div>
 
@@ -1155,7 +1155,7 @@ async function checkTritonContractStatus(profileBtn) {
     </div>
   </div>
 </div>
-         
+  
  <script>
 const TRITON_SETTINGS_KEY = 'bizSettings';
 
@@ -2776,35 +2776,37 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 </script>  
 
- <style id="triton-eortologio-tip-style">
+ <style id="triton-nameday-tip-style">
   #tritonNamedayBanner {
     position: fixed !important;
-    left: 24px !important;
-    right: auto !important;
-    bottom: 24px !important;
+    top: 20px !important;
+    right: 24px !important;
+    bottom: auto !important;
+    left: auto !important;
     z-index: 2147483640;
-    width: min(390px, calc(100vw - 36px));
+    width: min(430px, calc(100vw - 36px));
     background: #002d5c;
     color: #ffffff;
     border: 1.5px solid #00b4d8;
     border-radius: 12px;
-    padding: 13px 16px;
-    box-shadow: 0 12px 30px rgba(0, 45, 92, 0.42);
+    padding: 14px 18px;
+    box-shadow: 0 12px 28px rgba(0, 45, 92, 0.45);
     display: flex;
     align-items: center;
-    gap: 13px;
+    gap: 14px;
     cursor: pointer;
     user-select: none;
     font-family: inherit;
     text-align: left;
-    transform: translateX(calc(-100% - 48px));
+    transform: translateX(calc(100% + 48px));
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
     transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, visibility 0.3s ease;
   }
 
-  #tritonNamedayBanner.is-shown {
+  #tritonNamedayBanner.is-shown,
+  #tritonNamedayBanner.is-visible {
     transform: translateX(0);
     opacity: 1;
     visibility: visible;
@@ -2813,30 +2815,29 @@ window.addEventListener('DOMContentLoaded', () => {
 
   #tritonNamedayBanner:hover {
     border-color: #90e0ef;
-    box-shadow: 0 14px 34px rgba(0, 45, 92, 0.55), 0 0 0 1px rgba(0, 180, 216, 0.35);
   }
 
   .triton-tip-trident {
-    width: 32px;
-    height: 32px;
-    flex: 0 0 32px;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
     display: grid;
     place-items: center;
   }
 
   .triton-tip-title {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     color: #00b4d8;
-    margin: 0 0 2px 0;
+    margin: 0 0 3px 0;
     line-height: 1.2;
   }
 
   .triton-tip-text {
-    font-size: 13.5px;
-    color: #f0f9ff;
+    font-size: 14px;
+    color: #ffffff;
     margin: 0;
-    line-height: 1.4;
+    line-height: 1.45;
   }
 
   #tritonNamedayModal {
@@ -2868,12 +2869,12 @@ window.addEventListener('DOMContentLoaded', () => {
   .triton-nameday-head {
     background: #002d5c;
     color: #ffffff;
-    padding: 13px 18px;
+    padding: 14px 18px;
+    border-bottom: 1.5px solid #00b4d8;
     display: flex;
     align-items: center;
     justify-content: space-between;
     font-weight: 700;
-    border-bottom: 1.5px solid #00b4d8;
   }
 
   .triton-nameday-close {
@@ -2895,7 +2896,7 @@ window.addEventListener('DOMContentLoaded', () => {
   .triton-names-box {
     background: #f0f9ff;
     border: 1.5px solid #00b4d8;
-    border-radius: 10px;
+    border-radius: 9px;
     padding: 14px 16px;
     font-size: 15px;
     line-height: 1.6;
@@ -2933,7 +2934,7 @@ window.addEventListener('DOMContentLoaded', () => {
 <script>
 (function () {
   const EORTAZONTES_URL = "eortazontes.html";
-  const SHOW_MS = 5000;
+  const SHOW_MS = 10000;
   const HIDE_MS = 10000;
 
   const now = new Date();
@@ -3056,8 +3057,8 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   loadTodayNamedays().then((info) => {
-    titleEl.textContent = "Triton Tip · Εορτολόγιο";
-    textEl.textContent = `Σήμερα (${ddmm}) γιορτάζει: ${info.feast} — πατήστε για τα ονόματα.`;
+    titleEl.textContent = "Triton Εορτολόγιο";
+    textEl.textContent = `Σήμερα είναι η γιορτή του/της ${info.feast} — πατήστε για τα ονόματα.`;
   });
 
   if (!stopped) {
@@ -3065,7 +3066,6 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 })();
 </script>
-  
 
  
 </body>

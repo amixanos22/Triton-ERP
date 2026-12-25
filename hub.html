@@ -981,25 +981,35 @@ async function checkTritonContractStatus(profileBtn) {
    
  <script>
 const BIZ_SETTINGS_KEY = 'bizSettings';
+let __tritonHintTimerCycle = null;
 
 function getSavedBizSettings() {
     return localStorage.getItem(BIZ_SETTINGS_KEY) || localStorage.getItem('triton_settings') || '{}';
 }
 
+function escapeHtmlBasic(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
+}
+
 // --- 2. ΡΥΘΜΙΣΕΙΣ ΕΠΙΧΕΙΡΗΣΗΣ (FIXED) ---
 function openSettings() {
-    const saved = JSON.parse(getSavedBizSettings());
-    if (document.getElementById('setName')) document.getElementById('setName').value = saved.name || '';
-    if (document.getElementById('setJob')) document.getElementById('setJob').value = saved.job || '';
-    if (document.getElementById('setAfm')) document.getElementById('setAfm').value = saved.afm || '';
-    if (document.getElementById('setDoy')) document.getElementById('setDoy').value = saved.doy || '';
-    if (document.getElementById('setAddress')) document.getElementById('setAddress').value = saved.address || '';
-    if (document.getElementById('setCity')) document.getElementById('setCity').value = saved.city || '';
-    if (document.getElementById('setTk')) document.getElementById('setTk').value = saved.tk || '';
-    if (document.getElementById('setPhone')) document.getElementById('setPhone').value = saved.phone || '';
-    if (document.getElementById('setGemi')) document.getElementById('setGemi').value = saved.gemi || '';
-    if (document.getElementById('setMyDataUser')) document.getElementById('setMyDataUser').value = saved.mu || '';
-    if (document.getElementById('setMyDataKey')) document.getElementById('setMyDataKey').value = saved.mk || '';
+    let saved = {};
+    try { saved = JSON.parse(getSavedBizSettings()); } catch (_) { saved = {}; }
+
+    const map = {
+        setName: 'name', setJob: 'job', setAfm: 'afm', setDoy: 'doy',
+        setAddress: 'address', setCity: 'city', setTk: 'tk', setPhone: 'phone',
+        setGemi: 'gemi', setMyDataUser: 'mu', setMyDataKey: 'mk'
+    };
+    Object.entries(map).forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = saved[key] || '';
+    });
 
     const modal = document.getElementById('settingsModal');
     if (modal) modal.style.display = 'flex';
@@ -1008,22 +1018,24 @@ function openSettings() {
 // --- 1. Η ΣΥΝΑΡΤΗΣΗ ΠΟΥ ΚΛΕΙΝΕΙ ΤΙΣ ΡΥΘΜΙΣΕΙΣ ---
 function closeSettings() {
     const modal = document.getElementById('settingsModal');
-
     if (modal) {
         modal.style.display = 'none';
         console.log("✅ Triton: Η φόρμα έκλεισε επιτυχώς.");
     }
-
     if (typeof showTritonHint === "function") {
         showTritonHint();
     }
 }
 
-// Η συνάρτηση που καθοδηγεί τον χρήστη στο "ανθρωπάκι" (κλεισμένη σωστά)
 function showTritonHint() {
     const EORTAZONTES_URL = 'eortazontes.html';
     const SHOW_MS = 10000;
     const HIDE_MS = 10000;
+
+    // Αποτροπή διπλού banner (ακόμη κι αν τρέξει 2ο script)
+    if (window.__tritonHintLock) return;
+    const existing = document.getElementById('tritonHintBanner');
+    if (existing) return;
 
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
@@ -1033,15 +1045,16 @@ function showTritonHint() {
     const rawTenant =
         window.TRITON_TENANT_ID ||
         sessionStorage.getItem('triton_tenant_id') ||
+        localStorage.getItem('triton_tenant_id') ||
         localStorage.getItem('active_tenant_id') ||
         'default';
     const tenantId = String(rawTenant).trim().toLowerCase() || 'default';
 
     const seenKey = `triton_nameday_clicked_${tenantId}_${now.getFullYear()}-${mmdd}`;
     const dbKey = `triton_namedays_db_${tenantId}`;
-
     if (localStorage.getItem(seenKey) === '1') return;
-    if (document.getElementById('tritonHintBanner')) return;
+
+    window.__tritonHintLock = true;
 
     const FALLBACK_FEASTS = {
         '01-01': { feast: 'Πρωτοχρονιά / Αγ. Βασιλείου', names: 'Βασίλειος, Βασιλική' },
@@ -1139,10 +1152,10 @@ function showTritonHint() {
         </svg>
         <div style="flex: 1; min-width: 0;">
             <strong style="display:block; color:#00b4d8; font-size:15px; margin-bottom:3px; letter-spacing:0.3px;">
-                Εορτολόγιο Ημέρας (${ddmm})
+                Εορτολόγιο Ημέρας (${escapeHtmlBasic(ddmm)})
             </strong>
             <span style="font-size:13.5px; color:#f0f9ff; line-height:1.45; display:block;">
-                <b>${info.feast}:</b> ${info.names}${clientBadge}.
+                <b>${escapeHtmlBasic(info.feast)}:</b> ${escapeHtmlBasic(info.names)}${clientBadge}.
             </span>
         </div>
     `;
@@ -1173,9 +1186,10 @@ function showTritonHint() {
 
     hint.addEventListener('click', () => {
         stopped = true;
-        localStorage.setItem(seenKey, '1');
+        window.__tritonHintLock = false;
         clearTimeout(showTimer);
         clearTimeout(hideTimer);
+        localStorage.setItem(seenKey, '1');
         hint.remove();
 
         const modal = document.getElementById('tritonNamedayModal');
@@ -1194,37 +1208,53 @@ function showTritonHint() {
     });
 
     document.body.appendChild(hint);
+    __tritonHintTimerCycle = () => {
+        stopped = true;
+        clearTimeout(showTimer);
+        clearTimeout(hideTimer);
+    };
     showCycle();
 }
+
 // --- 3. ΔΙΑΧΕΙΡΙΣΗ ΤΙΜΟΛΟΓΙΟΥ ---
 function openInvoiceForm() {
-    document.getElementById('invoiceModal').style.display = 'flex';
-    document.getElementById('itemsList').innerHTML = '';
+    const modal = document.getElementById('invoiceModal');
+    const list = document.getElementById('itemsList');
+    if (modal) modal.style.display = 'flex';
+    if (list) list.innerHTML = '';
 
     const now = new Date();
-    document.getElementById('invDate').value = now.toISOString().split('T')[0];
-    document.getElementById('invTime').value = now.toTimeString().slice(0, 5);
+    const d = document.getElementById('invDate');
+    const t = document.getElementById('invTime');
+    if (d) d.value = now.toISOString().split('T')[0];
+    if (t) t.value = now.toTimeString().slice(0, 5);
 
-    const saved = JSON.parse(getSavedBizSettings());
+    let saved = {};
+    try { saved = JSON.parse(getSavedBizSettings()); } catch (_) {}
     if (saved.name) {
-        document.getElementById('issuerInfo').style.display = 'block';
-        document.getElementById('issuerName').innerText = saved.name;
-        document.getElementById('issuerDetails').innerText = `${saved.afm || ''} | ${saved.address || ''}, ${saved.city || ''}`;
+        const infoEl = document.getElementById('issuerInfo');
+        const nameEl = document.getElementById('issuerName');
+        const detEl = document.getElementById('issuerDetails');
+        if (infoEl) infoEl.style.display = 'block';
+        if (nameEl) nameEl.innerText = saved.name;
+        if (detEl) detEl.innerText = `${saved.afm || ''} | ${saved.address || ''}, ${saved.city || ''}`;
     }
 
     addRow();
 }
 
 function closeInvoiceForm() {
-    document.getElementById('invoiceModal').style.display = 'none';
+    const modal = document.getElementById('invoiceModal');
+    if (modal) modal.style.display = 'none';
 }
 
 function addRow() {
     const container = document.getElementById('itemsList');
+    if (!container) return;
     const count = container.children.length + 1;
     const row = document.createElement('div');
     row.className = "inv-row";
-    row.style = "display: grid; grid-template-columns: 40px 2fr 80px 100px 100px 110px 40px; gap: 10px; margin-bottom: 8px; align-items: center; background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid #e2e8f0;";
+    row.style.cssText = "display: grid; grid-template-columns: 40px 2fr 80px 100px 100px 110px 40px; gap: 10px; margin-bottom: 8px; align-items: center; background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid #e2e8f0;";
 
     row.innerHTML = `
         <div style="text-align:center; color:#94a3b8; font-weight:bold; font-size: 0.7rem;">${count}</div>
@@ -1241,6 +1271,7 @@ function addRow() {
         <button type="button" onclick="this.parentElement.remove(); calcInv();" style="color:#002d5c; border:none; background:none; cursor:pointer; font-size:1.2rem;">×</button>
     `;
     container.appendChild(row);
+    calcInv();
 }
 
 function calcInv() {
@@ -1248,42 +1279,49 @@ function calcInv() {
     let grandVat = 0;
 
     document.querySelectorAll('.inv-row').forEach(row => {
-        const q = parseFloat(row.querySelector('.row-qty').value) || 0;
-        const p = parseFloat(row.querySelector('.row-price').value) || 0;
-        const v = parseFloat(row.querySelector('.row-vat').value) || 0;
+        const q = parseFloat(row.querySelector('.row-qty')?.value) || 0;
+        const p = parseFloat(row.querySelector('.row-price')?.value) || 0;
+        const v = parseFloat(row.querySelector('.row-vat')?.value) || 0;
 
         const netLine = q * p;
         const vatLine = netLine * v;
         const totalLine = netLine + vatLine;
 
-        row.querySelector('.row-total').innerText = totalLine.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + " €";
+        const totalEl = row.querySelector('.row-total');
+        if (totalEl) totalEl.innerText = totalLine.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + " €";
 
         grandNet += netLine;
         grandVat += vatLine;
     });
 
     const grandTotal = grandNet + grandVat;
-    document.getElementById('invGrandTotal').innerHTML = `
-        <div style="font-size: 0.9rem; color: #64748b; font-weight: 500;">
-            Καθαρή: ${grandNet.toLocaleString('el-GR', { minimumFractionDigits: 2 })}€ | ΦΠΑ: ${grandVat.toLocaleString('el-GR', { minimumFractionDigits: 2 })}€
-        </div>
-        <div>${grandTotal.toLocaleString('el-GR', { minimumFractionDigits: 2 })} €</div>
-    `;
+    const out = document.getElementById('invGrandTotal');
+    if (out) {
+        out.innerHTML = `
+            <div style="font-size: 0.9rem; color: #64748b; font-weight: 500;">
+                Καθαρή: ${grandNet.toLocaleString('el-GR', { minimumFractionDigits: 2 })}€ | ΦΠΑ: ${grandVat.toLocaleString('el-GR', { minimumFractionDigits: 2 })}€
+            </div>
+            <div>${grandTotal.toLocaleString('el-GR', { minimumFractionDigits: 2 })} €</div>
+        `;
+    }
 }
 
 function finalizeInvoice() {
-    const customer = document.getElementById('invCustomer').value;
+    const customer = document.getElementById('invCustomer')?.value?.trim();
     if (!customer) { alert("Συμπληρώστε πελάτη!"); return; }
-
     alert("Το τιμολόγιο εκδόθηκε επιτυχώς!");
     closeInvoiceForm();
 }
 
 // --- 4. INITIALIZATION ---
 window.addEventListener('load', function () {
+    if (window.__tritonInitDone) return;
+    window.__tritonInitDone = true;
+
     console.log("🔱 Triton ERP: Initializing System...");
 
-    if (localStorage.getItem('isLoggedIn') === 'true') {
+    const loggedIn = localStorage.getItem('triton_is_logged_in') === 'true' || localStorage.getItem('isLoggedIn') === 'true';
+    if (loggedIn) {
         const loginOverlay = document.getElementById('loginOverlay');
         if (loginOverlay) {
             loginOverlay.style.display = "none";
@@ -1301,7 +1339,6 @@ window.addEventListener('load', function () {
     console.log("🔱 Triton: System Ready.");
 });
 </script>
-          
 <script>
  
 

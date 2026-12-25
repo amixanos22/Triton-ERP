@@ -1519,6 +1519,26 @@ window.backToMasterGate = function() {
     if (masterGate) masterGate.style.display = 'block';
 };
 
+(() => {
+  const supabaseUrl = 'https://pizzmcznytsfqlxnttbv.supabase.co';
+  const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI';
+
+  const existingClient =
+    window.supabaseClient ||
+    window.sb ||
+    window.TRITON_DIRECT?.sb ||
+    (window.supabase?.createClient ? window.supabase.createClient(supabaseUrl, supabaseKey) : null);
+
+  if (existingClient) {
+    window.supabaseClient = existingClient;
+    window.sb = existingClient;
+  }
+
+  window.getTritonSupabase = window.getTritonSupabase || function () {
+    return window.supabaseClient || window.sb || window.TRITON_DIRECT?.sb || null;
+  };
+})();
+          
 window.unlockTriton = async function() {
     const code = (document.getElementById('masterKey')?.value || '').trim();
     const errEl = document.getElementById('unlockError');
@@ -2918,6 +2938,7 @@ if (document.readyState === 'loading') {
     }
   });
 })();
-</script>         
+</script>   
+     
 </body>
 </html>

@@ -1466,12 +1466,17 @@ function initMainChart() {
 // ==========================================
 // 🔱 1. CONFIGURATION & CSS
 // ==========================================
-const supabaseUrl = 'https://pizzmcznytsfqlxnttbv.supabase.co';
-const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI';
-const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
-window.supabaseClient = supabaseClient;
-
 (() => {
+    const supabaseUrl = 'https://pizzmcznytsfqlxnttbv.supabase.co';
+    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI';
+
+    if (!window.supabaseClient && window.supabase?.createClient) {
+        window.supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+    }
+    if (window.supabaseClient && !window.sb) {
+        window.sb = window.supabaseClient;
+    }
+
     if (document.getElementById('triton-window-engine-style')) return;
     const styleEl = document.createElement('style');
     styleEl.id = 'triton-window-engine-style';
@@ -1484,7 +1489,6 @@ window.supabaseClient = supabaseClient;
     `;
     document.head.appendChild(styleEl);
 })();
-
 // ==========================================
 // 🛡️ 2. ΑΣΦΑΛΕΙΑ (MASTER GATE, ONBOARDING & LOGIN)
 // ==========================================

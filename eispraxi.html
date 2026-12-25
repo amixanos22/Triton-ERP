@@ -1,287 +1,4067 @@
   <!DOCTYPE html>
 <html lang="el">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Triton ERP - Απόδειξη Είσπραξης</title>
-    <style>
-        #navbar-iframe, .navbar, .header-outer, .footer-outer, .base-cms-navbar { 
-            display: none !important; visibility: hidden !important; height: 0 !important; 
-        }
-
-        :root { 
-            --triton-dark: #0f172a; 
-            --triton-blue: #0ea5e9; 
-            --triton-light: #f8fafc;
-            --triton-border: #e2e8f0;
-        }
-
-        body { 
-            background: #e2e8f0; 
-            margin: 0; 
-            padding: 20px; 
-            font-family: 'Segoe UI', system-ui, sans-serif; 
-            color: #1e293b;
-        }
-
-        #triton-receipt-box { 
-            max-width: 800px; 
-            margin: 60px auto 50px auto; 
-            background: #fff; 
-            border-radius: 15px; 
-            border: 1px solid var(--triton-border); 
-            box-shadow: 0 15px 35px rgba(0,0,0,0.1); 
-            overflow: hidden;
-        }
-
-        .company-info { padding: 25px; border-bottom: 2px solid var(--triton-blue); display: flex; justify-content: space-between; align-items: flex-start; background: white; }
-        .company-details h1 { margin: 0; color: var(--triton-blue); font-size: 24px; text-transform: uppercase; font-weight: 900; }
-        .company-details p { margin: 4px 0; color: #475569; font-size: 13px; font-weight: 500; }
-        
-        .logo-area { max-width: 130px; max-height: 100px; display: flex; align-items: center; justify-content: flex-end; }
-        .logo-area img { max-width: 100%; max-height: 100px; object-fit: contain; border-radius: 5px; }
-        
-        .triton-header { background: var(--triton-dark); color: white; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; }
-        .counter-badge { background: var(--triton-blue); color: #fff; padding: 6px 15px; border-radius: 8px; font-weight: 900; font-size: 14px; }
-        
-        .form-container { padding: 30px; }
-        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 15px; }
-        .field-group { display: flex; flex-direction: column; margin-bottom: 15px; }
-        .field-group label { font-size: 11px; font-weight: 800; color: #64748b; margin-bottom: 6px; text-transform: uppercase; }
-        .field-group input, .field-group select, .field-group textarea { padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; }
-        .field-group input:focus { border-color: var(--triton-blue); box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1); }
-        
-        #cheque-area { background: #f0f9ff; border: 1px solid #bae6fd; padding: 20px; border-radius: 12px; margin-bottom: 20px; display: none; }
-        
-        .amount-panel { background: #f8fafc; border: 2px dashed var(--triton-blue); border-radius: 15px; padding: 20px; text-align: center; margin-top: 10px; }
-        .big-amount-input { font-size: 36px; font-weight: 900; border: none; background: transparent; width: 180px; text-align: center; color: var(--triton-dark); outline: none; }
-        
-        .btn-main { background: var(--triton-dark); color: white; border: none; padding: 18px; border-radius: 10px; font-weight: 800; cursor: pointer; width: 100%; text-transform: uppercase; margin-top: 20px; transition: 0.3s; font-size: 16px; }
-        .btn-main:hover { background: var(--triton-blue); }
-        
-        #balance-info { font-size: 13px; color: #ef4444; font-weight: bold; margin-top: 6px; display: block; }
-
-        @media print { 
-            .no-print { display: none !important; } 
-            body { background: white; padding: 0; }
-            #triton-receipt-box { margin: 0; border: none; box-shadow: none; width: 100%; } 
-            .company-info { border-bottom: 2px solid black; }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <title>Απόδειξη Είσπραξης - TRITON ERP</title>
 </head>
 <body>
 
-<div id="triton-receipt-box">
-    <div class="company-info">
-        <div class="company-details">
-            <h1 id="viewCompName">ΦΟΡΤΩΣΗ...</h1>
-            <p id="viewCompActivity">-</p>
-            <p id="viewCompAddress">-</p>
-            <p>ΑΦΜ: <span id="viewCompTaxId">-</span> | ΔΟΥ: <span id="viewCompTaxOffice">-</span></p>
-            <p id="viewCompPhone">-</p>
+ <style type="text/css">
+  /* TRITON VISUAL IDENTITY — EISPRAXI */
+  body { background: #f0f9ff; color: #1e293b; font-family: "Segoe UI", sans-serif; margin: 0; }
+
+  .top-banner {
+    position: fixed; top: 0; left: 0; width: 100%; height: 60px;
+    background: linear-gradient(90deg, #020617 0%, #00b4d8 100%);
+    z-index: 9999; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 30px; color: white; font-weight: bold; box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+  }
+
+  #content {
+    width: 95%; max-width: 920px; margin: 80px auto 30px auto !important;
+    background: #ffffff; border-radius: 16px; overflow: hidden;
+    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.05);
+  }
+
+  #header {
+    background: #020617; padding: 15px 25px; border-bottom: 3px solid #00b4d8;
+    display: flex; justify-content: space-between; align-items: center; color: #ffffff;
+  }
+
+  .receipt-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 18px; padding: 22px 25px;
+  }
+
+  .input-group { display: flex; flex-direction: column; position: relative; min-width: 0; }
+  .input-group label { font-size: 11px; color: #64748b; margin-bottom: 5px; font-weight: 700; text-transform: uppercase; }
+
+  .input-group > input,
+  .input-group > select,
+  .input-group > textarea {
+    min-width: 0; max-width: 100%; box-sizing: border-box;
+  }
+
+  .customer-actions-row,
+  .afm-row,
+  .inline-actions {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  .customer-actions-row > *,
+  .afm-row > *,
+  .inline-actions > * {
+    position: static !important; min-width: 0;
+  }
+
+  input, select, textarea {
+    background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px 12px;
+    border-radius: 8px; font-size: 0.92rem; color: #0f172a; box-sizing: border-box;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: #00b4d8 !important;
+    box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.15);
+  }
+
+  .bottom-bar {
+    padding: 20px 25px; background: #f8fafc; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  }
+
+  .total-display-box {
+    background: #020617; color: #00b4d8; padding: 15px 25px;
+    border-radius: 12px; text-align: right; font-weight: bold; font-size: 1.25rem;
+  }
+
+  .btn-save {
+    background: linear-gradient(135deg, #002d5c 0%, #00b4d8 100%);
+    color: white; border: none; padding: 14px 28px; border-radius: 12px;
+    font-weight: 800; cursor: pointer; transition: all 0.2s;
+    box-shadow: 0 4px 10px rgba(0, 45, 92, 0.25);
+  }
+  .btn-save:hover { transform: translateY(-2px); filter: brightness(1.08); }
+
+  #customer-dropdown, .search-results-dropdown {
+    position: absolute; top: 100%; left: 0; width: 100%; z-index: 9999;
+    background: #ffffff !important; border: 1px solid #00b4d8 !important;
+    border-radius: 8px; box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+    max-height: 240px; overflow-y: auto;
+  }
+  #customer-dropdown div, .search-item { padding: 10px 12px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #f1f5f9; }
+  #customer-dropdown div:hover, .search-item:hover { background-color: #e0f7fa !important; color: #002d5c !important; }
+
+  #connection-status {
+    position: fixed; bottom: 15px; left: 15px; z-index: 9999;
+    display: flex; align-items: center;
+    background: rgba(2, 6, 23, 0.92); color: #f8fafc;
+    padding: 6px 12px; border-radius: 50px; font-size: 11px; font-weight: 600;
+    letter-spacing: 0.5px; border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); pointer-events: none;
+  }
+
+  #supabase-status-dot {
+    width: 8px; height: 8px; border-radius: 50%; margin-right: 8px;
+    background-color: #00b4d8; box-shadow: 0 0 8px #00b4d8;
+  }
+
+  .company-info-area, .company-info, .company-header, .company-details, .seller-info, .sender-box {
+    text-align: left !important; margin-left: 24px !important; margin-right: auto !important; justify-self: start !important;
+  }
+
+  #idxCompName, #idxTaxId, #idxTaxOffice, #idxActivity, #idxAddress, #idxPhone, #idxWebsite, #idxGemi, #idxEmail {
+    text-align: left !important;
+  }
+  #idxCompName { font-weight: 800; color: #020617; }
+
+  /* MODAL ΚΑΡΤΕΛΑΣ ΚΙΝΗΣΕΩΝ ΠΕΛΑΤΗ */
+  #tritonLedgerModal {
+    position: fixed; inset: 0; z-index: 100000; display: none;
+    background: rgba(0, 45, 92, 0.55); padding: 20px; overflow: auto;
+    font-family: inherit;
+  }
+  #tritonLedgerModal.open { display: flex; align-items: flex-start; justify-content: center; }
+  .tl-box {
+    width: min(1040px, 100%); background: #fff; border-radius: 10px;
+    overflow: hidden; box-shadow: 0 18px 48px rgba(0, 45, 92, 0.35);
+  }
+  .tl-head {
+    background: linear-gradient(90deg, #002d5c, #00b4d8); color: #fff;
+    padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .tl-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tl-btn {
+    border: 0; border-radius: 6px; padding: 8px 12px; font-weight: 600; cursor: pointer; font-size: 13px;
+  }
+  .tl-btn-light { background: #fff; color: #002d5c; }
+  .tl-btn-cyan { background: #00b4d8; color: #fff; }
+  .tl-btn-close { background: transparent; color: #fff; font-size: 22px; line-height: 1; padding: 4px 8px; }
+  .tl-body { padding: 16px 18px; }
+  .tl-summary {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    border: 1px solid #d7e6f2; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; background: #f7fbff;
+  }
+  .tl-balance { font-size: 22px; font-weight: 700; color: #002d5c; }
+  .tl-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .tl-filters input, .tl-filters select {
+    border: 1px solid #b8d0e4; border-radius: 6px; padding: 7px 10px; font-size: 13px; color: #002d5c;
+  }
+  .tl-table-wrap { overflow-x: auto; border: 1px solid #e3edf5; border-radius: 8px; }
+  table.tl-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.tl-table th, table.tl-table td { padding: 9px 10px; border-bottom: 1px solid #eef3f7; text-align: left; }
+  table.tl-table th { background: #f1f6fa; color: #002d5c; font-weight: 700; }
+  table.tl-table tr.tl-row { cursor: pointer; }
+  table.tl-table tr.tl-row:hover { background: #e8f6fc; }
+  .tl-doc-box {
+    margin-top: 14px; border: 1px solid #002d5c; border-radius: 8px; padding: 14px; display: none; background: #fcfeff;
+  }
+
+  /* MODAL ΚΑΡΤΕΛΑΣ ΚΙΝΗΣΕΩΝ ΥΠΟΚΑΤΑΣΤΗΜΑΤΟΣ */
+  #tritonBranchLedgerModal {
+    display: none; position: fixed; inset: 0; z-index: 100000;
+    background: rgba(2, 6, 23, 0.65); padding: 20px; overflow-y: auto;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  #tritonBranchLedgerModal.open { display: flex; align-items: flex-start; justify-content: center; }
+  .tbl-card {
+    width: 100%; max-width: 1120px; background: #ffffff;
+    border: 2px solid #002d5c; border-radius: 10px;
+    box-shadow: 0 20px 50px rgba(0, 45, 92, 0.35); overflow: hidden; color: #0f172a;
+  }
+  .tbl-head {
+    background: linear-gradient(90deg, #002d5c 0%, #00b4d8 100%);
+    color: #ffffff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .tbl-body { padding: 16px 18px; }
+  .tbl-search-grid {
+    display: grid; grid-template-columns: 1.5fr 1fr 1fr auto; gap: 8px; margin-bottom: 12px;
+  }
+  .tbl-branch-info {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px;
+    background: #f0f9ff; border: 1px solid #00b4d8; border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 12px; font-size: 13px;
+  }
+  .tbl-kpis {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px;
+  }
+  .tbl-kpi {
+    border: 1px solid #cbd5e1; border-left: 4px solid #002d5c;
+    border-radius: 6px; padding: 10px 12px; background: #ffffff;
+  }
+  .tbl-kpi strong { display: block; font-size: 16px; color: #002d5c; margin-top: 2px; }
+  .tbl-toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  }
+  .tbl-btn {
+    background: #002d5c; color: #ffffff; border: 1px solid #002d5c;
+    border-radius: 6px; padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .tbl-btn.cyan { background: #00b4d8; border-color: #00b4d8; color: #020617; }
+  .tbl-btn.light { background: #f8fafc; color: #002d5c; border-color: #00b4d8; }
+  .tbl-table-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 6px; }
+  .tbl-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl-table th {
+    background: #002d5c; color: #ffffff; padding: 9px 10px; text-align: left; white-space: nowrap;
+  }
+  .tbl-table td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+  .tbl-row { cursor: pointer; }
+  .tbl-row:hover { background: #e0f7fa; }
+  .tbl-doc-box {
+    display: none; margin-top: 12px; border: 1px solid #00b4d8;
+    border-radius: 8px; padding: 12px; background: #f8fafc;
+  }
+
+ /* ΕΝΙΑΙΟ @media print ΓΙΑ EISPRAXI.HTML & MODALS */
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 6mm;
+    }
+
+    html, body {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      width: 100% !important;
+      height: auto !important;
+      overflow: visible !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      font-size: 10.5px !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    body:not(.tl-printing) #tritonLedgerModal,
+    body:not(.tbl-printing) #tritonBranchLedgerModal,
+    .top-banner,
+    #tritonBloggerBridge,
+    .triton-bridge-bar,
+    #connection-status,
+    #statusBadge, #onlineStatus, #tritonStatus,
+    .status-badge, .online-badge, .triton-online-badge,
+    .no-print, .navbar, .header-widget, .sidebar, .footer,
+    #navbar-iframe, #orderActionBar, .actions-bar,
+    #btnNewCustomer, #btnNewBranch, #tncLookupBtn,
+    [id*="mydata"] button,
+    #btnFinalizePrint, #btnOtherForm, #btnExportPdf, #btnToggleLogisticsEdit,
+    .col-del, .item-search-dropdown, #customer-dropdown,
+    button[aria-label*="clear"], .clear-btn, .btn-clear,
+    .pagination, .pager, [class*="pagin"] {
+      display: none !important;
+      visibility: hidden !important;
+    }
+
+    *, *::before, *::after {
+      box-shadow: none !important;
+    }
+
+    #content, #tritonReceiptRoot, #tritonNotesAndBanksRow, .bottom-bar {
+      visibility: visible !important;
+      position: static !important;
+      overflow: visible !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+    }
+
+    .receipt-container,
+    .invoice-wrapper,
+    .page,
+    .card,
+    section {
+      border-radius: 6px !important;
+      margin-bottom: 6px !important;
+      padding: 8px 10px !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .receipt-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      padding: 10px 12px !important;
+    }
+
+    .customer-actions-row,
+    .afm-row,
+    .inline-actions {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      gap: 6px !important;
+    }
+    .customer-actions-row > *,
+    .afm-row > *,
+    .inline-actions > * {
+      position: static !important;
+      float: none !important;
+      width: auto !important;
+      max-width: 100% !important;
+    }
+
+    .input-group label {
+      margin-bottom: 2px !important;
+      font-size: 9px !important;
+    }
+
+    input, select, textarea {
+      padding: 5px 8px !important;
+      font-size: 10px !important;
+      max-width: 100% !important;
+      border: 1px solid #cbd5e1 !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+    }
+
+    .bottom-bar {
+      display: flex !important;
+      justify-content: flex-end !important;
+      align-items: center !important;
+      padding: 10px 12px !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .bottom-bar > .actions-bar {
+      display: none !important;
+    }
+
+    .total-display-box,
+    [id*="total"] input,
+    [id*="amount"] input {
+      width: 220px !important;
+      max-width: 220px !important;
+      flex: 0 0 auto !important;
+      text-align: right !important;
+      padding: 8px 14px !important;
+      font-size: 1.05rem !important;
+    }
+
+    body.pdf-exporting #content,
+    body.pdf-exporting #tritonReceiptRoot {
+      width: 210mm !important;
+      max-width: 210mm !important;
+      margin: 0 auto !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    body.pdf-exporting .btn-save {
+      display: none !important;
+    }
+
+    body.tl-printing > *:not(#tritonLedgerModal) { display: none !important; }
+    body.tl-printing #tritonLedgerModal { position: static; background: none; padding: 0; }
+    body.tl-printing #tritonLedgerModal .tl-head .tl-actions,
+    body.tl-printing #tritonLedgerModal .tl-filters,
+    body.tl-printing #tritonLedgerModal .tl-no-print { display: none !important; }
+
+    body.tbl-printing > :not(#tritonBranchLedgerModal) { display: none !important; }
+    body.tbl-printing #tritonBranchLedgerModal {
+      display: block !important;
+      position: static !important;
+      background: #ffffff !important;
+      padding: 0 !important;
+    }
+    .tbl-no-print { display: none !important; }
+  }
+   
+  @media screen {
+  #content,
+  #triton-app,
+  #triton-app .page,
+  #triton-app .sheet,
+  #triton-app .container,
+  #triton-app .main-wrap,
+  #triton-app .invoice-wrap {
+    width: min(1480px, 97vw) !important;
+    max-width: min(1480px, 97vw) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  #tritonLedgerModal .tl-box {
+    width: min(1240px, 96vw) !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  #content,
+  #triton-app,
+  #triton-app .page,
+  #triton-app .sheet,
+  #triton-app .container,
+  #triton-app .main-wrap,
+  #triton-app .invoice-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+}
+</style>
+ <div id="tritonLedgerModal" aria-hidden="true">
+  <div class="tl-box">
+    <div class="tl-head">
+      <strong id="tlTitle">Καρτέλα Πελάτη</strong>
+      <div class="tl-actions">
+        <button type="button" class="tl-btn tl-btn-light" id="tlPrintBtn">ΕΚΤΥΠΩΣΗ</button>
+        <button type="button" class="tl-btn tl-btn-cyan" id="tlEmailBtn">ΑΠΟΣΤΟΛΗ GMAIL</button>
+        <button type="button" class="tl-btn-close" id="tlCloseBtn" aria-label="Κλείσιμο">×</button>
+      </div>
+    </div>
+
+    <div class="tl-body">
+      <div class="tl-summary">
+        <div>
+          <div id="tlAfm" style="color:#47627c;font-size:13px;">ΑΦΜ: -</div>
+          <div id="tlEmailText" style="color:#47627c;font-size:12px;">Email: -</div>
         </div>
-        <div class="logo-area" id="logoContainer">
-            <img id="viewCompLogo" src="" style="display:none;">
+        <div style="text-align:right;">
+          <div style="font-size:12px;color:#47627c;">Τρέχον Υπόλοιπο</div>
+          <div class="tl-balance" id="tlBalance">0,00 €</div>
+        </div>
+      </div>
+
+      <div class="tl-filters">
+        <label style="font-size:12px;color:#002d5c;">Από: <input type="date" id="tlFrom"></label>
+        <label style="font-size:12px;color:#002d5c;">Έως: <input type="date" id="tlTo"></label>
+        <button type="button" class="tl-btn tl-btn-light" style="border:1px solid #002d5c;" id="tlFilterBtn">Εφαρμογή</button>
+        <button type="button" class="tl-btn tl-btn-light" style="border:1px solid #002d5c;" id="tlSelectAllBtn">Επιλογή Όλων</button>
+        <select id="tlExportSel">
+          <option value="">Επιλογή Αρχείου</option>
+          <option value="excel">Excel (CSV)</option>
+          <option value="pdf">PDF (Εκτύπωση)</option>
+        </select>
+      </div>
+
+      <div class="tl-table-wrap">
+        <table class="tl-table">
+          <thead>
+            <tr>
+              <th class="tl-no-print" style="width:36px;"></th>
+              <th>Ημερομηνία</th>
+              <th>Περιγραφή</th>
+              <th>Τύπος</th>
+              <th>Χρεωστικό</th>
+              <th>Πιστωτικό</th>
+              <th>Υπόλοιπο</th>
+            </tr>
+          </thead>
+          <tbody id="tlRows">
+            <tr><td colspan="7" style="text-align:center;color:#666;">Δεν υπάρχουν κινήσεις.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tl-doc-box" id="tlDocBox">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <strong id="tlDocTitle" style="color:#002d5c;">Παραστατικό</strong>
+          <div class="tl-actions">
+            <select id="tlDocLang">
+              <option value="el">Ελληνικά</option>
+              <option value="en">Αγγλικά</option>
+            </select>
+            <button type="button" class="tl-btn tl-btn-light" style="border:1px solid #002d5c;" id="tlDocDownloadBtn">Λήψη PDF</button>
+            <button type="button" class="tl-btn tl-btn-cyan" id="tlDocMailBtn">Αποστολή Gmail</button>
+          </div>
+        </div>
+        <pre id="tlDocPreview" style="margin:0;white-space:pre-wrap;font-size:12px;color:#002d5c;"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tritonNewCustomerModal" style="display:none;position:fixed;inset:0;z-index:2147483646;background:rgba(0,45,92,0.72);align-items:center;justify-content:center;padding:18px;overflow:auto;box-sizing:border-box;">
+  <div style="width:96vw;max-width:1180px;max-height:92vh;overflow-y:auto;background:#ffffff;border:3px solid #002d5c;border-radius:14px;box-shadow:0 24px 65px rgba(0,45,92,0.45);display:flex;flex-direction:column;box-sizing:border-box;">
+    <div style="background:linear-gradient(90deg,#002d5c 0%,#0077b6 55%,#00b4d8 100%);color:#ffffff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2;">
+      <strong style="font-size:20px;">Νέος Πελάτης</strong>
+      <button type="button" id="tncClose" style="background:#ffffff;color:#002d5c;border:none;border-radius:7px;padding:6px 14px;font-weight:700;font-size:15px;cursor:pointer;">✕</button>
+    </div>
+
+    <div style="padding:26px;display:grid;gap:16px;font-size:15px;flex:1;align-content:start;">
+      <div>
+        <label for="mydataAfmSearch" style="display:block;font-weight:700;color:#002d5c;margin-bottom:6px;">ΑΦΜ για Αναζήτηση myDATA</label>
+        <div style="display:flex;gap:10px;">
+          <input id="mydataAfmSearch" type="text" placeholder="ΑΦΜ για Αναζήτηση myDATA" style="flex:1;height:50px;padding:0 14px;border:1.5px solid #0077b6;border-radius:9px;font-size:15px;color:#002d5c;box-sizing:border-box;">
+          <button type="button" id="tncLookupBtn" style="height:50px;background:#0077b6;color:#ffffff;border:1.5px solid #002d5c;border-radius:9px;padding:0 20px;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap;">Αναζήτηση</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;">
+        <input id="tncName" type="text" placeholder="Επωνυμία" style="height:48px;padding:0 14px;border:1.5px solid #0077b6;border-radius:9px;font-size:15px;color:#002d5c;box-sizing:border-box;">
+        <input id="tncJob" type="text" placeholder="Δραστηριότητα" style="height:48px;padding:0 14px;border:1.5px solid #0077b6;border-radius:9px;font-size:15px;color:#002d5c;box-sizing:border-box;">
+        <input id="tncAfm" type="text" placeholder="ΑΦΜ" style="height:48px;padding:0 14px;border:1.5px solid #0077b6;border-radius:9px;font-size:15px;color:#002d5c;box-sizing:border-box;">
+        <input id="tncDoy" type="text" placeholder="ΔΟΥ" style="height:48px;padding:0 14px;border:1.5px solid #0077b6;border-radius:9px;font-size:15px;color:#002d5c;box-sizing:border-box;">
+        <input id="tncAddress" type="text" placeholder="Διεύθυνση" style="grid-column:span 2;height:48px;padding:0 14px;border:1.5px solid #0077b6;border-radius:9px;font-size:15px;color:#002d5c;box-sizing:border-box;">
+        <input id="tncCity" type="text" placeholder="Πόλη / Περιοχή" style="height:48px;padding:0 14px;border:1.5px solid #0077b6;border-radius:9px;font-size:15px;color:#002d5c;box-sizing:border-box;">
+        <input id="tncZip" type="text" placeholder="Τ.Κ." style="height:48px;padding:0 14px;border:1.5px solid #0077b6;border-radius:9px;font-size:15px;color:#002d5c;box-sizing:border-box;">
+        <input id="tncPhone" type="text" placeholder="Τηλέφωνο" style="height:48px;padding:0 14px;border:1.5px solid #0077b6;border-radius:9px;font-size:15px;color:#002d5c;box-sizing:border-box;">
+        <input id="tncEmail" type="email" placeholder="Email" style="height:48px;padding:0 14px;border:1.5px solid #0077b6;border-radius:9px;font-size:15px;color:#002d5c;box-sizing:border-box;">
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:auto;padding-top:14px;border-top:1.5px solid #dbeafe;">
+        <button type="button" id="tncApplyBtn" style="height:50px;background:#002d5c;color:#ffffff;border:none;border-radius:9px;padding:0 24px;font-weight:700;font-size:15px;cursor:pointer;">Μεταφορά στη Φόρμα</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+
+ 
+  
+  
+</body>
+</html>  
+  
+    
+<script>
+(function () {
+    function tagOnlineBadgeNoPrint() {
+        document.querySelectorAll("div, span, button").forEach(el => {
+            if (el.children.length <= 2 && /TRITON\s*ONLINE/i.test((el.textContent || "").trim())) {
+                el.classList.add("no-print");
+            }
+        });
+    }
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", tagOnlineBadgeNoPrint);
+    } else {
+        tagOnlineBadgeNoPrint();
+    }
+    window.addEventListener("beforeprint", tagOnlineBadgeNoPrint);
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://triton-erp.vercel.app/triton-contract.js"></script>
+<script src="https://triton-erp.vercel.app/tenant-session.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+ <div class="top-banner">
+    <div><span style="font-size: 1.5rem; margin-right: 10px;">🏢</span> ΣΥΣΤΗΜΑ ΔΙΑΧΕΙΡΙΣΗΣ v1.0 — ΕΙΣΠΡΑΞΕΙΣ</div>
+</div>
+
+<div id="content">
+  <div id="triton-app">
+    <div class="header-top-grid" style="display: grid !important; grid-template-columns: 260px minmax(0, 1fr) 130px !important; gap: 20px !important; align-items: center !important; padding: 16px 24px; background: #ffffff; border-bottom: 2px solid #0f172a; box-sizing: border-box;">
+        <div id="idxLogo" class="logo-area" style="width: 260px !important; height: 200px !important; display: flex !important; align-items: center !important; justify-content: center !important; overflow: hidden !important;">
+            <img id="viewCompLogo"
+                 src=""
+                 alt="Λογότυπο"
+                 style="display: none; width: auto !important; height: auto !important; max-width: 245px !important; max-height: 200px !important; object-fit: contain !important;">
+        </div>
+
+        <div class="company-info-area" style="min-width: 0 !important; text-align: center !important; color: #1e293b; font-size: 13px; line-height: 1.45;">
+            <h1 id="idxCompName" style="color: #00b4d8; font-size: 20px; font-weight: 900; margin: 0 0 6px 0; letter-spacing: 0.3px; text-align: center !important;"></h1>
+            <p style="margin: 2px 0; text-align: center !important;">ΑΦΜ: <span id="idxTaxId"></span>  -  ΔΟΥ: <span id="idxTaxOffice"></span></p>
+            <p id="idxActivity" style="margin: 2px 0; text-align: center !important;"></p>
+            <p id="idxAddress" style="margin: 2px 0; text-align: center !important;"></p>
+            <p style="margin: 2px 0; text-align: center !important;">Τηλ.: <span id="idxPhone"></span></p>
+            <p style="margin: 2px 0; text-align: center !important;">www.: <span id="idxWebsite"></span></p>
+            <p style="margin: 2px 0; text-align: center !important;">ΓΕΜΗ: <span id="idxGemi"></span></p>
+            <p style="margin: 2px 0; text-align: center !important;">Email: <span id="idxEmail"></span></p>
+        </div>
+
+        <div id="qrArea" style="width: 130px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;">
+            <div id="idxQrBox" class="qr-placeholder" style="width: 88px; height: 88px; border: 2px solid #0f172a; background: #ffffff; color: #0f172a; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                <span style="font-size: 10px; text-align: center; font-weight: 900; line-height: 1.25;">myDATA<br>QR CODE</span>
+            </div>
+            <div id="idxMark" style="font-size: 10px; font-weight: 900; text-align: center; margin-top: 5px; color: #0f172a;">MARK: --------</div>
         </div>
     </div>
 
-    <div class="triton-header">
-        <h2 id="receiptTypeTitle" style="margin:0; font-size:18px; letter-spacing: 1px;">ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ</h2>
-        <div id="displayCounter" class="counter-badge">ΕΕ001</div>
+    <div id="header">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <span style="font-size: 1.5rem;">💶</span>
+            <select id="mainDocType" style="background: #0369a1; color: #ffffff; border: 1px solid #38bdf8; font-size: 14px; font-weight: 800; padding: 6px 12px; border-radius: 8px; cursor: pointer; text-transform: uppercase;">
+                <option value="ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ" selected>ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ (ΑΠΟ ΠΕΛΑΤΗ)</option>
+                <option value="ΕΙΣΠΡΑΞΗ ΕΠΙΤΑΓΗΣ">ΕΙΣΠΡΑΞΗ ΕΠΙΤΑΓΗΣ</option>
+                <option value="ΕΙΣΠΡΑΞΗ ΤΡΑΠΕΖΑΣ">ΕΙΣΠΡΑΞΗ ΤΡΑΠΕΖΑΣ (E-BANKING)</option>
+            </select>
+        </div>
+        <div id="displayDocNumber" style="color: #7dd3fc; font-weight: bold; font-size: 1.1rem;"></div>
+        <input type="hidden" id="docSeries" value="ΕΕ">
+        <input type="hidden" id="docNumber" value="001">
     </div>
 
-    <div class="form-container">
-        <div class="field-row">
-            <div class="field-group">
-                <label>Ημερομηνία</label>
-                <input type="date" id="inpDate" />
+    <div class="doc-meta-row" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; background: #fff; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; align-items: end;">
+      <div class="input-group" style="min-width: 0;">
+        <label for="invoiceDate" style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">📅 ΗΜΕΡΟΜΗΝΙΑ</label>
+        <input type="date" id="invoiceDate" style="width: 100%; height: 44px; padding: 0 12px; border: 2px solid #00b4d8; border-radius: 8px; background: #f8fafc; font-weight: bold; outline: none; box-sizing: border-box;">
+      </div>
+
+      <div class="input-group" style="min-width: 0;">
+        <label for="invoiceTime" style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">🕒 ΩΡΑ</label>
+        <input type="time" id="invoiceTime" style="width: 100%; height: 44px; padding: 0 12px; border: 2px solid #00b4d8; border-radius: 8px; background: #f8fafc; font-weight: bold; outline: none; box-sizing: border-box;">
+      </div>
+
+      <div class="input-group" style="min-width: 0;">
+        <label for="manualDocNumber" style="font-weight: bold; display: block; margin-bottom: 8px; color: #0369a1; font-size: 13px;">🔢 ΑΡ. ΑΠΟΔΕΙΞΗΣ</label>
+        <input type="text" id="manualDocNumber" value="" placeholder="Εισάγετε αριθμό..." autocomplete="off" style="width: 100%; height: 44px; padding: 0 12px; border: 2px solid #00b4d8; border-radius: 8px; background: #f8fafc; font-weight: bold; color: #0f172a; outline: none; box-sizing: border-box;">
+      </div>
+    </div>
+
+    <div class="customer-section" style="background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; border-bottom: 2px solid #eef2f6; padding-bottom: 12px; margin-bottom: 15px;">
+            <div style="display: flex; align-items: center; gap: 14px; flex: 1; min-width: 320px; flex-wrap: wrap;">
+                <h4 style="margin: 0; color: #002d5c; white-space: nowrap;">👤 ΣΤΟΙΧΕΙΑ ΠΕΛΑΤΗ</h4>
+
+                <div style="flex: 1; min-width: 240px; max-width: 460px; position: relative;">
+                    <input type="text"
+                           id="custName"
+                           placeholder="Επωνυμία / Ονοματεπώνυμο — Αναζήτηση..."
+                           oninput="window.handleCustomerSearch && window.handleCustomerSearch(this)"
+                           autocomplete="off"
+                           style="width:100%; height:36px; box-sizing: border-box; padding: 0 10px; border: 1px solid #00b4d8; border-radius: 6px; background: #ffffff; font-size: 13px;">
+                    <datalist id="customersList"></datalist>
+                </div>
             </div>
-            <div class="field-group">
-                <label>Τρόπος Πληρωμής</label>
-                <select id="inpMethod" onchange="toggleCheque()">
-                    <option value="ΜΕΤΡΗΤΑ">ΜΕΤΡΗΤΑ</option>
-                    <option value="ΕΠΙΤΑΓΗ">ΕΠΙΤΑΓΗ</option>
-                    <option value="ΤΡΑΠΕΖΑ">ΤΡΑΠΕΖΑ (E-Banking)</option>
-                </select>
+
+            <div style="position: relative; width: 185px; flex: 0 0 auto; min-width: 0;">
+                <button type="button" id="currencyBtn"
+                        style="width:100%; height:36px; box-sizing:border-box; padding:0 10px; border:1px solid #00b4d8; border-radius:6px; background:#ffffff; color:#002d5c; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-size:13px; font-weight:700;">
+                    <span id="currencyLabel" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Ευρώ</span>
+                    <span style="color:#002d5c; font-size:12px; margin-left:6px;">▾</span>
+                </button>
+                <input type="hidden" id="currencySelect" value="Ευρώ">
+
+                <div id="currencyPopup"
+                     style="display:none; position:absolute; top:calc(100% + 4px); right:0; width:260px; max-width:90vw; background:#ffffff; border:1px solid #00b4d8; border-radius:6px; box-shadow:0 10px 25px rgba(2,6,23,0.18); z-index:9999; padding:8px;">
+                    <input type="text" id="currencySearch" placeholder="Search"
+                           style="width:100%; height:34px; box-sizing:border-box; padding:0 10px; border:1px solid #00b4d8; border-radius:4px; margin-bottom:6px; outline:none; font-size:13px;">
+                    <div id="currencyList" style="max-height:240px; overflow-y:auto;"></div>
+                </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <button type="button"
+                        onclick="window.handleCustomerStatement && window.handleCustomerStatement()"
+                        style="background: #0077b6; color: white; border: none; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.75rem; display: flex; align-items: center; gap: 5px; box-shadow: 0 2px 4px rgba(2,6,23,0.12);">
+                    📂 ΚΑΡΤΕΛΑ ΠΕΛΑΤΗ
+                </button>
+                <button type="button"
+                        onclick="window.openPaymentInterface && window.openPaymentInterface(event)"
+                        class="btn-side"
+                        style="padding: 7px 14px; background: linear-gradient(135deg, #002d5c 0%, #00b4d8 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.75rem;">
+                    📊 ΚΑΡΤΕΛΑ ΚΙΝΗΣΕΩΝ
+                </button>
             </div>
         </div>
 
-        <div id="cheque-area">
-            <div class="field-row">
-                <div class="field-group"><label>Αρ. Επιταγής</label><input type="text" id="chequeNo" placeholder="00000000" /></div>
-                <div class="field-group"><label>Ημ. Λήξης</label><input type="date" id="chequeDate" /></div>
+        <div style="display: flex; flex-direction: column; gap: 15px;">
+            <div style="display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr; gap: 15px; align-items: flex-end;">
+                <div class="input-group" style="min-width: 0;">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Διεύθυνση Έδρας</label>
+                    <input type="text" id="custAddress" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px; background: white;">
+                </div>
+                <div class="input-group" style="min-width: 0;">
+                    <div style="display: flex; gap: 5px;">
+                        <button type="button"
+                                id="btnNewCustomer"
+                                style="flex: 1; height:38px; background:#002d5c; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold; font-size:11px; display:flex; align-items:center; justify-content:center; gap:5px;">
+                            ➕ ΝΕΟΣ ΠΕΛΑΤΗΣ
+                        </button>
+                        <button type="button"
+                                id="btnAddBranch"
+                                onclick="window.addBranch && window.addBranch()"
+                                title="Προσθήκη Νέου Υποκαταστήματος"
+                                style="height:38px; padding:0 12px; background:#0077b6; color:#ffffff; border:1px solid #002d5c; border-radius:6px; cursor:pointer; font-weight:700; font-size:12px; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;">
+                            <span>🏢</span>
+                            <span>ΝΕΟ ΥΠΟΚΑΤΑΣΤΗΜΑ</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="input-group" style="min-width: 0;">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Επάγγελμα</label>
+                    <input type="text" id="custJob" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                </div>
+
+                <div class="input-group" style="position: relative; min-width: 0;">
+                    <label for="payMethodBtn" style="font-weight:bold; display:block; margin-bottom:5px; color:#002d5c;">Τρόπος Είσπραξης</label>
+                    <button type="button" id="payMethodBtn"
+                            style="width:100%; height:38px; box-sizing:border-box; padding:0 10px; border:1px solid #00b4d8; border-radius:5px; background:#ffffff; color:#0f172a; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-size:13px; font-weight:600;">
+                        <span id="payMethodLabel">Μετρητά</span>
+                        <span style="color:#002d5c; font-size:12px;">▾</span>
+                    </button>
+                    <input type="hidden" id="payMethodSelect" value="Μετρητά">
+
+                    <div id="payMethodPopup"
+                         style="display:none; position:absolute; top:calc(100% + 4px); left:0; right:0; background:#ffffff; border:1px solid #00b4d8; border-radius:6px; box-shadow:0 10px 25px rgba(2,6,23,0.18); z-index:9999; padding:8px;">
+                        <input type="text" id="payMethodSearch" placeholder="Search"
+                               style="width:100%; height:34px; box-sizing:border-box; padding:0 10px; border:1px solid #00b4d8; border-radius:4px; margin-bottom:6px; outline:none; font-size:13px;">
+                        <div id="payMethodList" style="max-height:240px; overflow-y:auto;"></div>
+                    </div>
+                </div>
             </div>
-            <div class="field-group"><label>Εκδότρια Τράπεζα</label><select id="chequeBank"></select></div>
-        </div>
 
-        <div class="field-group">
-            <label>Πελάτης / Επωνυμία</label>
-            <input id="inpCustomer" list="custData" placeholder="Αναζήτηση πελάτη..." onchange="checkBalance()"/>
-            <span id="balance-info"></span>
-            <datalist id="custData"></datalist>
-        </div>
+            <div style="display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr; gap: 15px; align-items: flex-end;">
+                <div class="input-group" style="min-width: 0;">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Α.Φ.Μ.</label>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <input type="text" id="custAfm" placeholder="9 ψηφία"
+                               style="flex-grow: 1; min-width: 140px; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px; outline-color: #00b4d8;">
+                        <button onclick="window.searchMyData && window.searchMyData(document.getElementById('custAfm').value)"
+                                type="button"
+                                style="height: 38px; padding: 0 15px; background: #0077b6; color: white; border: none; border-radius: 5px; cursor: pointer; white-space: nowrap; font-weight: bold; font-size: 13px;">
+                            Αναζήτηση myDATA
+                        </button>
+                    </div>
+                </div>
 
-        <div class="field-group">
-            <label>Αιτιολογία</label>
-            <textarea id="inpNote" rows="1" placeholder="π.χ. Έναντι τιμολογίου">ΕΝΑΝΤΙ ΛΟΓΑΡΙΑΣΜΟΥ</textarea>
+                <div class="input-group" style="min-width: 0;">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Δ.Ο.Υ.</label>
+                    <input type="text" id="custDoy" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                </div>
+
+                <div class="input-group" style="min-width: 0;">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Πόλη</label>
+                    <input type="text" id="custCity" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                </div>
+
+                <div class="input-group" style="min-width: 0;">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Τ.Κ.</label>
+                    <input type="text" id="custZip" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 15px; align-items: flex-end;">
+                <div class="input-group" style="min-width: 0;">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Τηλέφωνο</label>
+                    <input type="text" id="custPhone" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                </div>
+
+                <div class="input-group" style="min-width: 0;">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Email</label>
+                    <input type="email" id="custEmail" style="width:100%; height:38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 5px;">
+                </div>
+
+                <div class="input-group" style="position: relative; min-width: 0;">
+                    <label style="font-weight:bold; color:#0077b6; display:block; margin-bottom:5px;">🏢 Υποκατάστημα Είσπραξης</label>
+                    <div style="display: flex; gap: 5px; min-width: 0;">
+                        <input type="text" id="deliveryPoint"
+                               placeholder="Κάντε κλικ ή γράψτε..."
+                               onclick="window.toggleBranchPopup && window.toggleBranchPopup()"
+                               oninput="window.searchBranch && window.searchBranch(this.value)"
+                               autocomplete="off"
+                               style="flex:1; min-width:0; height:38px; box-sizing: border-box; padding: 0 10px; border: 2px solid #00b4d8; border-radius: 5px; cursor: pointer; background: #f0f9ff; font-weight: bold; font-size: 13px;">
+                        <button type="button" onclick="window.clearDeliveryPoint && window.clearDeliveryPoint()"
+                                style="flex:0 0 auto; height:38px; background:#002d5c; color:white; border:none; border-radius:5px; padding: 0 8px; cursor:pointer;">✕</button>
+                    </div>
+                    <div id="branchPopup" style="display:none; position:absolute; top:65px; right:0; width:300px; max-height:250px; overflow-y:auto; background:white; border:2px solid #00b4d8; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index:9999; border-radius:8px;"></div>
+                </div>
+            </div>
         </div>
-        
-        <div class="amount-panel">
-            <label style="font-size: 10px; color: var(--triton-blue); font-weight: 900; display: block; margin-bottom: 5px;">ΠΟΣΟ</label>
-            <input type="number" id="inpAmount" class="big-amount-input" value="0.00" step="0.01" />
-            <span style="font-size: 32px; font-weight: 900; color: var(--triton-dark);">€</span>
-        </div>
-        
-        <button type="button" class="btn-main no-print" onclick="processAll()">ΚΑΤΑΧΩΡΗΣΗ & ΕΚΤΥΠΩΣΗ (F10)</button>
+    </div>
+      
+      
+      
+ <div id="tritonNotesAndBanksRow" style="margin: 0 20px 15px 20px; display: flex; gap: 14px; align-items: stretch;">
+    <div style="flex: 1 1 0; min-width: 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; box-sizing: border-box;">
+        <label for="invoiceNotes" style="display: block; font-weight: 800; color: #002d5c; margin-bottom: 8px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+            📝 Αιτιολογία / Παρατηρήσεις Είσπραξης
+        </label>
+        <textarea id="invoiceNotes" rows="2"
+            style="width: 100%; flex: 1 1 auto; min-height: 62px; max-height: 220px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 0.95rem; resize: none; overflow-y: hidden; box-sizing: border-box; background: #f8fafc; transition: 0.15s;"
+            placeholder="π.χ. Έναντι τιμολογίου / εξόφληση παραστατικού..."
+            onfocus="this.style.background='#fff'; this.style.borderColor='#00b4d8';"
+            onblur="this.style.background='#f8fafc'; this.style.borderColor='#cbd5e1';"></textarea>
+    </div>
+
+    <div id="tritonEmptySideBox" style="flex: 1 1 0; min-width: 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; box-sizing: border-box;">
+        <label for="paymentInfo" style="display: block; font-weight: 800; color: #002d5c; margin-bottom: 8px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+            💳 Στοιχεία Επιταγής / Τράπεζας
+        </label>
+        <textarea id="paymentInfo" rows="2"
+            style="width: 100%; flex: 1 1 auto; min-height: 62px; max-height: 220px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 0.95rem; resize: none; overflow-y: hidden; box-sizing: border-box; background: #f8fafc; transition: 0.15s;"
+            placeholder="Αρ. επιταγής, τράπεζα, ημ. λήξης ή IBAN..."
+            onfocus="this.style.background='#fff'; this.style.borderColor='#00b4d8';"
+            onblur="this.style.background='#f8fafc'; this.style.borderColor='#cbd5e1';"></textarea>
     </div>
 </div>
 
+<div class="bottom-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 18px 24px; background: #fff; border-top: 2px solid #f1f5f9; margin-top: 15px; box-sizing: border-box;">
+    <div class="actions-bar no-print" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <button id="btnFinalizePrint" type="button" class="no-print"
+                style="background: linear-gradient(135deg, #002d5c, #0077b6); color: #ffffff; border: 1px solid #00b4d8; padding: 12px 22px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(0, 45, 92, 0.2); white-space: nowrap;">
+            🖨️ ΚΑΤΑΧΩΡΗΣΗ & ΕΚΤΥΠΩΣΗ (F10)
+        </button>
+
+       <button id="btnOtherForm" type="button" class="no-print"
+        style="background: #ffffff; color: #002d5c; border: 1px solid #002d5c; padding: 12px 18px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.9rem; white-space: nowrap;">
+    🧾 ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ
+</button>
+    </div>
+    <!-- Εδώ κρατάς το κουτί συνόλου / ποσού είσπραξης (π.χ. .total-display-box) -->
+</div>
+
+    <div style="text-align: right; flex: 0 0 300px; box-sizing: border-box; border-top: 2px solid #0369a1; padding-top: 8px;">
+        <label for="inpAmount" style="display: block; font-size: 0.75rem; color: #0369a1; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;">
+            ΠΟΣΟ ΕΙΣΠΡΑΞΗΣ (€)
+        </label>
+        <input type="number" id="inpAmount" value="0.00" step="0.01" min="0"
+               style="width: 100%; font-size: 2rem; font-weight: 900; color: #002d5c; text-align: right; border: 2px solid #00b4d8; border-radius: 10px; padding: 6px 12px; background: #f0f9ff; box-sizing: border-box;">
+        <div id="totalAmount" style="display: none;">0,00 €</div>
+    </div>
+</div>
+
+<div id="tritonBranchModal" style="display:none; position:fixed; inset:0; background:rgba(0,45,92,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="width:100%; max-width:620px; background:#ffffff; border:2px solid #002d5c; border-radius:10px; overflow:hidden; font-family:inherit; color:#002d5c;">
+    <div style="background:#002d5c; color:#ffffff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:14px;">🏢 Νέο Υποκατάστημα Αλυσίδας / Πελάτη</strong>
+      <button type="button" id="btnCloseBranchModal" style="background:transparent; color:#ffffff; border:1px solid #00b4d8; border-radius:4px; padding:2px 8px; cursor:pointer;">✕</button>
+    </div>
+
+    <form id="tritonBranchForm" style="padding:16px; display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+      <div style="grid-column:1 / -1;">
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Πελάτης / Αλυσίδα *</label>
+        <div style="display:flex; gap:8px;">
+          <select id="branchCustomerSelect" required style="flex:1; height:36px; border:1px solid #0077b6; border-radius:6px; padding:0 8px;"></select>
+          <button type="button" id="btnToggleNewCustomer" style="height:36px; padding:0 10px; background:#e6f4fa; color:#002d5c; border:1px solid #0077b6; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;">
+            + Νέος Πελάτης
+          </button>
+        </div>
+      </div>
+
+      <div id="newCustomerBox" style="display:none; grid-column:1 / -1; background:#f0f9ff; border:1px solid #00b4d8; border-radius:8px; padding:12px;">
+        <div style="font-size:12px; font-weight:700; margin-bottom:8px; color:#0077b6;">Στοιχεία Νέου Πελάτη / Αλυσίδας</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <input type="text" id="newCustomerName" placeholder="Επωνυμία / Αλυσίδα *" style="height:34px; border:1px solid #0077b6; border-radius:6px; padding:0 8px;">
+          <input type="text" id="newCustomerAfm" placeholder="ΑΦΜ" style="height:34px; border:1px solid #0077b6; border-radius:6px; padding:0 8px;">
+        </div>
+      </div>
+
+      <div>
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Ονομασία Υποκαταστήματος *</label>
+        <input type="text" id="branchName" required placeholder="π.χ. Κατάστημα Περιστερίου" style="width:100%; height:36px; border:1px solid #0077b6; border-radius:6px; padding:0 8px;">
+      </div>
+
+      <div>
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Κωδικός Υποκαταστήματος</label>
+        <input type="text" id="branchCode" placeholder="π.χ. BR-014" style="width:100%; height:36px; border:1px solid #0077b6; border-radius:6px; padding:0 8px;">
+      </div>
+
+      <div style="grid-column:1 / -1;">
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Διεύθυνση *</label>
+        <input type="text" id="branchAddress" required placeholder="Οδός & Αριθμός" style="width:100%; height:36px; border:1px solid #0077b6; border-radius:6px; padding:0 8px;">
+      </div>
+
+      <div>
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Περιοχή / Πόλη</label>
+        <input type="text" id="branchCity" placeholder="π.χ. Αθήνα" style="width:100%; height:36px; border:1px solid #0077b6; border-radius:6px; padding:0 8px;">
+      </div>
+
+      <div>
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Τ.Κ.</label>
+        <input type="text" id="branchPostal" placeholder="π.χ. 12131" style="width:100%; height:36px; border:1px solid #0077b6; border-radius:6px; padding:0 8px;">
+      </div>
+
+      <div>
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Τηλέφωνο</label>
+        <input type="text" id="branchPhone" placeholder="210..." style="width:100%; height:36px; border:1px solid #0077b6; border-radius:6px; padding:0 8px;">
+      </div>
+
+      <div>
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Email Υποκαταστήματος</label>
+        <input type="email" id="branchEmail" placeholder="branch@example.gr" style="width:100%; height:36px; border:1px solid #0077b6; border-radius:6px; padding:0 8px;">
+      </div>
+
+      <div style="grid-column:1 / -1; display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+        <button type="button" id="btnCancelBranch" style="height:38px; padding:0 14px; background:#f1f5f9; color:#002d5c; border:1px solid #002d5c; border-radius:6px; cursor:pointer; font-weight:700;">Ακύρωση</button>
+        <button type="submit" id="btnSaveBranch" style="height:38px; padding:0 16px; background:#0077b6; color:#ffffff; border:1px solid #002d5c; border-radius:6px; cursor:pointer; font-weight:700;">Αποθήκευση & Συγχρονισμός</button>
+      </div>
+    </form>
+  </div>
+</div>
+ 
+    
+    
 <script>
-    const TRITON_CONFIG = {
-        banks: ["ΠΕΙΡΑΙΩΣ", "ΕΘΝΙΚΗ", "ALPHA BANK", "EUROBANK", "ATTICA BANK", "OPTIMA", "VIVA", "REVOLUT"]
-    };
+(function () {
+    const POPUP_IDS = ["#payMethodPopup", "#currencyPopup"];
 
-    function setupBanks() {
-        const sel = document.getElementById('chequeBank');
-        if(sel) {
-            sel.innerHTML = '<option value="">--- Επιλέξτε Τράπεζα ---</option>';
-            TRITON_CONFIG.banks.forEach(b => { sel.innerHTML += `<option value="${b}">${b}</option>`; });
-        }
-    }
-
-    function toggleCheque() {
-        document.getElementById('cheque-area').style.display = (document.getElementById('inpMethod').value === "ΕΠΙΤΑΓΗ") ? "block" : "none";
-    }
-
-    function checkBalance() {
-        const name = document.getElementById('inpCustomer').value;
-        const db = JSON.parse(localStorage.getItem('customersDB') || '{}');
-        const info = document.getElementById('balance-info');
-        if(db[name]) {
-            const bal = db[name].balance || 0;
-            info.innerText = "Τρέχον Υπόλοιπο: " + bal.toFixed(2) + "€";
-        } else {
-            info.innerText = "";
-        }
-    }
-
-    // 🔱 ΦΟΡΤΩΣΗ ΑΠΟ ΤΟ ΚΑΛΟ "ΚΟΥΤΙ" (bizSettings)
-    function loadFromSystem() {
-        const s = JSON.parse(localStorage.getItem('bizSettings'));
-        if (s) {
-            document.getElementById('viewCompName').innerText = s.name || "ΕΠΩΝΥΜΙΑ";
-            document.getElementById('viewCompActivity').innerText = s.job || "";
-            document.getElementById('viewCompAddress').innerText = (s.address || "") + " " + (s.city || "");
-            document.getElementById('viewCompTaxId').innerText = s.afm || "-";
-            document.getElementById('viewCompTaxOffice').innerText = s.doy || "-";
-            document.getElementById('viewCompPhone').innerText = "Τηλ: " + (s.phone || "-");
-            
-            const logoImg = document.getElementById('viewCompLogo');
-            if (s.logo && s.logo.startsWith('data:image')) {
-                logoImg.src = s.logo;
-                logoImg.style.display = 'block';
+    function closeAllPopups(exceptId) {
+        document.querySelectorAll(POPUP_IDS.join(",")).forEach(p => {
+            if (!exceptId || p.id !== exceptId) {
+                p.style.display = "none";
             }
-        }
-        
-        // Φόρτωση Πελατών
-        const customers = JSON.parse(localStorage.getItem('customersDB') || '{}');
-        const dl = document.getElementById('custData');
-        dl.innerHTML = "";
-        Object.keys(customers).sort().forEach(name => {
-            let opt = document.createElement('option');
-            opt.value = name;
-            dl.appendChild(opt);
         });
     }
 
-    let count = parseInt(localStorage.getItem('triton_count_ee')) || 1;
+    function setupSearchPopup(config) {
+        const btn = document.getElementById(config.btnId);
+        const label = document.getElementById(config.labelId);
+        const hiddenInput = document.getElementById(config.hiddenId);
+        const popup = document.getElementById(config.popupId);
+        const search = document.getElementById(config.searchId);
+        const list = document.getElementById(config.listId);
 
-    function init() {
-        setupBanks();
-        loadFromSystem();
-        document.getElementById('inpDate').value = new Date().toISOString().split('T')[0];
-        document.getElementById('displayCounter').innerText = "ΕΕ" + count.toString().padStart(3, '0');
+        if (!btn || !label || !hiddenInput || !popup || !search || !list) return;
 
-        const params = new URLSearchParams(window.location.search);
-        const type = params.get('type');
-        if (type) {
-            document.getElementById('receiptTypeTitle').innerText = type.toUpperCase();
-            document.title = "Triton ERP - " + type;
-        }
-    }
-
-    function processAll() {
-        const customerName = document.getElementById('inpCustomer').value;
-        const amount = parseFloat(document.getElementById('inpAmount').value) || 0;
-        
-        if (!customerName || amount <= 0) { 
-            alert("⚠️ Παρακαλώ επιλέξτε Πελάτη και εισάγετε ποσό!"); 
-            return; 
+        function syncLabelFromValue() {
+            const val = String(hiddenInput.value || "").trim();
+            if (val) {
+                label.textContent = val;
+            }
         }
 
-        let db = JSON.parse(localStorage.getItem('customersDB') || '{}');
-        
-        if(db[customerName]) {
-            if (db[customerName].balance === undefined) db[customerName].balance = 0;
-            if (!db[customerName].history) db[customerName].history = [];
+        function renderList(filterText) {
+            const q = String(filterText || "").trim().toLowerCase();
+            const current = hiddenInput.value;
+            list.innerHTML = "";
 
-            // Ενημέρωση υπολοίπου
-            db[customerName].balance -= amount; 
-            db[customerName].history.push({
-                date: new Date().toLocaleDateString('el-GR'),
-                type: 'ΕΙΣΠΡΑΞΗ ' + document.getElementById('displayCounter').innerText,
-                amount: -amount,
-                newBalance: db[customerName].balance
+            config.options
+                .filter(opt => !q || opt.toLowerCase().includes(q))
+                .forEach(opt => {
+                    const item = document.createElement("div");
+                    const isSelected = opt === current;
+                    item.textContent = opt;
+                    item.style.cssText = [
+                        "padding:9px 12px",
+                        "cursor:pointer",
+                        "font-size:13.5px",
+                        "border-radius:4px",
+                        isSelected
+                            ? "background:#002d5c; color:#ffffff; font-weight:600;"
+                            : "background:#ffffff; color:#0f172a;"
+                    ].join(";");
+
+                    item.onmouseenter = () => {
+                        if (!isSelected) item.style.background = "#e0f7fa";
+                    };
+                    item.onmouseleave = () => {
+                        if (!isSelected) item.style.background = "#ffffff";
+                    };
+                    item.onclick = () => {
+                        hiddenInput.value = opt;
+                        label.textContent = opt;
+                        popup.style.display = "none";
+                        hiddenInput.dispatchEvent(new Event("change", { bubbles: true }));
+                    };
+                    list.appendChild(item);
+                });
+        }
+
+        if (!btn.dataset.tritonPopupBound) {
+            btn.dataset.tritonPopupBound = "1";
+
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const isOpen = popup.style.display === "block";
+                closeAllPopups(popup.id);
+                popup.style.display = isOpen ? "none" : "block";
+                if (!isOpen) {
+                    search.value = "";
+                    renderList("");
+                    setTimeout(() => search.focus(), 10);
+                }
             });
-            localStorage.setItem('customersDB', JSON.stringify(db));
+
+            search.addEventListener("input", () => renderList(search.value));
+            popup.addEventListener("click", (e) => e.stopPropagation());
+            hiddenInput.addEventListener("change", syncLabelFromValue);
         }
 
-        window.print();
-        
-        count++;
-        localStorage.setItem('triton_count_ee', count);
-        
-        setTimeout(() => { 
-            location.reload(); 
-        }, 500);
+        syncLabelFromValue();
+        renderList("");
     }
 
-    document.addEventListener('keydown', e => { 
-        if(e.key === "F10") { e.preventDefault(); processAll(); } 
+    if (!window.__tritonPopupGlobalsBound) {
+        window.__tritonPopupGlobalsBound = true;
+        document.addEventListener("click", () => closeAllPopups());
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeAllPopups();
+        });
+    }
+    window.setupSearchPopup = setupSearchPopup;
+
+    setupSearchPopup({
+        btnId: "payMethodBtn",
+        labelId: "payMethodLabel",
+        hiddenId: "payMethodSelect",
+        popupId: "payMethodPopup",
+        searchId: "payMethodSearch",
+        listId: "payMethodList",
+        options: [
+            "Μετρητοίς",
+            "Κάρτα (POS / e-POS)",
+            "Έμβασμα σε λογαριασμό ημεδαπής",
+            "Έμβασμα σε λογαριασμό αλλοδαπής",
+            "Επιταγή",
+            "Επί πιστώσει",
+            "Web Banking",
+            "Iris"
+        ]
     });
-    
-    window.addEventListener('load', init);
-  document.addEventListener('DOMContentLoaded', function() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const afm = urlParams.get('afm');
 
-    if (afm) {
-        const afmInput = document.getElementById('targetAfm'); // Το ID του input στο eispraxi.html
-        if (afmInput) {
-            afmInput.value = afm;
-            // Προαιρετικά: Κάλεσε αυτόματα τη searchMyData() για να φέρει το όνομα
-            if (typeof searchMyData === "function") searchMyData();
+    setupSearchPopup({
+        btnId: "currencyBtn",
+        labelId: "currencyLabel",
+        hiddenId: "currencySelect",
+        popupId: "currencyPopup",
+        searchId: "currencySearch",
+        listId: "currencyList",
+        options: [
+            "Ευρώ",
+            "Δολάριο Η.Π.Α",
+            "Γιεν Ιαπωνίας",
+            "Κορώνα Δανίας",
+            "Λίρα Η.Β.",
+            "Κορώνα Σουηδίας",
+            "Φράγκο Ελβετίας",
+            "Κορώνα Ισλανδίας",
+            "Κορώνα Νορβηγίας",
+            "Λεβ Βουλγαρίας",
+            "Κορώνα Τσεχίας",
+            "Φιορίνι Ουγγαρίας",
+            "Ζλότυ Πολωνίας",
+            "Λεΰ Ρουμανίας",
+            "Λίρα Τουρκίας",
+            "Δολάριο Αυστραλίας",
+            "Δολάριο Καναδά",
+            "Δολάριο Χονγκ Κονγκ",
+            "Δολάριο Ν. Ζηλανδίας",
+            "Δολάριο Σιγκαπούρης",
+            "Γουόν Νότιας Κορέας",
+            "Ραντ Ν. Αφρικής",
+            "Γουάν Κίνας",
+            "Ρουπία Ινδονησίας",
+            "Ρίγκιτ Μαλαισίας",
+            "Πέσο Φιλιππίνων",
+            "Ρούβλι Ρωσίας",
+            "Μπατ Ταϊλάνδης",
+            "Ρεάλ Βραζιλίας",
+            "Πέσο Μεξικού",
+            "Ντίρχαμ Ην. Αραβ. Εμιράτων",
+            "Λεκ Αλβανίας",
+            "Γκίλντερ Ολλανδικών Αντιλλών",
+            "Πέσο Αργεντινής",
+            "Μάρκο Βοσνίας-Ερζεγοβίνης",
+            "Μπαγκλαντές Τάκα",
+            "Δηνάριο Μπαχρέιν",
+            "Πέσο Χιλής",
+            "Πέσο Κολομβίας",
+            "Λίρα Αιγύπτου",
+            "Λάρι Γεωργίας",
+            "Σέκελ Ισραήλ",
+            "Δηνάριο Ιορδανίας",
+            "Δηνάριο Κουβέιτ",
+            "Ριγιάλ Σαουδ. Αραβίας",
+            "Λίρα Συρίας",
+            "Δηνάριο Τυνησίας",
+            "Δολάριο Ταϊβάν",
+            "Χρίβνα Ουκρανίας",
+            "Μπόλιβαρ Βενεζουέλας",
+            "Ντονγκ Βιετνάμ",
+            "Φράγκο Ακτής Ελεφαντοστού"
+        ]
+    });
+})();
+</script>
+ <!-- Κεντρικός έλεγχος αυτόματου κλεισίματος popups (pointerdown, focusin, Escape, blur) -->
+<script>
+(function () {
+    const POPUP_SELECTORS = ["#payMethodPopup", "#currencyPopup"];
+    const TRIGGER_SELECTORS = ["#payMethodBtn", "#currencyBtn"];
+
+    function closeAllSearchPopups() {
+        document.querySelectorAll(POPUP_SELECTORS.join(",")).forEach((popup) => {
+            popup.style.display = "none";
+        });
+    }
+
+    function isInsidePopupOrTrigger(target) {
+        if (!target || typeof target.closest !== "function") return false;
+        const selectors = POPUP_SELECTORS.concat(TRIGGER_SELECTORS).join(",");
+        return Boolean(target.closest(selectors));
+    }
+
+    document.addEventListener("pointerdown", (e) => {
+        if (!isInsidePopupOrTrigger(e.target)) {
+            closeAllSearchPopups();
         }
-    }
-});
-  document.addEventListener('DOMContentLoaded', () => {
-    // Διαβάζει τις παραμέτρους από το URL (?name=...&amount=...)
-    const urlParams = new URLSearchParams(window.location.search);
-    const name = urlParams.get('name');
-    const amount = urlParams.get('amount');
+    }, true);
 
-    // Συμπληρώνει αυτόματα τα πεδία αν υπάρχουν
-    if (name && name !== "ΛΙΑΝΙΚΗ ΠΩΛΗΣΗ") {
-        const nameInput = document.getElementById('customerSearchInput'); // Βάλε το σωστό ID του input σου
-        if (nameInput) nameInput.value = name;
+    document.addEventListener("focusin", (e) => {
+        if (!isInsidePopupOrTrigger(e.target)) {
+            closeAllSearchPopups();
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            closeAllSearchPopups();
+        }
+    });
+
+    window.addEventListener("blur", closeAllSearchPopups);
+    window.closeAllSearchPopups = closeAllSearchPopups;
+})();
+</script>
+ 
+   
+  
+    
+  <script>
+// Ανοίγει την απόδειξη πληρωμής (pliromi.html) περνώντας το τρέχον tenant_id και customer_id στο URL αν υπάρχουν.
+window.openOtherInvoiceForm = function (event) {
+    if (event) event.preventDefault();
+    const params = new URLSearchParams();
+
+    const cleanId = (val) => {
+        const s = String(val || "").trim();
+        return (!s || s === "null" || s === "undefined") ? "" : s;
+    };
+
+    const tenantId = cleanId(
+        window.TRITON_TENANT_ID ||
+        window.__TRITON_TENANT_ID__ ||
+        localStorage.getItem("TRITON_TENANT_ID")
+    );
+
+    const customerId = cleanId(
+        window.TRITON_CURRENT_CUSTOMER_ID ||
+        window.__TRITON_CUSTOMER_ID__ ||
+        localStorage.getItem("TRITON_CURRENT_CUSTOMER_ID")
+    );
+
+    if (tenantId) params.set("tenant", tenantId);
+    if (customerId) params.set("customer", customerId);
+
+    const qs = params.toString();
+    window.location.href = qs ? `pliromi.html?${qs}` : "pliromi.html";
+};
+
+(function bindOtherFormButton() {
+    const btn = document.getElementById("btnOtherForm");
+    if (!btn || btn.dataset.tritonBound) return;
+    btn.dataset.tritonBound = "1";
+    btn.addEventListener("click", window.openOtherInvoiceForm);
+})();
+</script>
+  <script>
+// Διαχειρίζεται την ολοκλήρωση/εκτύπωση της είσπραξης και τη μετάβαση στο pliromi.html.
+(function () {
+    const printBtn = document.getElementById("btnFinalizePrint");
+    const otherBtn = document.getElementById("btnOtherForm");
+
+    if (printBtn && !printBtn.dataset.tritonBound) {
+        printBtn.dataset.tritonBound = "1";
+        printBtn.addEventListener("click", function (e) {
+            e.preventDefault();
+            if (typeof window.completeAndPrintReceipt === "function") {
+                window.completeAndPrintReceipt(e);
+            } else if (typeof window.completeAndPrintInvoice === "function") {
+                window.completeAndPrintInvoice(e);
+            } else {
+                window.print();
+            }
+        });
     }
 
-    if (amount) {
-        const amountInput = document.getElementById('amountInput'); // Βάλε το σωστό ID του ποσού σου
-        if (amountInput) amountInput.value = amount;
+    if (otherBtn && !otherBtn.dataset.tritonBound) {
+        otherBtn.dataset.tritonBound = "1";
+        otherBtn.addEventListener("click", function (e) {
+            e.preventDefault();
+            if (typeof window.openOtherInvoiceForm === "function") {
+                window.openOtherInvoiceForm(e);
+                return;
+            }
+            const cleanId = (v) => {
+                const s = String(v || "").trim();
+                return (!s || s === "null" || s === "undefined") ? "" : s;
+            };
+            const params = new URLSearchParams();
+            const tenantId = cleanId(window.TRITON_TENANT_ID || window.__TRITON_TENANT_ID__ || localStorage.getItem("TRITON_TENANT_ID"));
+            const customerId = cleanId(window.TRITON_CURRENT_CUSTOMER_ID || window.__TRITON_CUSTOMER_ID__ || localStorage.getItem("TRITON_CURRENT_CUSTOMER_ID"));
+            if (tenantId) params.set("tenant", tenantId);
+            if (customerId) params.set("customer", customerId);
+            const qs = params.toString();
+            window.location.href = qs ? `pliromi.html?${qs}` : "pliromi.html";
+        });
+    }
+})();
+</script>
+ <script>
+(function () {
+    const frame = document.getElementById("tritonErpFrame");
+    if (!frame) return;
+
+    const VERCEL_BASE = "https://triton-erp.vercel.app";
+    const rawPage = window.__TRITON_FORM_PAGE__ || "eispraxi.html";
+    const pageName = String(rawPage).replace(/^\/+/, "");
+
+    const cleanId = (v) => {
+        const s = String(v || "").trim();
+        return (!s || s === "null" || s === "undefined") ? "" : s;
+    };
+
+    const currentParams = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams();
+
+    const tenant = cleanId(currentParams.get("tenant") || localStorage.getItem("TRITON_TENANT_ID"));
+    const customer = cleanId(currentParams.get("customer") || localStorage.getItem("TRITON_CURRENT_CUSTOMER_ID"));
+    const printFlag = currentParams.get("print");
+
+    if (tenant) params.set("tenant", tenant);
+    if (customer) params.set("customer", customer);
+    if (printFlag === "1") params.set("print", "1");
+
+    const qs = params.toString();
+    frame.src = VERCEL_BASE + "/" + pageName + (qs ? "?" + qs : "");
+})();
+</script>
+<script>
+// Εκτυπώνει απευθείας αν το παράθυρο είναι κορυφαίο, αλλιώς ανοίγει τη φόρμα σε νέο tab με ?print=1 για καθαρή εκτύπωση εκτός wrapper.
+window.completeAndPrintReceipt = function (event) {
+    if (event) event.preventDefault();
+
+    if (typeof window.closeAllSearchPopups === "function") {
+        window.closeAllSearchPopups();
+    }
+
+    if (typeof window.saveReceiptDraftToStorage === "function") {
+        try { window.saveReceiptDraftToStorage(); } catch (_) {}
+    } else if (typeof window.saveInvoiceDraftToStorage === "function") {
+        try { window.saveInvoiceDraftToStorage(); } catch (_) {}
+    }
+
+    const isInIframe = window.self !== window.top;
+    if (isInIframe) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("print", "1");
+        window.open(url.toString(), "_blank", "noopener");
+        return;
+    }
+
+    window.print();
+};
+
+// Συμβατότητα με παλαιότερες κλήσεις
+window.completeAndPrintInvoice = window.completeAndPrintReceipt;
+
+// Αυτόματη εκτύπωση όταν ανοίξει το tab με ?print=1
+window.addEventListener("load", function () {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("print") === "1" && window.self === window.top) {
+        setTimeout(() => window.print(), 350);
     }
 });
 </script>
+<div id="tritonBloggerBridge" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#020617;color:#f8fafc;padding:10px 14px;border-radius:8px;border:1px solid #002d5c;margin:12px 0;font-family:system-ui,sans-serif;font-size:13px;">
+  <span id="tritonBridgeUser" style="color:#00b4d8;font-weight:600;">Αποσυνδεδεμένος</span>
+  <input id="tritonBridgeEmail" type="email" placeholder="Email" style="padding:6px 10px;border-radius:6px;border:1px solid #002d5c;background:#0f172a;color:#fff;">
+  <input id="tritonBridgePass" type="password" placeholder="Κωδικός" style="padding:6px 10px;border-radius:6px;border:1px solid #002d5c;background:#0f172a;color:#fff;">
+  <select id="tritonBridgeTenant" style="padding:6px 10px;border-radius:6px;border:1px solid #00b4d8;background:#0f172a;color:#fff;">
+    <option value="">Επιλογή ενοικιαστή...</option>
+  </select>
+  <button id="tritonBridgeLogin" type="button" style="background:#00b4d8;color:#020617;font-weight:700;border:0;padding:6px 12px;border-radius:6px;cursor:pointer;">Σύνδεση</button>
+  <button id="tritonBridgeLogout" type="button" style="background:#002d5c;color:#fff;border:1px solid #00b4d8;padding:6px 10px;border-radius:6px;cursor:pointer;">Έξοδος</button>
+</div>
 
+<script>
+// Γέφυρα Blogger-Supabase με δυναμικό tenant ανά χρήστη για την eispraxi.html
+(function () {
+  if (window.__tritonBridgeInitialized) return;
+  window.__tritonBridgeInitialized = true;
+
+  const BRIDGE_SUPABASE_URL = window.supabaseUrl || "https://pizzmcznytsfqlxnttbv.supabase.co";
+  const BRIDGE_SUPABASE_ANON_KEY = window.supabaseKey || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
+  const BRIDGE_STORAGE_KEY = "TRITON_ACTIVE_TENANT";
+  const BRIDGE_AUTH_STORAGE_KEY = "sb-pizzmcznytsfqlxnttbv-auth-token";
+
+  const sb =
+    window.supabaseClient ||
+    window.TRITON_DIRECT?.sb ||
+    window.supabase?.createClient(BRIDGE_SUPABASE_URL, BRIDGE_SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storage: window.localStorage,
+        storageKey: BRIDGE_AUTH_STORAGE_KEY
+      }
+    });
+
+  if (!sb) {
+    console.warn("Triton Bridge: δεν βρέθηκε Supabase client.");
+    return;
+  }
+
+  window.supabaseClient = sb;
+
+  const userEl = document.getElementById("tritonBridgeUser");
+  const emailEl = document.getElementById("tritonBridgeEmail");
+  const passEl = document.getElementById("tritonBridgePass");
+  const tenantSel = document.getElementById("tritonBridgeTenant");
+  const loginBtn = document.getElementById("tritonBridgeLogin");
+  const logoutBtn = document.getElementById("tritonBridgeLogout");
+
+  function getActiveTenantId() {
+    return tenantSel?.value || sessionStorage.getItem(BRIDGE_STORAGE_KEY) || "";
+  }
+
+  async function loadUserTenants(userId) {
+    if (!tenantSel) return;
+    tenantSel.innerHTML = '<option value="">Επιλογή ενοικιαστή...</option>';
+    if (!userId) return;
+
+    const { data, error } = await sb
+      .from("tenant_members")
+      .select("tenant_id, role")
+      .eq("user_id", userId);
+
+    if (error || !data?.length) return;
+
+    const saved = sessionStorage.getItem(BRIDGE_STORAGE_KEY);
+    for (const row of data) {
+      const opt = document.createElement("option");
+      opt.value = row.tenant_id;
+      opt.textContent = `${row.tenant_id} (${row.role})`;
+      if (row.tenant_id === saved) opt.selected = true;
+      tenantSel.appendChild(opt);
+    }
+
+    if (!tenantSel.value && data.length === 1) {
+      tenantSel.value = data[0].tenant_id;
+      sessionStorage.setItem(BRIDGE_STORAGE_KEY, data[0].tenant_id);
+    }
+  }
+
+  async function syncBridge() {
+    const { data } = await sb.auth.getSession();
+    const user = data?.session?.user || null;
+    if (userEl) {
+      userEl.textContent = user ? `Συνδεδεμένος: ${user.email}` : "Αποσυνδεδεμένος";
+    }
+    await loadUserTenants(user?.id);
+  }
+
+  if (loginBtn) {
+    loginBtn.onclick = async () => {
+      const email = emailEl?.value.trim() || "";
+      const password = passEl?.value || "";
+      if (!email || !password) return alert("Συμπλήρωσε email και κωδικό.");
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return alert("Σφάλμα σύνδεσης: " + error.message);
+      if (passEl) passEl.value = "";
+      await syncBridge();
+    };
+  }
+
+  if (logoutBtn) {
+    logoutBtn.onclick = async () => {
+      sessionStorage.removeItem(BRIDGE_STORAGE_KEY);
+      await sb.auth.signOut();
+      await syncBridge();
+    };
+  }
+
+  if (tenantSel) {
+    tenantSel.onchange = () => {
+      if (tenantSel.value) sessionStorage.setItem(BRIDGE_STORAGE_KEY, tenantSel.value);
+      else sessionStorage.removeItem(BRIDGE_STORAGE_KEY);
+    };
+  }
+
+  window.TRITON_DIRECT = {
+    ...(window.TRITON_DIRECT || {}),
+    sb,
+    getActiveTenantId
+  };
+
+  sb.auth.onAuthStateChange(() => syncBridge());
+  syncBridge();
+})();
+</script>
+  <script>
+(function () {
+  const modal = document.getElementById("tritonLedgerModal");
+  if (!modal) return;
+  const sb = window.TRITON_DIRECT?.sb || window.supabaseClient;
+
+  let currentCustomer = null;
+  let currentEntries = [];
+  let selectedDoc = null;
+
+  const getTenantId = () =>
+    String(
+      window.TRITON_DIRECT?.getActiveTenantId?.() ||
+      document.getElementById("tritonBridgeTenant")?.value ||
+      window.TRITON_TENANT_ID ||
+      localStorage.getItem("TRITON_TENANT_ID") ||
+      ""
+    ).trim();
+
+  const fmtEur = (n) =>
+    Number(n || 0).toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+
+  const getActiveCustomer = () => {
+    const base = window.TRITON_SELECTED_CUSTOMER || null;
+    const name = document.getElementById("custName")?.value?.trim() || base?.name || "";
+    const afm = document.getElementById("custAfm")?.value?.trim() || base?.afm || "";
+    const email = document.getElementById("custEmail")?.value?.trim() || base?.email || "";
+    if (!name && !afm && !base?.id) return null;
+    return { ...(base || {}), name: name || "Πελάτης", afm, email };
+  };
+
+  const fetchLedger = async (cust) => {
+    const tenantId = getTenantId();
+    if (!sb || !cust || !tenantId) return [];
+
+    const from = document.getElementById("tlFrom")?.value || "";
+    const to = document.getElementById("tlTo")?.value || "";
+
+    let q = sb.from("invoices").select("*").eq("tenant_id", tenantId).limit(200);
+    if (cust.id) q = q.eq("customer_id", cust.id);
+    else if (cust.afm) q = q.eq("customer_afm", cust.afm);
+    if (from) q = q.gte("issue_date", from);
+    if (to) q = q.lte("issue_date", to);
+
+    const { data, error } = await q;
+    if (error || !Array.isArray(data)) return [];
+
+    let running = 0;
+    return data.map((inv) => {
+      const amt = Number(inv.total_amount ?? inv.total ?? 0);
+      const isCredit = /πιστωτ|εισπραξ/i.test(String(inv.doc_type || ""));
+      const debit = isCredit ? 0 : amt;
+      const credit = isCredit ? amt : 0;
+      running += debit - credit;
+      return {
+        id: inv.id,
+        date: inv.issue_date || inv.created_at?.slice(0, 10) || "-",
+        desc: inv.doc_number ? `Παραστατικό #${inv.doc_number}` : (inv.notes || "Κίνηση"),
+        type: inv.doc_type || "ΤΙΜΟΛΟΓΙΟ",
+        debit,
+        credit,
+        balance: running,
+        raw: inv
+      };
+    });
+  };
+
+  const renderLedger = (entries) => {
+    const tbody = document.getElementById("tlRows");
+    const balEl = document.getElementById("tlBalance");
+    if (!tbody) return;
+
+    if (!entries.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#666;">Δεν υπάρχουν κινήσεις.</td></tr>';
+      if (balEl) balEl.textContent = fmtEur(0);
+      return;
+    }
+
+    tbody.innerHTML = entries.map((e, i) => `
+      <tr class="tl-row" data-i="${i}">
+        <td class="tl-no-print"><input type="checkbox" class="tl-chk" data-i="${i}"></td>
+        <td>${e.date}</td>
+        <td>${e.desc}</td>
+        <td>${e.type}</td>
+        <td>${e.debit ? fmtEur(e.debit) : "-"}</td>
+        <td>${e.credit ? fmtEur(e.credit) : "-"}</td>
+        <td><strong>${fmtEur(e.balance)}</strong></td>
+      </tr>
+    `).join("");
+
+    if (balEl) balEl.textContent = fmtEur(entries[entries.length - 1].balance);
+
+    tbody.querySelectorAll("tr.tl-row").forEach((tr) => {
+      tr.addEventListener("click", (ev) => {
+        if (ev.target.classList.contains("tl-chk")) return;
+        const item = entries[Number(tr.dataset.i)];
+        if (!item) return;
+        selectedDoc = item;
+        const docBox = document.getElementById("tlDocBox");
+        const docTitle = document.getElementById("tlDocTitle");
+        const docPreview = document.getElementById("tlDocPreview");
+        if (docBox) docBox.style.display = "block";
+        if (docTitle) docTitle.textContent = `${item.type} — ${item.desc} (${item.date})`;
+        if (docPreview) docPreview.textContent = JSON.stringify(item.raw, null, 2);
+      });
+    });
+  };
+
+  const openCustomerLedger = async () => {
+    const tenantId = getTenantId();
+    if (!tenantId) return alert("Επιλέξτε πρώτα ενοικιαστή.");
+    const cust = getActiveCustomer();
+    if (!cust) return alert("Επιλέξτε πρώτα πελάτη.");
+
+    currentCustomer = cust;
+    selectedDoc = null;
+    const docBox = document.getElementById("tlDocBox");
+    const titleEl = document.getElementById("tlTitle");
+    const afmEl = document.getElementById("tlAfm");
+    const emailEl = document.getElementById("tlEmailText");
+    if (docBox) docBox.style.display = "none";
+    if (titleEl) titleEl.textContent = `Καρτέλα: ${cust.name || "-"}`;
+    if (afmEl) afmEl.textContent = `ΑΦΜ: ${cust.afm || "-"}`;
+    if (emailEl) emailEl.textContent = `Email: ${cust.email || "-"}`;
+    modal.classList.add("open");
+
+    currentEntries = await fetchLedger(cust);
+    renderLedger(currentEntries);
+  };
+
+  const printModal = () => {
+    document.body.classList.add("tl-printing");
+    const cleanup = () => {
+      document.body.classList.remove("tl-printing");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
+  };
+
+  window.TRITON_OPEN_CUSTOMER_LEDGER = openCustomerLedger;
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button, a");
+    if (!btn) return;
+    const norm = (btn.textContent || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (/καρτελα\s*πελατη/i.test(norm)) {
+      e.preventDefault();
+      openCustomerLedger();
+    }
+  });
+
+  document.getElementById("tlCloseBtn")?.addEventListener("click", () => modal.classList.remove("open"));
+  document.getElementById("tlPrintBtn")?.addEventListener("click", printModal);
+
+  document.getElementById("tlFilterBtn")?.addEventListener("click", async () => {
+    currentEntries = await fetchLedger(currentCustomer);
+    renderLedger(currentEntries);
+  });
+
+  document.getElementById("tlSelectAllBtn")?.addEventListener("click", () => {
+    const chks = [...document.querySelectorAll(".tl-chk")];
+    const allChecked = chks.length && chks.every((c) => c.checked);
+    chks.forEach((c) => { c.checked = !allChecked; });
+  });
+
+  document.getElementById("tlExportSel")?.addEventListener("change", (e) => {
+    const mode = e.target.value;
+    if (!mode) return;
+    if (mode === "pdf") {
+      printModal();
+    } else if (mode === "excel") {
+      const checked = [...document.querySelectorAll(".tl-chk:checked")].map((c) => currentEntries[Number(c.dataset.i)]);
+      const rows = checked.length ? checked : currentEntries;
+      const csv = ["Ημερομηνία;Περιγραφή;Τύπος;Χρεωστικό;Πιστωτικό;Υπόλοιπο"]
+        .concat(rows.map((r) => [r.date, r.desc, r.type, r.debit, r.credit, r.balance].join(";")))
+        .join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `kartela_${getTenantId()}_${currentCustomer?.afm || "pelatis"}.csv`;
+      a.click();
+    }
+    e.target.value = "";
+  });
+
+  const saveCustomerEmail = async (cust, newEmail, tenantId) => {
+    if (!sb || !cust || !tenantId || !newEmail) return false;
+
+    let q = sb.from("customers").update({ email: newEmail }).eq("tenant_id", tenantId);
+    if (cust.id) q = q.eq("id", cust.id);
+    else if (cust.afm) q = q.eq("afm", cust.afm);
+    else return false;
+
+    const { error } = await q;
+    if (error) {
+      console.warn("Save customer email error:", error.message);
+      return false;
+    }
+
+    cust.email = newEmail;
+    if (window.TRITON_SELECTED_CUSTOMER) window.TRITON_SELECTED_CUSTOMER.email = newEmail;
+
+    const custEmailEl = document.getElementById("custEmail");
+    if (custEmailEl) {
+      custEmailEl.value = newEmail;
+      custEmailEl.dispatchEvent(new Event("input", { bubbles: true }));
+      custEmailEl.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    const tlEmailText = document.getElementById("tlEmailText");
+    if (tlEmailText) tlEmailText.textContent = `Email: ${newEmail}`;
+    return true;
+  };
+
+  const dispatchGmail = async ({ subject, body, doc = null, lang = "el" }) => {
+    const tenant_id = getTenantId();
+    const endpoint = window.TRITON_GMAIL_ENDPOINT || "";
+
+    if (!tenant_id) return alert("Λείπει ο ενοικιαστής (tenant_id).");
+    if (!endpoint) return alert("Δεν έχει οριστεί το TRITON_GMAIL_ENDPOINT.");
+
+    const defaultTo = (
+      document.getElementById("custEmail")?.value ||
+      currentCustomer?.email ||
+      ""
+    ).trim();
+
+    const rawInput = window.prompt(
+      "Email παραλήπτη (μπορείς και πολλά χωρισμένα με κόμμα):",
+      defaultTo
+    );
+    if (rawInput === null) return;
+
+    const recipients = rawInput
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (!recipients.length) return alert("Δεν έδωσες έγκυρο email.");
+
+    const primaryEmail = recipients[0];
+    if (currentCustomer && primaryEmail !== (currentCustomer.email || "").trim()) {
+      const shouldSave = window.confirm(
+        `Να αποθηκευτεί το ${primaryEmail} στον πελάτη (${currentCustomer.name || ""}) για την επόμενη φορά;`
+      );
+      if (shouldSave) {
+        await saveCustomerEmail(currentCustomer, primaryEmail, tenant_id);
+      }
+    }
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tenant_id,
+        to: recipients.length === 1 ? recipients[0] : recipients,
+        subject,
+        body,
+        lang,
+        customer: { name: currentCustomer?.name || "", afm: currentCustomer?.afm || "" },
+        document: doc ? { id: doc.id, type: doc.type, date: doc.date, desc: doc.desc } : null
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.text().catch(() => "");
+      return alert("Σφάλμα αποστολής Gmail: " + (err || res.status));
+    }
+    alert("Στάλθηκε μέσω Gmail.");
+  };
+
+  document.getElementById("tlEmailBtn")?.addEventListener("click", () => {
+    dispatchGmail({
+      subject: `Καρτέλα Πελάτη — ${currentCustomer?.name || ""}`,
+      body: `ΑΦΜ: ${currentCustomer?.afm || "-"}\nΤρέχον Υπόλοιπο: ${document.getElementById("tlBalance")?.textContent || "0,00 €"}`
+    });
+  });
+
+  document.getElementById("tlDocMailBtn")?.addEventListener("click", () => {
+    if (!selectedDoc) return alert("Επιλέξτε πρώτα παραστατικό.");
+    dispatchGmail({
+      lang: document.getElementById("tlDocLang")?.value || "el",
+      doc: selectedDoc,
+      subject: `${selectedDoc.type} — ${selectedDoc.desc}`,
+      body: `Πελάτης: ${currentCustomer?.name || ""}\nΗμερομηνία: ${selectedDoc.date}\nΑξία: ${fmtEur(selectedDoc.debit || selectedDoc.credit)}`
+    });
+  });
+
+  document.getElementById("tlDocDownloadBtn")?.addEventListener("click", () => {
+    const lang = document.getElementById("tlDocLang")?.value || "el";
+    const w = window.open("", "_blank");
+    if (!w) return;
+    const heading = lang === "en" ? "Invoice / Document" : "Παραστατικό";
+    const previewText = document.getElementById("tlDocPreview")?.textContent || "";
+    w.document.write(`
+      <html><head><title>${heading}</title></head><body style="font-family:Arial,sans-serif;padding:24px;color:#002d5c;">
+        <h2>${heading} — ${currentCustomer?.name || ""}</h2>
+        <pre style="white-space:pre-wrap;background:#f4f8fb;padding:14px;border-radius:6px;">${previewText}</pre>
+        <script>window.print();<\/script>
+      </body></html>
+    `);
+    w.document.close();
+  });
+})();
+</script>
+<script>
+  window.TRITON_GMAIL_ENDPOINT = window.TRITON_GMAIL_ENDPOINT || "";
+</script>
+  
+
+ <script>
+(function () {
+  const sb = window.TRITON_DIRECT?.sb || window.supabaseClient;
+  if (!sb) return;
+
+  const makeMenu = (id) => {
+    const old = document.getElementById(id);
+    if (old) old.remove();
+    const m = document.createElement("div");
+    m.id = id;
+    m.style.cssText = [
+      "position:fixed",
+      "z-index:99999",
+      "background:#fff",
+      "border:1px solid #002d5c",
+      "border-radius:6px",
+      "box-shadow:0 8px 24px rgba(0,45,92,0.18)",
+      "max-height:280px",
+      "overflow-y:auto",
+      "display:none",
+      "font-family:inherit",
+      "font-size:13px"
+    ].join(";");
+    document.body.appendChild(m);
+    return m;
+  };
+
+  const posMenu = (menu, anchor, minW = 360) => {
+    const r = anchor.getBoundingClientRect();
+    menu.style.left = r.left + "px";
+    menu.style.top = (r.bottom + 4) + "px";
+    menu.style.width = Math.max(r.width, minW) + "px";
+  };
+
+  const setVal = (el, val) => {
+    if (!el || val === undefined || val === null) return;
+    el.value = String(val);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  const pick = (obj, keys) => {
+    for (const k of keys) {
+      const v = obj?.[k];
+      if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim();
+    }
+    return "";
+  };
+
+  const dp = document.getElementById("deliveryPoint");
+  const branchMenu = makeMenu("tritonBranchDropdown");
+
+  // 0. ΠΕΛΑΤΕΣ (#custName)
+  const custInput =
+    document.getElementById("custName") ||
+    Array.from(document.querySelectorAll("input")).find((el) =>
+      /επωνυμ|αναζήτ/i.test(el.placeholder || "")
+    );
+
+  let custMenu = null;
+  let skipCustSearch = false;
+
+  if (custInput) {
+    custMenu = makeMenu("tritonCustDropdown");
+    let custTimer = null;
+    let custResults = [];
+
+    const byMatch = (patterns) =>
+      Array.from(document.querySelectorAll("input")).find((el) =>
+        patterns.some(
+          (p) => p.test(el.id || "") || p.test(el.name || "") || p.test(el.placeholder || "")
+        )
+      );
+
+    const fillCustomer = (c) => {
+      window.TRITON_SELECTED_CUSTOMER = c;
+      window.TRITON_SELECTED_BRANCH = null;
+
+      skipCustSearch = true;
+      setVal(custInput, c.name || "");
+
+      setVal(byMatch([/afm/i, /α\.?φ\.?μ/i]), c.afm || "");
+      setVal(byMatch([/doy/i, /δ\.?ο\.?υ/i]), c.doy || "");
+      setVal(byMatch([/address/i, /διευθυνσ/i]), c.address || "");
+      setVal(byMatch([/city/i, /πολ/i]), c.city || "");
+      setVal(byMatch([/zip/i, /tk/i, /τ\.?κ/i]), c.zip || c.postal_code || "");
+      setVal(byMatch([/phone/i, /τηλεφ/i]), c.phone || "");
+      setVal(byMatch([/email/i]), c.email || "");
+
+      if (dp) {
+        dp.value = "";
+        window.TRITON_SELECTED_BRANCH = null;
+      }
+
+      custMenu.style.display = "none";
+    };
+
+    const clearCustomer = () => {
+      window.TRITON_SELECTED_CUSTOMER = null;
+      window.TRITON_SELECTED_BRANCH = null;
+
+      skipCustSearch = true;
+      custInput.value = "";
+      custInput.dispatchEvent(new Event("input", { bubbles: true }));
+      custInput.dispatchEvent(new Event("change", { bubbles: true }));
+
+      if (dp) {
+        dp.value = "";
+        dp.dispatchEvent(new Event("input", { bubbles: true }));
+        dp.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+
+      [
+        [/afm/i, /α\.?φ\.?μ/i],
+        [/doy/i, /δ\.?ο\.?υ/i],
+        [/address/i, /διευθυνσ/i],
+        [/city/i, /πολ/i],
+        [/zip/i, /tk/i, /τ\.?κ/i],
+        [/phone/i, /τηλεφ/i],
+        [/email/i]
+      ].forEach((pats) => {
+        const el = byMatch(pats);
+        if (el) {
+          el.value = "";
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      });
+
+      custMenu.style.display = "none";
+      branchMenu.style.display = "none";
+      custInput.focus();
+    };
+
+    const parent = custInput.parentElement;
+    if (parent && !parent.querySelector("[data-triton-clear-cust]")) {
+      parent.style.display = parent.style.display || "flex";
+      parent.style.alignItems = "stretch";
+      parent.style.gap = "6px";
+
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.setAttribute("data-triton-clear-cust", "1");
+      clearBtn.title = "Καθαρισμός πελάτη";
+      clearBtn.textContent = "×";
+      clearBtn.style.cssText = [
+        "background:#002d5c",
+        "color:#fff",
+        "border:1px solid #00b4d8",
+        "border-radius:6px",
+        "padding:0 12px",
+        "font-size:18px",
+        "line-height:1",
+        "cursor:pointer",
+        "flex:0 0 auto"
+      ].join(";");
+      clearBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        clearCustomer();
+      });
+      custInput.insertAdjacentElement("afterend", clearBtn);
+    }
+
+    const searchCustomers = async (q) => {
+      const clean = (q || "").trim();
+      if (clean.length < 2) {
+        custMenu.style.display = "none";
+        return;
+      }
+      const safe = clean.replace(/[%_,]/g, "");
+      const tenantId = window.TRITON_DIRECT?.getActiveTenantId?.();
+
+      let query = sb.from("customers").select("*");
+      if (tenantId) query = query.eq("tenant_id", tenantId);
+
+      const { data, error } = await query
+        .or(`name.ilike.%${safe}%,afm.ilike.%${safe}%`)
+        .limit(15);
+
+      if (error) {
+        console.warn("Triton customer search error:", error.message);
+        return;
+      }
+
+      custResults = data || [];
+      if (!custResults.length) {
+        custMenu.innerHTML = '<div style="padding:8px 12px;color:#666;">Δεν βρέθηκε πελάτης</div>';
+        posMenu(custMenu, custInput, 400);
+        custMenu.style.display = "block";
+        return;
+      }
+
+      custMenu.innerHTML = custResults
+        .map(
+          (c, i) => `
+          <div data-ci="${i}" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid #eef2f6;">
+            <div style="font-weight:600;color:#002d5c;">${c.name || "-"}</div>
+            <div style="font-size:11px;color:#555;">ΑΦΜ: ${c.afm || "-"} • Υποκ.: ${Array.isArray(c.branches) ? c.branches.length : 0}</div>
+          </div>
+        `
+        )
+        .join("");
+
+      custMenu.querySelectorAll("[data-ci]").forEach((el) => {
+        el.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          const chosen = custResults[Number(el.dataset.ci)];
+          if (chosen) fillCustomer(chosen);
+        });
+      });
+
+      posMenu(custMenu, custInput, 400);
+      custMenu.style.display = "block";
+    };
+
+    custInput.addEventListener("input", () => {
+      if (skipCustSearch) {
+        skipCustSearch = false;
+        return;
+      }
+      clearTimeout(custTimer);
+      custTimer = setTimeout(() => searchCustomers(custInput.value), 180);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (e.target !== custInput && !custMenu.contains(e.target) && !e.target.closest("[data-triton-clear-cust]")) {
+        custMenu.style.display = "none";
+      }
+    });
+  }
+
+  // 1. ΥΠΟΚΑΤΑΣΤΗΜΑΤΑ (#deliveryPoint)
+  const branchLabel = (b) => {
+    if (typeof b === "string") return b.trim();
+    const code = pick(b, ["code", "store_code", "branch_code", "id_code", "number"]);
+    const title = pick(b, ["name", "title", "branch_name", "label"]);
+    const addr = pick(b, ["address", "street", "addr"]);
+    const city = pick(b, ["city", "area", "municipality"]);
+    const zip = pick(b, ["zip", "postal_code", "tk"]);
+
+    const baseMain = title || addr;
+    const startsWithCode =
+      code && new RegExp("^" + code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b").test(baseMain);
+
+    const parts = [];
+    if (code && !startsWithCode) parts.push(code);
+    if (title) parts.push(title);
+    if (addr && addr !== title) parts.push(addr);
+
+    let line = parts.join(" ");
+    const extra = [city, zip].filter(Boolean).join(" ");
+    if (extra && !line.toLowerCase().includes(extra.toLowerCase())) {
+      line = line ? `${line} — ${extra}` : extra;
+    }
+    return line.trim();
+  };
+
+  const showBranches = (filterText = "") => {
+    if (!dp) return;
+    const cust = window.TRITON_SELECTED_CUSTOMER;
+    const list = Array.isArray(cust?.branches) ? cust.branches : [];
+    const q = filterText.trim().toLowerCase();
+
+    const matches = q
+      ? list.filter((b) => branchLabel(b).toLowerCase().includes(q) || JSON.stringify(b).toLowerCase().includes(q))
+      : list;
+
+    if (!matches.length) {
+      branchMenu.innerHTML = `<div style="padding:8px 12px;color:#666;">${
+        list.length ? "Δεν ταιριάζει υποκατάστημα" : "Δεν υπάρχουν καταχωρημένα υποκαταστήματα"
+      }</div>`;
+      posMenu(branchMenu, dp, 400);
+      branchMenu.style.display = "block";
+      return;
+    }
+
+    branchMenu.innerHTML = matches
+      .map(
+        (b, i) =>
+          `<div data-i="${i}" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid #eef2f6;color:#002d5c;">📌 ${branchLabel(b)}</div>`
+      )
+      .join("");
+
+    branchMenu.querySelectorAll("[data-i]").forEach((el) => {
+      el.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        const chosen = matches[Number(el.dataset.i)];
+        window.TRITON_SELECTED_BRANCH = chosen;
+        setVal(dp, branchLabel(chosen));
+        branchMenu.style.display = "none";
+      });
+    });
+
+    posMenu(branchMenu, dp, 400);
+    branchMenu.style.display = "block";
+  };
+
+  if (dp) {
+    dp.addEventListener("focus", () => showBranches(dp.value));
+    dp.addEventListener("click", () => showBranches(dp.value));
+    dp.addEventListener("input", () => showBranches(dp.value));
+  }
+
+  document.addEventListener("click", (e) => {
+    if (dp && e.target !== dp && !branchMenu.contains(e.target)) {
+      branchMenu.style.display = "none";
+    }
+  });
+
+  // 2. RESET ΦΟΡΜΑΣ, ΗΜΕΡΟΜΗΝΙΑ/ΩΡΑ & ΠΡΟΣΤΑΣΙΑ BFCACHE / ΕΚΤΥΠΩΣΗΣ
+  let printArmed = false;
+
+  const fillNowHeader = ({ onlyIfEmpty = false } = {}) => {
+    const now = new Date();
+    const dateEl = document.querySelector('input[type="date"]');
+    const timeEl = document.querySelector('input[type="time"]');
+
+    if (dateEl && (!onlyIfEmpty || !dateEl.value)) {
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      dateEl.value = `${yyyy}-${mm}-${dd}`;
+      dateEl.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    if (timeEl && (!onlyIfEmpty || !timeEl.value)) {
+      const hh = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+      timeEl.value = `${hh}:${min}`;
+      timeEl.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  };
+
+  const resetReceiptForm = ({ keepHeaderDate = false } = {}) => {
+    window.TRITON_SELECTED_CUSTOMER = undefined;
+    window.TRITON_SELECTED_BRANCH = undefined;
+
+    if (custMenu) custMenu.style.display = "none";
+    if (branchMenu) branchMenu.style.display = "none";
+
+    document.querySelectorAll("input:not([type='hidden']), textarea").forEach((el) => {
+      if (el.hasAttribute("data-keep-reset")) return;
+      if (keepHeaderDate && (el.type === "date" || el.type === "time")) return;
+      el.value = el.id === "inpAmount" ? "0.00" : "";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    const totalEl = document.getElementById("totalAmount");
+    if (totalEl) totalEl.textContent = "0,00 €";
+
+    if (!keepHeaderDate) fillNowHeader({ onlyIfEmpty: false });
+    document.dispatchEvent(new CustomEvent("triton:receipt-reset"));
+    document.dispatchEvent(new CustomEvent("triton:invoice-reset"));
+  };
+
+  window.TRITON_RESET_RECEIPT = resetReceiptForm;
+  window.TRITON_RESET_INVOICE = resetReceiptForm;
+
+  const applyNoAutocomplete = () => {
+    document.querySelectorAll("input, textarea").forEach((el) => {
+      el.setAttribute("autocomplete", "off");
+    });
+  };
+
+  const clearStaleReloadFields = () => {
+    applyNoAutocomplete();
+    if (window.TRITON_SELECTED_CUSTOMER) {
+      fillNowHeader({ onlyIfEmpty: true });
+      return;
+    }
+
+    const nameVal = (custInput?.value || "").trim();
+    const afmEl = Array.from(document.querySelectorAll("input")).find((el) =>
+      /afm|α\.?φ\.?μ/i.test(`${el.id} ${el.name} ${el.placeholder}`)
+    );
+    const hasStaleCustomer = !nameVal && Boolean((afmEl?.value || "").trim());
+
+    if (hasStaleCustomer) {
+      resetReceiptForm({ keepHeaderDate: false });
+    } else {
+      fillNowHeader({ onlyIfEmpty: true });
+    }
+  };
+
+  applyNoAutocomplete();
+  document.addEventListener("DOMContentLoaded", () => {
+    clearStaleReloadFields();
+    setTimeout(clearStaleReloadFields, 120);
+  });
+
+  window.addEventListener("load", () => {
+    clearStaleReloadFields();
+    setTimeout(clearStaleReloadFields, 250);
+  });
+
+  window.addEventListener("pageshow", () => {
+    clearStaleReloadFields();
+    setTimeout(clearStaleReloadFields, 120);
+  });
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button, a");
+    if (!btn) return;
+    if (/καταχωρησ.*εκτυπ|ολοκληρ.*εκτυπ|εκτύπωση/i.test(btn.textContent || "")) {
+      printArmed = true;
+    }
+  });
+
+  window.addEventListener("afterprint", () => {
+    if (!printArmed) return;
+    printArmed = false;
+    resetReceiptForm({ keepHeaderDate: false });
+  });
+})();
+</script>
+   <script>
+(function () {
+  const modal = document.getElementById("tritonBranchLedgerModal");
+  if (!modal) return;
+
+  const sb = window.TRITON_DIRECT?.sb || window.supabaseClient;
+  let currentCustomer = null;
+  let currentBranches = [];
+  let selectedBranch = null;
+  let currentEntries = [];
+  let selectedDoc = null;
+  let searchTimer = null;
+
+  const getTenantId = () =>
+    String(
+      window.TRITON_DIRECT?.getActiveTenantId?.() ||
+      document.getElementById("tritonBridgeTenant")?.value ||
+      window.TRITON_TENANT_ID ||
+      localStorage.getItem("TRITON_TENANT_ID") ||
+      ""
+    ).trim();
+
+  const fmtEur = (n) =>
+    Number(n || 0).toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+
+  const norm = (s) =>
+    String(s || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
+
+ const escHtml = (s) => {
+  const d = document.createElement("div");
+  d.textContent = String(s ?? "");
+  return d.innerHTML.replace(/"/g, "&quot;");
+};
+
+  const branchMeta = (b) => {
+    if (!b) return { id: "", code: "", title: "", address: "", city: "", zip: "", phone: "", email: "", manager: "", key: "" };
+    if (typeof b === "string") {
+      return { id: "", code: "", title: b, address: b, city: "", zip: "", phone: "", email: "", manager: "", key: norm(b) };
+    }
+    const id = String(b.id || b.branch_id || "").trim();
+    const code = String(b.code || b.store_code || b.branch_code || b.number || "").trim();
+    const title = String(b.name || b.title || b.branch_name || b.label || "").trim();
+    const address = String(b.address || b.street || b.addr || "").trim();
+    const city = String(b.city || b.area || b.municipality || "").trim();
+    const zip = String(b.zip || b.postal_code || b.tk || "").trim();
+    const phone = String(b.phone || b.tel || b.telephone || "").trim();
+    const email = String(b.email || b.mail || "").trim();
+    const manager = String(b.manager || b.director || b.contact || "").trim();
+    const key = norm([id, code, title, address, city].filter(Boolean).join(" "));
+    return { id, code, title, address, city, zip, phone, email, manager, key };
+  };
+
+  const branchOptionLabel = (b) => {
+    const m = branchMeta(b);
+    const parts = [];
+    if (m.code) parts.push(`[${m.code}]`);
+    if (m.title) parts.push(m.title);
+    const loc = [m.address, m.city, m.zip].filter(Boolean).join(", ");
+    if (loc) parts.push(`— ${loc}`);
+    return parts.join(" ") || "Υποκατάστημα";
+  };
+
+  const renderBranchCard = (b) => {
+    const m = branchMeta(b);
+    const setTxt = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val || "-";
+    };
+    setTxt("tblBCode", m.code);
+    setTxt("tblBAddr", [m.address, m.city, m.zip].filter(Boolean).join(", ") || m.title);
+    setTxt("tblBPhone", m.phone);
+    setTxt("tblBEmail", m.email);
+    setTxt("tblBManager", m.manager);
+  };
+
+  const updateModalTitle = () => {
+    const el = document.getElementById("tblTitle");
+    if (!el) return;
+    const m = branchMeta(selectedBranch);
+    const label = selectedBranch
+      ? `${m.code ? `[${m.code}] ` : ""}${m.title || m.address || "Υποκατάστημα"}`
+      : "Όλα τα Υποκαταστήματα";
+    el.textContent = `Καρτέλα Κινήσεων — ${label}`;
+  };
+
+  const syncDatalist = (list) => {
+    const dl = document.getElementById("tblBranchList");
+    if (!dl) return;
+    dl.innerHTML = (list || [])
+      .slice(0, 160)
+      .map((b) => `<option value="${escHtml(branchOptionLabel(b))}"></option>`)
+      .join("");
+  };
+
+  const scoreBranch = (b, q) => {
+    if (!q) return 0;
+    const m = branchMeta(b);
+    const code = norm(m.code);
+    const title = norm(m.title);
+    const addr = norm([m.address, m.city].filter(Boolean).join(" "));
+    const zip = norm(m.zip);
+    const isDigits = /^\d+$/.test(q);
+
+    if (isDigits) {
+      if (code === q) return 1000;
+      if (code.startsWith(q)) return 800;
+      if (code.includes(q)) return 600;
+      if (zip === q) return 120;
+      if (addr.includes(q)) return 80;
+      return -1;
+    }
+
+    if (title.startsWith(q)) return 700;
+    if (addr.includes(q)) return 500;
+    if (title.includes(q)) return 400;
+    if (code.includes(q)) return 300;
+    return -1;
+  };
+
+  const ensureResultsBox = () => {
+    const searchInput = document.getElementById("tblBranchSearch");
+    if (!searchInput) return null;
+    let box = document.getElementById("tblBranchResults");
+    if (box) return box;
+
+    const wrap = searchInput.parentElement;
+    if (wrap && getComputedStyle(wrap).position === "static") {
+      wrap.style.position = "relative";
+    }
+    box = document.createElement("div");
+    box.id = "tblBranchResults";
+    box.style.cssText =
+      "display:none;position:absolute;top:100%;left:0;right:42px;z-index:9999;max-height:260px;overflow:auto;background:#fff;border:1px solid #002d5c;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.15);margin-top:4px;";
+    (wrap || searchInput.parentNode).appendChild(box);
+    return box;
+  };
+
+  const hideResultsBox = () => {
+    const box = document.getElementById("tblBranchResults");
+    if (box) {
+      box.style.display = "none";
+      box.innerHTML = "";
+    }
+  };
+
+  const selectBranchAndRefresh = async (branch) => {
+    selectedBranch = branch || null;
+    window.TRITON_SELECTED_BRANCH = selectedBranch;
+    const searchInput = document.getElementById("tblBranchSearch");
+    if (searchInput && selectedBranch) {
+      searchInput.value = branchOptionLabel(selectedBranch);
+    }
+    hideResultsBox();
+    renderBranchCard(selectedBranch);
+    updateModalTitle();
+    currentEntries = await fetchBranchLedger();
+    renderLedger(currentEntries);
+  };
+
+  const renderSearchResults = (queryText = "") => {
+    const box = ensureResultsBox();
+    if (!box) return;
+    const q = norm(queryText);
+
+    if (!q) {
+      modal._filteredBranches = currentBranches;
+      hideResultsBox();
+      return;
+    }
+
+    const matches = currentBranches
+      .map((b) => ({ b, s: scoreBranch(b, q) }))
+      .filter((x) => x.s >= 0)
+      .sort((a, b) => b.s - a.s)
+      .slice(0, 30)
+      .map((x) => x.b);
+
+    modal._filteredBranches = matches;
+    syncDatalist(matches);
+
+    if (!matches.length) {
+      box.innerHTML = `<div style="padding:8px 10px;color:#64748b;font-size:13px;">Δεν βρέθηκε υποκατάστημα για "${escHtml(queryText)}".</div>`;
+      box.style.display = "block";
+      return;
+    }
+
+    box.innerHTML = matches
+      .map((b, i) => {
+        const m = branchMeta(b);
+        const line1 = `<strong>${escHtml(m.code || "-")}</strong> — ${escHtml(m.title || m.address || "Υποκατάστημα")}`;
+        const line2 = [m.address, m.city, m.zip].filter(Boolean).join(", ");
+        return `<div class="tbl-br-item" data-i="${i}" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid #e2e8f0;font-size:13px;color:#002d5c;">
+          <div>${line1}</div>
+          ${line2 ? `<div style="color:#475569;font-size:12px;">${escHtml(line2)}</div>` : ""}
+        </div>`;
+      })
+      .join("");
+
+    box.style.display = "block";
+
+    box.querySelectorAll(".tbl-br-item").forEach((el) => {
+      el.addEventListener("click", async () => {
+        const chosen = matches[Number(el.dataset.i)];
+        if (chosen) await selectBranchAndRefresh(chosen);
+      });
+    });
+  };
+
+  const populateBranchSelect = (filterText = "", { preserveSelection = true } = {}) => {
+    const sel = document.getElementById("tblBranchSelect");
+    const q = norm(filterText);
+    const list = q
+      ? currentBranches
+          .map((b) => ({ b, s: scoreBranch(b, q) }))
+          .filter((x) => x.s >= 0)
+          .sort((a, b) => b.s - a.s)
+          .map((x) => x.b)
+      : currentBranches;
+
+    modal._filteredBranches = list;
+    syncDatalist(list);
+
+    if (sel) {
+      const emptyOpt = `<option value="">— Επιλογή / Καθαρισμός υποκαταστήματος —</option>`;
+      const itemsOpt = list.map((b, i) => `<option value="${i}">${escHtml(branchOptionLabel(b))}</option>`).join("");
+      sel.innerHTML = emptyOpt + (list.length ? itemsOpt : `<option value="" disabled>Δεν βρέθηκε υποκατάστημα</option>`);
+    }
+
+    if (!preserveSelection) {
+      selectedBranch = null;
+      if (sel) sel.value = "";
+      renderBranchCard(null);
+      return;
+    }
+
+    if (selectedBranch && list.length) {
+      const currentKey = branchMeta(selectedBranch).key;
+      const idx = list.findIndex((b) => branchMeta(b).key === currentKey);
+      if (idx >= 0) {
+        if (sel) sel.value = String(idx);
+        selectedBranch = list[idx];
+      } else if (!q) {
+        if (sel) sel.value = "";
+        selectedBranch = null;
+      }
+    } else if (!preserveSelection) {
+      selectedBranch = null;
+      if (sel) sel.value = "";
+    }
+
+    renderBranchCard(selectedBranch);
+  };
+
+  const matchesInvoiceBranch = (inv, branch) => {
+    if (!branch) return true;
+    const bm = branchMeta(branch);
+    if (bm.id && inv.branch_id && String(inv.branch_id) === bm.id) return true;
+
+    const invBranch = norm([
+      inv.branch_code,
+      inv.branch_name,
+      inv.delivery_point
+    ].filter(Boolean).join(" "));
+    if (!invBranch) return false;
+    if (bm.code && invBranch.includes(norm(bm.code))) return true;
+    if (bm.title && invBranch.includes(norm(bm.title))) return true;
+    if (bm.address && invBranch.includes(norm(bm.address))) return true;
+    return false;
+  };
+
+  const fetchBranchLedger = async () => {
+    const tenantId = getTenantId();
+    if (!sb || !currentCustomer || !tenantId) return [];
+
+    const from = document.getElementById("tblFrom")?.value || "";
+    const to = document.getElementById("tblTo")?.value || "";
+
+    let q = sb.from("invoices").select("*").eq("tenant_id", tenantId).limit(400);
+    if (currentCustomer.afm) q = q.eq("customer_afm", currentCustomer.afm);
+    else if (currentCustomer.id) q = q.eq("customer_id", currentCustomer.id);
+    if (from) q = q.gte("issue_date", from);
+    if (to) q = q.lte("issue_date", to);
+
+    const { data, error } = await q;
+    if (error || !Array.isArray(data)) return [];
+
+    const filtered = data.filter((inv) => matchesInvoiceBranch(inv, selectedBranch));
+    let running = 0, purchases = 0, returnsSum = 0;
+
+    const entries = filtered.map((inv) => {
+      const amt = Number(inv.grand_total ?? inv.gross_total ?? inv.total_amount ?? inv.total ?? 0);
+      const isReceiptOrCredit = /πιστωτ|επιστρ|εισπραξ/i.test(String(inv.doc_type || ""));
+      const debit = isReceiptOrCredit ? 0 : amt;
+      const credit = isReceiptOrCredit ? amt : 0;
+      purchases += debit;
+      returnsSum += credit;
+      running += debit - credit;
+
+      return {
+        id: inv.id,
+        date: (inv.issue_date || inv.created_at || "").slice(0, 10) || "-",
+        desc: inv.doc_number ? `Παραστατικό #${inv.doc_number}` : (inv.notes || "Κίνηση"),
+        type: inv.doc_type || "ΤΙΜΟΛΟΓΙΟ",
+        debit,
+        credit,
+        balance: running,
+        raw: inv
+      };
+    });
+
+    const setSum = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = fmtEur(val);
+    };
+    setSum("tblPurchases", purchases);
+    setSum("tblReturns", returnsSum);
+    setSum("tblTurnover", purchases - returnsSum);
+    setSum("tblBalance", running);
+
+    return entries;
+  };
+
+  const renderLedger = (entries) => {
+    const tbody = document.getElementById("tblRows");
+    if (!tbody) return;
+    if (!entries.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">Δεν υπάρχουν κινήσεις για το υποκατάστημα.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = entries.map((e, i) => `
+      <tr class="tbl-row" data-i="${i}">
+        <td class="tbl-no-print"><input type="checkbox" class="tbl-chk" data-i="${i}"></td>
+        <td>${escHtml(e.date)}</td>
+        <td>${escHtml(e.desc)}</td>
+        <td>${escHtml(e.type)}</td>
+        <td>${e.debit ? fmtEur(e.debit) : "-"}</td>
+        <td>${e.credit ? fmtEur(e.credit) : "-"}</td>
+        <td><strong>${fmtEur(e.balance)}</strong></td>
+      </tr>
+    `).join("");
+
+    tbody.querySelectorAll("tr.tbl-row").forEach((tr) => {
+      tr.addEventListener("click", (ev) => {
+        if (ev.target.classList.contains("tbl-chk")) return;
+        const item = entries[Number(tr.dataset.i)];
+        if (!item) return;
+        selectedDoc = item;
+        const docBox = document.getElementById("tblDocBox");
+        const docTitle = document.getElementById("tblDocTitle");
+        const docPreview = document.getElementById("tblDocPreview");
+        if (docBox) docBox.style.display = "block";
+        if (docTitle) docTitle.textContent = `${item.type} — ${item.desc} (${item.date})`;
+        if (docPreview) docPreview.textContent = JSON.stringify(item.raw, null, 2);
+      });
+    });
+  };
+
+  const openBranchLedger = async () => {
+    if (!getTenantId()) return alert("Επιλέξτε πρώτα ενοικιαστή.");
+    const cust = window.TRITON_SELECTED_CUSTOMER || {
+      name: document.getElementById("custName")?.value?.trim() || "",
+      afm: document.getElementById("custAfm")?.value?.trim() || "",
+      branches: []
+    };
+    if (!cust.name && !cust.afm && !cust.id) return alert("Επιλέξτε πρώτα πελάτη.");
+
+    currentCustomer = cust;
+    currentBranches = Array.isArray(cust.branches) ? cust.branches : [];
+    selectedBranch = window.TRITON_SELECTED_BRANCH || null;
+    selectedDoc = null;
+
+    const docBox = document.getElementById("tblDocBox");
+    if (docBox) docBox.style.display = "none";
+    const searchEl = document.getElementById("tblBranchSearch");
+    if (searchEl) searchEl.value = selectedBranch ? branchOptionLabel(selectedBranch) : "";
+    hideResultsBox();
+    const metaEl = document.getElementById("tblCustomerMeta");
+    if (metaEl) metaEl.textContent = `Πελάτης: ${cust.name || "-"} | ΑΦΜ: ${cust.afm || "-"}`;
+
+    populateBranchSelect("", { preserveSelection: Boolean(selectedBranch) });
+    updateModalTitle();
+
+    modal.classList.add("open");
+    currentEntries = await fetchBranchLedger();
+    renderLedger(currentEntries);
+  };
+
+  const printModal = () => {
+    document.body.classList.add("tbl-printing");
+    const cleanup = () => {
+      document.body.classList.remove("tbl-printing");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
+  };
+
+  const dispatchBranchGmail = async ({ subject, body, doc = null, lang = "el" }) => {
+    const tenant_id = getTenantId();
+    const endpoint = window.TRITON_GMAIL_ENDPOINT || "";
+    if (!tenant_id) return alert("Λείπει ο ενοικιαστής (tenant_id).");
+    if (!endpoint) return alert("Δεν έχει οριστεί το TRITON_GMAIL_ENDPOINT.");
+
+    const m = branchMeta(selectedBranch);
+    const defaultTo = m.email || document.getElementById("custEmail")?.value?.trim() || "";
+    const raw = window.prompt("Email παραλήπτη καταστήματος (ή πολλά με κόμμα):", defaultTo);
+    if (raw === null) return;
+
+    const to = raw.split(",").map((s) => s.trim()).filter(Boolean);
+    if (!to.length) return alert("Δεν έδωσες έγκυρο email.");
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tenant_id,
+        to: to.length === 1 ? to[0] : to,
+        subject,
+        body,
+        lang,
+        customer: { name: currentCustomer?.name || "", afm: currentCustomer?.afm || "" },
+        branch: m,
+        document: doc ? { id: doc.id, type: doc.type, date: doc.date, desc: doc.desc } : null
+      })
+    });
+
+    if (!res.ok) return alert("Σφάλμα αποστολής Gmail: " + (await res.text().catch(() => res.status)));
+    alert("Στάλθηκε μέσω Gmail.");
+  };
+
+  window.TRITON_OPEN_BRANCH_LEDGER = openBranchLedger;
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button, a");
+    if (!btn) return;
+    const t = (btn.textContent || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (/καρτελα\s*κινησεων/i.test(t)) {
+      e.preventDefault();
+      openBranchLedger();
+    }
+  });
+
+  document.getElementById("tblCloseBtn")?.addEventListener("click", () => {
+    hideResultsBox();
+    modal.classList.remove("open");
+  });
+  document.getElementById("tblPrintBtn")?.addEventListener("click", printModal);
+
+  const searchInput = document.getElementById("tblBranchSearch");
+  let clearBtn = document.getElementById("tblBranchClearBtn");
+  if (searchInput && !clearBtn) {
+    clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.id = "tblBranchClearBtn";
+    clearBtn.textContent = "×";
+    clearBtn.title = "Καθαρισμός υποκαταστήματος";
+    clearBtn.style.cssText = "margin-left:4px;padding:4px 8px;border:1px solid #002d5c;background:#f0f9ff;color:#002d5c;border-radius:6px;cursor:pointer;";
+    searchInput.insertAdjacentElement("afterend", clearBtn);
+  }
+
+  clearBtn?.addEventListener("click", async () => {
+    clearTimeout(searchTimer);
+    if (searchInput) searchInput.value = "";
+    hideResultsBox();
+    await selectBranchAndRefresh(null);
+  });
+
+  searchInput?.addEventListener("input", (e) => {
+    clearTimeout(searchTimer);
+    const val = e.target.value;
+    searchTimer = setTimeout(async () => {
+      renderSearchResults(val);
+      if (!val.trim()) {
+        await selectBranchAndRefresh(null);
+      }
+    }, 180);
+  });
+
+  searchInput?.addEventListener("keydown", async (e) => {
+    if (e.key === "Escape") {
+      hideResultsBox();
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const first = (modal._filteredBranches || [])[0];
+      if (first) await selectBranchAndRefresh(first);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    const box = document.getElementById("tblBranchResults");
+    if (!box) return;
+    if (!e.target.closest("#tblBranchResults") && e.target !== searchInput) {
+      hideResultsBox();
+    }
+  });
+
+  document.getElementById("tblBranchSelect")?.addEventListener("change", async (e) => {
+    const list = modal._filteredBranches || currentBranches;
+    const rawVal = e.target.value;
+    const chosen = rawVal === "" ? null : (list[Number(rawVal)] || null);
+    await selectBranchAndRefresh(chosen);
+  });
+
+  document.getElementById("tblFilterBtn")?.addEventListener("click", async () => {
+    currentEntries = await fetchBranchLedger();
+    renderLedger(currentEntries);
+  });
+
+  document.getElementById("tblSelectAllBtn")?.addEventListener("click", () => {
+    const chks = [...document.querySelectorAll(".tbl-chk")];
+    const all = chks.length && chks.every((c) => c.checked);
+    chks.forEach((c) => { c.checked = !all; });
+  });
+
+  document.getElementById("tblExportSel")?.addEventListener("change", (e) => {
+    const mode = e.target.value;
+    if (!mode) return;
+    if (mode === "pdf") {
+      printModal();
+    } else if (mode === "excel") {
+      const checked = [...document.querySelectorAll(".tbl-chk:checked")].map((c) => currentEntries[Number(c.dataset.i)]);
+      const rows = checked.length ? checked : currentEntries;
+      const csv = ["Ημερομηνία;Περιγραφή;Τύπος;Αγορές;Επιστροφές;Υπόλοιπο"]
+        .concat(rows.map((r) => [r.date, r.desc, r.type, r.debit, r.credit, r.balance].join(";")))
+        .join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+      const code = branchMeta(selectedBranch).code || "ypokatastima";
+      a.download = `kartela_${currentCustomer?.afm || "pelatis"}_${code}.csv`;
+      a.click();
+    }
+    e.target.value = "";
+  });
+
+  document.getElementById("tblEmailBranchBtn")?.addEventListener("click", () => {
+    const m = branchMeta(selectedBranch);
+    dispatchBranchGmail({
+      subject: `Καρτέλα Κινήσεων — ${currentCustomer?.name || ""} (${m.code || m.title || ""})`,
+      body: `Διεύθυνση: ${m.address || "-"} ${m.city || ""}\nΤηλ: ${m.phone || "-"}\nΔιευθυντής: ${m.manager || "-"}\nΤζίρος: ${document.getElementById("tblTurnover")?.textContent || "0,00 €"}\nΥπόλοιπο: ${document.getElementById("tblBalance")?.textContent || "0,00 €"}`
+    });
+  });
+
+  document.getElementById("tblDocMailBtn")?.addEventListener("click", () => {
+    if (!selectedDoc) return alert("Επιλέξτε πρώτα παραστατικό.");
+    const m = branchMeta(selectedBranch);
+    dispatchBranchGmail({
+      lang: document.getElementById("tblDocLang")?.value || "el",
+      doc: selectedDoc,
+      subject: `${selectedDoc.type} — ${selectedDoc.desc} (${m.code || m.title || ""})`,
+      body: `Πελάτης: ${currentCustomer?.name || ""}\nΥποκατάστημα: ${branchOptionLabel(selectedBranch)}\nΗμερομηνία: ${selectedDoc.date}\nΑξία: ${fmtEur(selectedDoc.debit || selectedDoc.credit)}`
+    });
+  });
+
+  document.getElementById("tblDocDownloadBtn")?.addEventListener("click", () => {
+    const lang = document.getElementById("tblDocLang")?.value || "el";
+    const w = window.open("", "_blank");
+    if (!w) return;
+    const heading = lang === "en" ? "Branch Document" : "Παραστατικό Υποκαταστήματος";
+    const previewText = document.getElementById("tblDocPreview")?.textContent || "";
+    w.document.write(`
+      <html><head><title>${heading}</title></head><body style="font-family:Arial,sans-serif;padding:24px;color:#002d5c;">
+        <h2>${heading} — ${branchOptionLabel(selectedBranch)}</h2>
+        <pre style="white-space:pre-wrap;background:#f0f9ff;padding:14px;border-radius:6px;">${previewText}</pre>
+        <script>window.print();<\/script>
+      </body></html>
+    `);
+    w.document.close();
+  });
+})();
+</script>
+ <script>
+(function () {
+  let cachedCustomers = [];
+  let applying = false;
+
+  const origLoad = window.loadTenantCustomers;
+  if (typeof origLoad === "function" && !origLoad.__tritonWrapped) {
+    const wrapped = async function (client, tenantId) {
+      const sb =
+        client ||
+        window.TRITON_DIRECT?.sb ||
+        window.supabaseClient ||
+        (typeof window.getSupabaseClient === "function" ? window.getSupabaseClient() : null);
+
+      const tid =
+        tenantId ||
+        window.TRITON_DIRECT?.getActiveTenantId?.() ||
+        window.TRITON_TENANT_ID ||
+        localStorage.getItem("TRITON_TENANT_ID") ||
+        localStorage.getItem("triton_tenant_id");
+
+      const res = await origLoad.call(this, sb, tid);
+      if (Array.isArray(res) && res.length) cachedCustomers = res;
+      return res;
+    };
+    wrapped.__tritonWrapped = true;
+    window.loadTenantCustomers = wrapped;
+  }
+
+  function closeTritonCustDropdown() {
+    const dd = document.getElementById("tritonCustDropdown");
+    if (!dd) return;
+    dd.style.setProperty("display", "none", "important");
+  }
+  window.closeTritonCustDropdown = closeTritonCustDropdown;
+
+  const origApply = window.tritonApplyCustomerToForm;
+  window.tritonApplyCustomerToForm = function (c) {
+    if (!c || applying) return;
+    applying = true;
+    try {
+      if (typeof origApply === "function") {
+        origApply.call(this, c);
+      }
+      const map = {
+        custName: c.name || c.company_name || "",
+        custAfm: c.afm || c.vat || "",
+        custDoy: c.doy || c.tax_office || "",
+        custAddress: c.address || c.street || "",
+        custCity: c.city || c.area || "",
+        custZip: c.zip || c.postal_code || c.tk || "",
+        custPhone: c.phone || c.tel || "",
+        custEmail: c.email || "",
+        custJob: c.job || c.activity || c.profession || ""
+      };
+      Object.entries(map).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const clean = String(val).trim();
+        if (el.value !== clean) {
+          el.value = clean;
+          if (id !== "custName") {
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        }
+      });
+    } finally {
+      setTimeout(() => {
+        closeTritonCustDropdown();
+        applying = false;
+      }, 80);
+    }
+  };
+
+  async function refreshCache() {
+    if (typeof window.loadTenantCustomers !== "function") return cachedCustomers;
+    try {
+      const sb = window.TRITON_DIRECT?.sb || window.supabaseClient;
+      const tid = window.TRITON_DIRECT?.getActiveTenantId?.();
+      const res = await window.loadTenantCustomers(sb, tid);
+      if (Array.isArray(res) && res.length) cachedCustomers = res;
+    } catch (_) {}
+    return cachedCustomers;
+  }
+
+  async function syncByName(rawName) {
+    if (applying) return;
+    const q = String(rawName || "").trim().toLowerCase();
+    if (!q) return;
+
+    let list = cachedCustomers;
+    if (!list.length) list = await refreshCache();
+
+    const match =
+      list.find(c => String(c.name || "").trim().toLowerCase() === q) ||
+      list.find(c => String(c.afm || "").trim() === q);
+
+    if (match) {
+      window.tritonApplyCustomerToForm(match);
+    }
+  }
+
+  const dd = document.getElementById("tritonCustDropdown");
+  if (dd && !dd.__tritonBound) {
+    dd.__tritonBound = true;
+    dd.addEventListener("click", () => {
+      setTimeout(() => {
+        const val = document.getElementById("custName")?.value;
+        syncByName(val);
+      }, 60);
+    }, true);
+  }
+
+  const custName = document.getElementById("custName");
+  if (custName && !custName.__tritonBound) {
+    custName.__tritonBound = true;
+    custName.addEventListener("change", () => syncByName(custName.value));
+    custName.addEventListener("focus", () => {
+      if (!cachedCustomers.length) refreshCache();
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    const el = document.getElementById("tritonCustDropdown");
+    const inp = document.getElementById("custName");
+    if (el && !el.contains(e.target) && e.target !== inp) {
+      closeTritonCustDropdown();
+    }
+  }, true);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeTritonCustDropdown();
+  });
+})();
+</script>
+
+<script>
+(function () {
+  function fillReceiptDate() {
+    const el = document.getElementById("invoiceDate");
+    if (!el || el.value) return;
+
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    el.value = `${yyyy}-${mm}-${dd}`;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  window.fillReceiptDate = fillReceiptDate;
+
+  fillReceiptDate();
+  document.addEventListener("DOMContentLoaded", fillReceiptDate);
+  window.addEventListener("load", () => setTimeout(fillReceiptDate, 200));
+  document.addEventListener("triton:receipt-reset", () => setTimeout(fillReceiptDate, 50));
+})();
+</script>
+    
+ <style>
+  #custName {
+    min-height: 46px !important;
+    padding: 10px 14px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    color: #002d5c !important;
+    background-color: #f0fbff !important;
+    border: 2px solid #00b4d8 !important;
+    border-radius: 8px !important;
+    box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.14) !important;
+  }
+
+  #custName:focus {
+    background-color: #ffffff !important;
+    border-color: #002d5c !important;
+    box-shadow: 0 0 0 3px rgba(0, 45, 92, 0.18) !important;
+    outline: none !important;
+  }
+</style>
+ <script>
+(() => {
+  const modal = document.getElementById("tritonNewCustomerModal");
+  if (!modal) return;
+
+  const sb = window.TRITON_DIRECT?.sb || window.supabaseClient || window.sb;
+  const $ = (id) => document.getElementById(id);
+
+  const MYDATA_FN_URL =
+    window.TRITON_MYDATA_ENDPOINT ||
+    (window.SUPABASE_URL
+      ? `${window.SUPABASE_URL.replace(/\/+$/, "")}/functions/v1/mydata-afm`
+      : "https://pizzmczynytsfqlxnttbv.supabase.co/functions/v1/mydata-afm");
+
+  const getTenantId = async () => {
+    const direct =
+      window.TRITON_DIRECT?.getActiveTenantId?.() ||
+      window.TRITON_TENANT_ID ||
+      localStorage.getItem("TRITON_TENANT_ID") ||
+      localStorage.getItem("triton_active_tenant_id") ||
+      "";
+    if (direct) return String(direct).trim();
+
+    if (sb?.auth?.getUser) {
+      const { data } = await sb.auth.getUser();
+      const u = data?.user;
+      const metaId = u?.app_metadata?.tenant_id || u?.user_metadata?.tenant_id || "";
+      if (metaId) return String(metaId).trim();
+    }
+    return "";
+  };
+
+  const setVal = (id, v = "") => {
+    const el = $(id);
+    if (!el) return;
+    el.value = v ?? "";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  const setStatus = (msg, isErr = false) => {
+    let st = $("tncStatus");
+    if (!st) {
+      const btn = $("tncLookupBtn");
+      if (!btn?.parentElement) return;
+      st = document.createElement("div");
+      st.id = "tncStatus";
+      st.style.cssText = "font-size:12px;margin-top:6px;font-weight:600;";
+      btn.parentElement.insertAdjacentElement("afterend", st);
+    }
+    st.textContent = msg;
+    st.style.color = isErr ? "#8b1e1e" : "#002d5c";
+  };
+
+  const notifyCustomersHtmlUpdated = (tenantId, customer) => {
+    const syncPayload = {
+      source: "triton_eispraxi",
+      type: "customer_upserted",
+      ts: Date.now(),
+      tenant_id: tenantId,
+      customer
+    };
+
+    try {
+      localStorage.setItem(`triton_customers_last_sync_${tenantId}`, JSON.stringify(syncPayload));
+      localStorage.setItem("triton_customers_sync_event", JSON.stringify(syncPayload));
+    } catch (_) {}
+
+    try {
+      if ("BroadcastChannel" in window) {
+        const ch = new BroadcastChannel(`triton_customers_sync_${tenantId}`);
+        ch.postMessage(syncPayload);
+        ch.close();
+      }
+    } catch (_) {}
+
+    try {
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage(syncPayload, "*");
+      }
+      window.parent?.postMessage?.(syncPayload, "*");
+    } catch (_) {}
+  };
+
+  const clearModal = () => {
+    [
+      "mydataAfmSearch", "tncName", "tncJob", "tncAfm",
+      "tncDoy", "tncAddress", "tncCity", "tncZip", "tncPhone", "tncEmail"
+    ].forEach((id) => setVal(id, ""));
+    setStatus("");
+    setTimeout(() => $("mydataAfmSearch")?.focus(), 30);
+  };
+
+  const openModal = () => {
+    clearModal();
+    modal.classList.add("open");
+    modal.style.display = "flex";
+    modal.style.visibility = "visible";
+    setTimeout(() => $("mydataAfmSearch")?.focus(), 40);
+  };
+
+  document.getElementById("btnNewCustomer")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    openModal();
+  });
+
+  const fillFields = (d, afm) => {
+    setVal("tncName", d.name || d.legal_name || d.onomasia || "");
+    setVal("tncJob", d.job || d.activity || d.kad_descr || "");
+    setVal("tncAfm", afm);
+    setVal("tncDoy", d.doy || d.doy_descr || "");
+    setVal("tncAddress", d.address || d.street || "");
+    setVal("tncCity", d.city || d.postal_area || "");
+    setVal("tncZip", d.zip || d.postal_code || "");
+    setVal("tncPhone", d.phone || "");
+    setVal("tncEmail", d.email || "");
+  };
+
+  let searching = false;
+  const lookupAfm = async () => {
+    if (searching) return;
+    const btn = $("tncLookupBtn");
+
+    const tenantId = await getTenantId();
+    if (!tenantId) {
+      setStatus("Δεν βρέθηκε το ID του ενοικιαστή.", true);
+      return;
+    }
+
+    const afm = ($("mydataAfmSearch")?.value || $("tncAfm")?.value || "").replace(/\D/g, "");
+    if (afm.length !== 9) {
+      setStatus("Βάλε έγκυρο 9ψήφιο ΑΦΜ.", true);
+      return;
+    }
+
+    searching = true;
+    if (btn) btn.disabled = true;
+    setVal("tncAfm", afm);
+    setStatus("Αναζήτηση...");
+
+    try {
+      if (sb) {
+        const { data } = await sb
+          .from("customers")
+          .select("*")
+          .eq("tenant_id", tenantId)
+          .eq("afm", afm)
+          .limit(1);
+
+        if (data?.[0]) {
+          fillFields(data[0], afm);
+          setStatus("Βρέθηκε στους πελάτες σου.");
+          return;
+        }
+      }
+
+      if (!MYDATA_FN_URL || !sb?.auth?.getSession) {
+        setStatus("Δεν βρέθηκε στους πελάτες. Συμπλήρωσε χειροκίνητα.", true);
+        return;
+      }
+
+      const { data: sessData } = await sb.auth.getSession();
+      const token = sessData?.session?.access_token;
+      if (!token) {
+        setStatus("Απαιτείται σύνδεση χρήστη.", true);
+        return;
+      }
+
+      const apikey =
+        window.SUPABASE_ANON_KEY ||
+        sb?.supabaseKey ||
+        sb?.headers?.apikey ||
+        "";
+
+      const res = await fetch(MYDATA_FN_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          ...(apikey ? { apikey } : {}),
+        },
+        body: JSON.stringify({ afm, tenant_id: tenantId }),
+      });
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.data) {
+        setStatus(json?.error || "Δεν βρέθηκαν στοιχεία από myDATA. Συμπλήρωσε χειροκίνητα.", true);
+        return;
+      }
+
+      fillFields(json.data, afm);
+      setStatus("Συμπληρώθηκε από το myDATA της επιχείρησης.");
+    } catch (err) {
+      console.warn("mydata-afm error:", err);
+      setStatus("Σφάλμα αναζήτησης myDATA. Συμπλήρωσε χειροκίνητα.", true);
+    } finally {
+      searching = false;
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  $("tncLookupBtn")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    lookupAfm();
+  });
+
+  $("tncApplyBtn")?.addEventListener(
+    "click",
+    async (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const tenantId = await getTenantId();
+      if (!tenantId) {
+        setStatus("Λείπει το ID του ενοικιαστή.", true);
+        return;
+      }
+
+      const afm = ($("tncAfm")?.value || $("mydataAfmSearch")?.value || "").replace(/\D/g, "");
+      const name = ($("tncName")?.value || "").trim();
+      if (!afm || !name) {
+        setStatus("Απαιτείται ΑΦΜ και Επωνυμία.", true);
+        return;
+      }
+
+      const payload = {
+        tenant_id: tenantId,
+        afm,
+        name,
+        job: ($("tncJob")?.value || "").trim(),
+        doy: ($("tncDoy")?.value || "").trim(),
+        address: ($("tncAddress")?.value || "").trim(),
+        city: ($("tncCity")?.value || "").trim(),
+        zip: ($("tncZip")?.value || "").trim(),
+        phone: ($("tncPhone")?.value || "").trim(),
+        email: ($("tncEmail")?.value || "").trim()
+      };
+
+      let saved = payload;
+      if (sb) {
+        const { data: existing } = await sb
+          .from("customers")
+          .select("id, name, afm")
+          .eq("tenant_id", tenantId)
+          .eq("afm", afm)
+          .limit(1)
+          .maybeSingle();
+
+        if (existing) {
+          alert(`⚠️ Ο πελάτης με ΑΦΜ ${afm} (${existing.name}) είναι ήδη αποθηκευμένος. Θα ενημερωθούν τα στοιχεία του.`);
+        }
+
+        const { data, error } = await sb
+          .from("customers")
+          .upsert(payload, { onConflict: "tenant_id,afm" })
+          .select("*")
+          .single();
+
+        if (error) {
+          setStatus("Σφάλμα αποθήκευσης: " + error.message, true);
+          return;
+        }
+        if (data) saved = data;
+      }
+
+      window.TRITON_SELECTED_CUSTOMER = saved;
+      window.TRITON_SELECTED_BRANCH = null;
+
+      if (typeof window.tritonApplyCustomerToForm === "function") {
+        window.tritonApplyCustomerToForm(saved);
+      } else {
+        setVal("custName", saved.name || "");
+        setVal("custAfm", saved.afm || "");
+        setVal("custDoy", saved.doy || "");
+        setVal("custAddress", saved.address || "");
+        setVal("custCity", saved.city || "");
+        setVal("custZip", saved.zip || "");
+        setVal("custPhone", saved.phone || "");
+        setVal("custEmail", saved.email || "");
+      }
+
+      notifyCustomersHtmlUpdated(tenantId, saved);
+
+      modal.classList.remove("open");
+      modal.style.display = "none";
+    },
+    true
+  );
+})();
+</script>
+<script>
+(function () {
+  const sb = window.TRITON_DIRECT?.sb || window.supabaseClient || window.sb || window.supabase;
+
+  const getActiveTenantId = () =>
+    String(
+      window.TRITON_DIRECT?.getActiveTenantId?.() ||
+      document.getElementById("tritonBridgeTenant")?.value ||
+      window.TRITON_TENANT_ID ||
+      localStorage.getItem("TRITON_TENANT_ID") ||
+      localStorage.getItem("triton_active_tenant_id") ||
+      ""
+    ).trim();
+
+  const state = {
+    customersCache: new Map(),
+    branchesCache: new Map(),
+    customerOptions: new Map()
+  };
+
+  const norm = (v) => (v || "").toString().trim().toLowerCase().replace(/\s+/g, " ");
+  const stripAccents = (v) =>
+    (v || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const digitsOnly = (v) => (v || "").toString().replace(/\D+/g, "").trim();
+  const notifyDup = (msg) => alert("⚠️ " + msg);
+
+  function closeModal() {
+    const modal = document.getElementById("tritonBranchModal");
+    if (!modal) return;
+    const box = modal.querySelector("#newCustomerBox");
+    if (box) box.style.display = "none";
+    const search = modal.querySelector("#branchCustomerSearch");
+    if (search) search.value = "";
+    const afmSearch = modal.querySelector("#branchAfmSearch");
+    if (afmSearch) afmSearch.value = "";
+    modal.style.setProperty("display", "none", "important");
+    modal.style.setProperty("visibility", "hidden", "important");
+    modal.style.setProperty("pointer-events", "none", "important");
+    document.body.style.overflow = "";
+  }
+
+  function openModalEl(modal) {
+    modal.style.setProperty("display", "flex", "important");
+    modal.style.setProperty("visibility", "visible", "important");
+    modal.style.setProperty("pointer-events", "auto", "important");
+    document.body.style.overflow = "hidden";
+  }
+
+  function extractAfm(id, label) {
+    const cached = Array.from(state.customersCache.values()).find((c) => String(c.id) === String(id));
+    if (cached?.afm) return digitsOnly(cached.afm);
+    const match = (label || "").match(/\((\d{7,12})\)\s*$/);
+    return match ? match[1] : "";
+  }
+
+  function renderCustomerOptions(nameFilter = "", afmFilter = "", preferredId = "") {
+    const select = document.getElementById("branchCustomerSelect");
+    if (!select) return;
+
+    const qName = stripAccents(nameFilter);
+    const qAfm = digitsOnly(afmFilter);
+
+    const list = Array.from(state.customerOptions.entries())
+      .filter(([id, label]) => {
+        const okName = !qName || stripAccents(label).includes(qName);
+        const afm = extractAfm(id, label);
+        const okAfm = !qAfm || afm.includes(qAfm);
+        return okName && okAfm;
+      })
+      .sort((a, b) => a[1].localeCompare(b[1], "el", { sensitivity: "base" }));
+
+    const currentId = preferredId || select.value;
+    select.innerHTML = `<option value="">-- Επιλέξτε Πελάτη / Αλυσίδα (${list.length}) --</option>`;
+
+    list.forEach(([id, label]) => {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = label;
+      opt.dataset.afm = extractAfm(id, label);
+      if (String(id) === String(currentId)) opt.selected = true;
+      select.appendChild(opt);
+    });
+
+    if ((qName || qAfm) && list.length === 1) {
+      select.value = list[0][0];
+    }
+  }
+
+  function ensureModal() {
+    let modal = document.getElementById("tritonBranchModal");
+    if (
+      modal &&
+      (!modal.querySelector("#branchManager") ||
+        !modal.querySelector("#branchCustomerSearch") ||
+        !modal.querySelector("#branchAfmSearch"))
+    ) {
+      modal.remove();
+      modal = null;
+    }
+    if (modal) return modal;
+
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div id="tritonBranchModal" style="display:none; position:fixed; inset:0; background:rgba(0,45,92,0.72); z-index:2147483647; align-items:center; justify-content:center; padding:18px; overflow:auto;">
+        <div id="tritonBranchCard" style="width:96vw; max-width:1180px; min-height:76vh; max-height:94vh; overflow-y:auto; background:#ffffff; border:3px solid #002d5c; border-radius:14px; box-shadow:0 24px 65px rgba(0,45,92,0.48); font-family:inherit; color:#002d5c; display:flex; flex-direction:column;">
+          <div style="background:#002d5c; color:#ffffff; padding:18px 26px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:5;">
+            <strong style="font-size:21px; letter-spacing:0.3px;">🏢 Νέο Υποκατάστημα Αλυσίδας / Πελάτη</strong>
+            <button type="button" id="btnCloseBranchModal" aria-label="Κλείσιμο" style="background:#0077b6; color:#ffffff; border:1.5px solid #00b4d8; border-radius:8px; padding:8px 18px; cursor:pointer; font-weight:700; font-size:16px;">✕</button>
+          </div>
+
+          <form id="tritonBranchForm" style="padding:28px; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:18px; font-size:15px; flex:1; align-content:start;">
+            <div style="grid-column:1 / -1;">
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:7px;">Πελάτης / Αλυσίδα *</label>
+              <div style="display:flex; gap:12px; align-items:flex-start;">
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <input type="text" id="branchCustomerSearch" autocomplete="off" placeholder="🔍 Αναζήτηση πελάτη / αλυσίδας..." style="width:100%; height:44px; border:1.5px solid #00b4d8; border-radius:9px; padding:0 14px; font-size:15px; background:#f0f9ff; color:#002d5c; box-sizing:border-box;">
+                    <input type="text" id="branchAfmSearch" inputmode="numeric" autocomplete="off" placeholder="🔢 Αναζήτηση / επιλογή με ΑΦΜ..." style="width:100%; height:44px; border:1.5px solid #00b4d8; border-radius:9px; padding:0 14px; font-size:15px; background:#f0f9ff; color:#002d5c; box-sizing:border-box;">
+                  </div>
+                  <select id="branchCustomerSelect" required style="width:100%; height:52px; border:1.5px solid #0077b6; border-radius:9px; padding:0 14px; font-size:15px; background:#ffffff; color:#002d5c; box-sizing:border-box;"></select>
+                </div>
+                <button type="button" id="btnToggleNewCustomer" style="height:52px; padding:0 22px; background:#e6f4fa; color:#002d5c; border:1.5px solid #0077b6; border-radius:9px; font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap;">+ Νέος Πελάτης</button>
+              </div>
+            </div>
+
+            <div id="newCustomerBox" style="display:none; grid-column:1 / -1; background:#f0f9ff; border:1.5px solid #00b4d8; border-radius:10px; padding:18px;">
+              <div style="font-size:14px; font-weight:700; margin-bottom:12px; color:#0077b6;">Στοιχεία Νέου Πελάτη / Αλυσίδας</div>
+              <div style="display:grid; grid-template-columns:2fr 1fr; gap:14px;">
+                <input type="text" id="newCustomerName" placeholder="Επωνυμία / Αλυσίδα *" style="height:48px; border:1.5px solid #0077b6; border-radius:9px; padding:0 14px; font-size:15px;">
+                <input type="text" id="newCustomerAfm" placeholder="ΑΦΜ" style="height:48px; border:1.5px solid #0077b6; border-radius:9px; padding:0 14px; font-size:15px;">
+              </div>
+            </div>
+
+            <div>
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:7px;">Ονομασία Υποκαταστήματος *</label>
+              <input type="text" id="branchName" required placeholder="π.χ. Κατάστημα Περιστερίου" style="width:100%; height:50px; border:1.5px solid #0077b6; border-radius:9px; padding:0 14px; font-size:15px; box-sizing:border-box;">
+            </div>
+
+            <div>
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:7px;">Κωδικός Υποκαταστήματος</label>
+              <input type="text" id="branchCode" placeholder="π.χ. BR-014" style="width:100%; height:50px; border:1.5px solid #0077b6; border-radius:9px; padding:0 14px; font-size:15px; box-sizing:border-box;">
+            </div>
+
+            <div>
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:7px;">Διευθυντής Υποκαταστήματος</label>
+              <input type="text" id="branchManager" placeholder="Ονοματεπώνυμο Διευθυντή" style="width:100%; height:50px; border:1.5px solid #0077b6; border-radius:9px; padding:0 14px; font-size:15px; box-sizing:border-box;">
+            </div>
+
+            <div style="grid-column:1 / span 2;">
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:7px;">Διεύθυνση *</label>
+              <input type="text" id="branchAddress" required placeholder="Οδός & Αριθμός" style="width:100%; height:50px; border:1.5px solid #0077b6; border-radius:9px; padding:0 14px; font-size:15px; box-sizing:border-box;">
+            </div>
+
+            <div>
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:7px;">Τ.Κ.</label>
+              <input type="text" id="branchPostal" placeholder="π.χ. 12131" style="width:100%; height:50px; border:1.5px solid #0077b6; border-radius:9px; padding:0 14px; font-size:15px; box-sizing:border-box;">
+            </div>
+
+            <div>
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:7px;">Περιοχή / Πόλη</label>
+              <input type="text" id="branchCity" placeholder="π.χ. Περιστέρι / Αθήνα" style="width:100%; height:50px; border:1.5px solid #0077b6; border-radius:9px; padding:0 14px; font-size:15px; box-sizing:border-box;">
+            </div>
+
+            <div>
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:7px;">Τηλέφωνο</label>
+              <input type="text" id="branchPhone" placeholder="210..." style="width:100%; height:50px; border:1.5px solid #0077b6; border-radius:9px; padding:0 14px; font-size:15px; box-sizing:border-box;">
+            </div>
+
+            <div>
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:7px;">Email Υποκαταστήματος</label>
+              <input type="email" id="branchEmail" placeholder="branch@example.gr" style="width:100%; height:50px; border:1.5px solid #0077b6; border-radius:9px; padding:0 14px; font-size:15px; box-sizing:border-box;">
+            </div>
+
+            <div style="grid-column:1 / -1;">
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:7px;">Σημειώσεις Παράδοσης / Υποκαταστήματος</label>
+              <textarea id="branchNotes" rows="3" placeholder="Ωράριο παραλαβών, ράμπα, επικοινωνία..." style="width:100%; border:1.5px solid #0077b6; border-radius:9px; padding:12px 14px; font-size:15px; box-sizing:border-box; resize:vertical;"></textarea>
+            </div>
+
+            <div style="grid-column:1 / -1; display:flex; justify-content:flex-end; gap:14px; margin-top:auto; padding-top:16px; border-top:1.5px solid #dbeafe;">
+              <button type="button" id="btnCancelBranch" style="height:52px; padding:0 26px; background:#f1f5f9; color:#002d5c; border:1.5px solid #002d5c; border-radius:9px; cursor:pointer; font-weight:700; font-size:15px;">Ακύρωση</button>
+              <button type="submit" id="btnSaveBranch" style="height:52px; padding:0 32px; background:#0077b6; color:#ffffff; border:1.5px solid #002d5c; border-radius:9px; cursor:pointer; font-weight:700; font-size:15px;">Αποθήκευση & Συγχρονισμός</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+    modal = wrap.firstElementChild;
+    document.body.appendChild(modal);
+
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); }, true);
+    modal.querySelector("#btnCloseBranchModal").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); closeModal(); }, true);
+    modal.querySelector("#btnCancelBranch").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); closeModal(); }, true);
+    modal.querySelector("#btnToggleNewCustomer").addEventListener("click", () => {
+      const box = modal.querySelector("#newCustomerBox");
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    });
+
+    const search = modal.querySelector("#branchCustomerSearch");
+    const afmSearch = modal.querySelector("#branchAfmSearch");
+    const select = modal.querySelector("#branchCustomerSelect");
+
+    const onFilter = () => renderCustomerOptions(search.value, afmSearch.value, select.value);
+    const onEnter = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const firstMatch = Array.from(select.options).find((o) => o.value);
+        if (firstMatch) {
+          select.value = firstMatch.value;
+          select.blur();
+          document.getElementById("branchName")?.focus();
+        }
+      }
+    };
+
+    search.addEventListener("input", onFilter);
+    afmSearch.addEventListener("input", onFilter);
+    search.addEventListener("keydown", onEnter);
+    afmSearch.addEventListener("keydown", onEnter);
+    select.addEventListener("change", () => {
+      if (select.value) {
+        select.blur();
+        document.getElementById("branchName")?.focus();
+      }
+    });
+
+    modal.querySelector("#tritonBranchForm").addEventListener("submit", handleSaveBranch);
+    return modal;
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const modal = document.getElementById("tritonBranchModal");
+      if (modal && modal.style.display !== "none") closeModal();
+    }
+  }, true);
+
+  async function loadLists() {
+    const select = document.getElementById("branchCustomerSelect");
+    if (!select) return;
+    const options = new Map();
+    const tenantId = getActiveTenantId();
+
+    document.querySelectorAll("select[data-customers-select], #customerSelect, #customersListSelect").forEach((sel) => {
+      Array.from(sel.options).forEach((opt) => {
+        if (opt.value) {
+          const txt = opt.textContent.trim();
+          options.set(opt.value, txt);
+          state.customersCache.set(norm(txt), { id: opt.value, name: txt, afm: opt.dataset?.afm || "" });
+        }
+      });
+    });
+
+    if (sb?.from) {
+      try {
+        let cq = sb.from("customers").select("id, name, afm").limit(1000);
+        if (tenantId) cq = cq.eq("tenant_id", tenantId);
+        const { data: custs, error: custErr } = await cq;
+        if (custErr) console.warn("customers load error:", custErr.message);
+        (custs || []).forEach((c) => {
+          options.set(c.id, c.afm ? `${c.name} (${c.afm})` : c.name);
+          state.customersCache.set(norm(c.name), c);
+        });
+
+        let bq = sb
+          .from("customer_branches")
+          .select("id, customer_id, branch_name, manager_name, address, city, postal_code, phone, email, notes");
+        if (tenantId) bq = bq.eq("tenant_id", tenantId);
+        const { data: branches, error: brErr } = await bq;
+        if (brErr) console.warn("branches load error:", brErr.message);
+        (branches || []).forEach((b) => state.branchesCache.set(`${b.customer_id}|${norm(b.branch_name)}`, b));
+      } catch (err) {
+        console.warn("loadLists fallback:", err);
+      }
+    }
+
+    state.customerOptions = options;
+
+    const activeCustomerId =
+      window.TRITON_SELECTED_CUSTOMER?.id ||
+      document.getElementById("customerId")?.value ||
+      document.querySelector('[name="customer_id"]')?.value ||
+      "";
+
+    const search = document.getElementById("branchCustomerSearch");
+    if (search) search.value = "";
+    const afmSearch = document.getElementById("branchAfmSearch");
+    if (afmSearch) afmSearch.value = "";
+    renderCustomerOptions("", "", activeCustomerId);
+  }
+
+  function syncForms(customer, branch) {
+    window.TRITON_SELECTED_CUSTOMER = {
+      ...(window.TRITON_SELECTED_CUSTOMER || {}),
+      id: customer.id,
+      name: customer.name,
+      afm: customer.afm || window.TRITON_SELECTED_CUSTOMER?.afm || ""
+    };
+    window.TRITON_SELECTED_BRANCH = branch;
+
+    const dp = document.getElementById("deliveryPoint");
+    if (dp) {
+      dp.value = [branch.branch_code, branch.branch_name, branch.address].filter(Boolean).join(" ");
+      dp.dispatchEvent(new Event("input", { bubbles: true }));
+      dp.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    if (typeof window.loadCustomerBranches === "function") window.loadCustomerBranches(customer.id);
+    window.dispatchEvent(new CustomEvent("triton:branch-saved", { detail: { customer, branch } }));
+  }
+
+  async function handleSaveBranch(e) {
+    e.preventDefault();
+    const tenantId = getActiveTenantId();
+    if (!tenantId) return alert("Επιλέξτε πρώτα ενοικιαστή.");
+
+    const select = document.getElementById("branchCustomerSelect");
+    const newBoxOpen = document.getElementById("newCustomerBox").style.display !== "none";
+    const newName = document.getElementById("newCustomerName").value.trim();
+    const newAfm = digitsOnly(document.getElementById("newCustomerAfm").value.trim());
+
+    let customerId = select.value;
+    let customerName = select.options[select.selectedIndex]?.textContent || "";
+
+    if (newBoxOpen && newName) {
+      const existing = state.customersCache.get(norm(newName));
+      if (existing) {
+        notifyDup(`Ο πελάτης "${newName}" είναι ήδη αποθηκευμένος. Επιλέχθηκε ο υπάρχων.`);
+        customerId = existing.id;
+        customerName = existing.name;
+      } else if (sb?.from) {
+        const { data: ins, error } = await sb
+          .from("customers")
+          .insert([{ tenant_id: tenantId, name: newName, afm: newAfm || null }])
+          .select()
+          .single();
+        if (error) return alert("Σφάλμα πελάτη: " + error.message);
+        customerId = ins.id;
+        customerName = ins.name;
+        state.customersCache.set(norm(customerName), ins);
+        state.customerOptions.set(customerId, newAfm ? `${customerName} (${newAfm})` : customerName);
+      } else {
+        customerId = "local_" + Date.now();
+        customerName = newName;
+      }
+    }
+
+    if (!customerId) return alert("Επίλεξε πελάτη ή συμπλήρωσε νέο πελάτη.");
+
+    const payload = {
+      tenant_id: tenantId,
+      customer_id: customerId,
+      branch_code: document.getElementById("branchCode").value.trim() || null,
+      branch_name: document.getElementById("branchName").value.trim(),
+      manager_name: document.getElementById("branchManager").value.trim() || null,
+      address: document.getElementById("branchAddress").value.trim(),
+      city: document.getElementById("branchCity").value.trim() || null,
+      postal_code: document.getElementById("branchPostal").value.trim() || null,
+      phone: document.getElementById("branchPhone").value.trim() || null,
+      email: document.getElementById("branchEmail").value.trim() || null,
+      notes: document.getElementById("branchNotes").value.trim() || null
+    };
+
+    const dupKey = `${customerId}|${norm(payload.branch_name)}`;
+    if (state.branchesCache.has(dupKey)) {
+      return notifyDup(`Το υποκατάστημα "${payload.branch_name}" είναι ήδη αποθηκευμένο για αυτόν τον πελάτη.`);
+    }
+
+    let saved = { id: "local_br_" + Date.now(), ...payload };
+    if (sb?.from) {
+      const { data, error } = await sb.from("customer_branches").insert([payload]).select().single();
+      if (error) {
+        return error.code === "23505"
+          ? notifyDup(`Το υποκατάστημα "${payload.branch_name}" υπάρχει ήδη στη βάση.`)
+          : alert("Σφάλμα υποκαταστήματος: " + error.message);
+      }
+      saved = data;
+    }
+
+    state.branchesCache.set(dupKey, saved);
+    syncForms({ id: customerId, name: customerName, afm: newAfm }, saved);
+    closeModal();
+  }
+
+  window.closeBranchModal = closeModal;
+
+  window.addBranch = async function () {
+    const modal = ensureModal();
+    document.getElementById("tritonBranchForm")?.reset();
+    document.getElementById("newCustomerBox").style.display = "none";
+    await loadLists();
+    openModalEl(modal);
+    setTimeout(() => document.getElementById("branchCustomerSearch")?.focus(), 40);
+  };
+})();
+</script>
+ <script>
+(function () {
+  function bindTncClose() {
+    const modal = document.getElementById("tritonNewCustomerModal");
+    const btn = document.getElementById("tncClose");
+    if (!modal || !btn || btn.dataset.tritonBound === "1") return;
+    btn.dataset.tritonBound = "1";
+
+    const closeIt = (e) => {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+      }
+      modal.classList.remove("open");
+      modal.style.setProperty("display", "none", "important");
+      modal.style.setProperty("visibility", "hidden", "important");
+      modal.style.setProperty("pointer-events", "none", "important");
+      document.body.style.overflow = "";
+    };
+
+    // Κλείνει σε capture phase για να νικάει παλιούς handlers
+    btn.addEventListener("click", closeIt, true);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeIt(e);
+    }, true);
+
+    if (!window.__tncEscBound) {
+      window.__tncEscBound = true;
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const m = document.getElementById("tritonNewCustomerModal");
+          if (m && getComputedStyle(m).display !== "none") closeIt(e);
+        }
+      }, true);
+    }
+
+    // Αν έχεις δικό σου άνοιγμα, να επαναφέρει σωστά το display
+    const origOpen = window.openTritonNewCustomerModal;
+    window.openTritonNewCustomerModal = function (...args) {
+      if (typeof origOpen === "function") origOpen.apply(this, args);
+      modal.classList.add("open");
+      modal.style.setProperty("visibility", "visible", "important");
+      modal.style.setProperty("pointer-events", "auto", "important");
+      modal.style.setProperty("display", "flex", "important");
+      document.body.style.overflow = "hidden";
+    };
+  }
+
+  bindTncClose();
+  document.addEventListener("DOMContentLoaded", bindTncClose);
+  new MutationObserver(bindTncClose).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+ <script>
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function setTextById(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value ?? "";
+}
+
+async function resolveActiveTenantId() {
+  const sb = window.TRITON_DIRECT?.sb || window.supabaseClient || window.sb || window.supabase;
+
+  const saved =
+    window.TRITON_DIRECT?.getActiveTenantId?.() ||
+    window.TRITON_TENANT_ID ||
+    sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
+    sessionStorage.getItem("triton_tenant_id") ||
+    localStorage.getItem("TRITON_TENANT_ID") ||
+    localStorage.getItem("active_tenant_id") ||
+    "";
+  if (UUID_RE.test(String(saved).trim())) {
+    return String(saved).trim().toLowerCase();
+  }
+
+  if (sb?.auth) {
+    try {
+      const { data: authData } = await sb.auth.getUser();
+      const uid = authData?.user?.id;
+      if (uid) {
+        const { data: member, error } = await sb
+          .from("tenant_members")
+          .select("tenant_id")
+          .eq("user_id", uid)
+          .limit(1)
+          .maybeSingle();
+
+        const candidate = !error ? member?.tenant_id : null;
+        if (candidate && UUID_RE.test(String(candidate).trim())) {
+          const tid = String(candidate).trim().toLowerCase();
+          localStorage.setItem("active_tenant_id", tid);
+          return tid;
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (sb) {
+    try {
+      const { data: comp } = await sb
+        .from("companies")
+        .select("id")
+        .limit(1)
+        .maybeSingle();
+      if (comp?.id && UUID_RE.test(String(comp.id).trim())) {
+        const tid = String(comp.id).trim().toLowerCase();
+        localStorage.setItem("active_tenant_id", tid);
+        return tid;
+      }
+    } catch (_) {}
+  }
+
+  return "";
+}
+
+async function loadTenantBizSettingsFromSupabase(tenantId) {
+  const sb = window.TRITON_DIRECT?.sb || window.supabaseClient || window.sb || window.supabase;
+  const tid = String(tenantId || "").trim().toLowerCase();
+  if (!tid || !UUID_RE.test(tid)) return null;
+
+  const cacheKey = `triton_biz_settings_${tid}`;
+
+  if (sb) {
+    try {
+      let data = null;
+      let error = null;
+
+   const resByTenant = await sb
+        .from("companies")
+        .select("*")
+        .eq("tenant_id", tid)
+        .limit(1)
+        .maybeSingle();
+      data = resByTenant.data;
+      error = resByTenant.error;
+
+      if (!data && !error) {
+        const resById = await sb
+          .from("companies")
+          .select("*")
+          .eq("id", tid)
+          .limit(1)
+          .maybeSingle();
+        data = resById.data;
+        error = resById.error;
+      }
+      if (!data && sb.auth) {
+        const { data: authData } = await sb.auth.getUser();
+        const uid = authData?.user?.id;
+        if (uid) {
+          const { data: member } = await sb
+            .from("tenant_members")
+            .select("*")
+            .eq("user_id", uid)
+            .limit(1)
+            .maybeSingle();
+          const companyId = member?.company_id || member?.tenant_id || member?.id;
+          if (companyId && UUID_RE.test(String(companyId).trim())) {
+            const resCompany = await sb
+              .from("companies")
+              .select("*")
+              .eq("id", String(companyId).trim().toLowerCase())
+              .limit(1)
+              .maybeSingle();
+            data = resCompany.data;
+            error = resCompany.error;
+          }
+        }
+      }
+
+      if (!error && data) {
+        const normalized = {
+          companyId: data.id || tid,
+          companyName: data.company_name || data.name || data.title || "",
+          activity: data.activity || data.job || "",
+          address: data.address || data.street || "",
+          rawLogo: data.logo_url || data.logo || data.avatar_url || "",
+          afm: data.afm || data.vat_number || "",
+          doy: data.doy || data.tax_office || "",
+          phone: data.phone || data.tel || "",
+          website: data.website || data.site || "",
+          gemi: data.gemi || data.gemi_number || "",
+          email: data.email || ""
+        };
+        localStorage.setItem(cacheKey, JSON.stringify(normalized));
+        if (normalized.companyId) {
+          localStorage.setItem(
+            `triton_biz_settings_${String(normalized.companyId).toLowerCase()}`,
+            JSON.stringify(normalized)
+          );
+        }
+        return normalized;
+      }
+    } catch (_) {}
+  }
+
+  try {
+    const raw = localStorage.getItem(cacheKey);
+    if (raw) return JSON.parse(raw);
+  } catch (_) {}
+
+  return null;
+}
+
+async function resolveTenantLogoUrl(rawLogo, tenantId) {
+  const sb = window.TRITON_DIRECT?.sb || window.supabaseClient || window.sb || window.supabase;
+  const bucket = "tenant-logos";
+
+  if (rawLogo && /^https?:\/\//i.test(rawLogo)) return rawLogo;
+  if (rawLogo && rawLogo.startsWith("data:image/")) return rawLogo;
+
+  let objectPath = String(rawLogo || "")
+    .replace(/^\/+/, "")
+    .replace(/^tenant-logos\//, "");
+
+  if (!objectPath && sb?.storage && tenantId) {
+    try {
+      const { data: files } = await sb.storage
+        .from(bucket)
+        .list(tenantId, { limit: 20, sortBy: { column: "created_at", order: "desc" } });
+
+      const latestImage = (files || []).find((f) =>
+        f?.name && /\.(png|jpe?g|webp|gif|svg)$/i.test(f.name)
+      );
+      if (latestImage) {
+        objectPath = `${tenantId}/${latestImage.name}`;
+      }
+    } catch (_) {}
+  }
+
+  if (objectPath && sb?.storage) {
+    const { data } = sb.storage.from(bucket).getPublicUrl(objectPath);
+    if (data?.publicUrl) return data.publicUrl;
+  }
+
+  return "";
+}
+
+async function applyTenantReceiptHeader(opts = {}) {
+  const tenantId = await resolveActiveTenantId();
+  const cfg = (tenantId ? await loadTenantBizSettingsFromSupabase(tenantId) : null) || {};
+  const logoUrl = await resolveTenantLogoUrl(cfg.rawLogo || "", cfg.companyId || tenantId);
+
+  const logoWrap = document.getElementById(opts.logoContainerId || "idxLogo");
+  const logoImg = document.getElementById("viewCompLogo");
+  const fallbackLabel = cfg.companyName || (tenantId ? tenantId.toUpperCase() : "COMPANY");
+
+  if (logoImg) {
+    if (logoUrl) {
+      logoImg.onload = () => {
+        logoImg.style.display = "block";
+        const fb = logoWrap?.querySelector("[data-logo-fallback]");
+        if (fb) fb.remove();
+      };
+      logoImg.onerror = () => {
+        logoImg.style.display = "none";
+        if (logoWrap && !logoWrap.querySelector("[data-logo-fallback]")) {
+          const div = document.createElement("div");
+          div.setAttribute("data-logo-fallback", "1");
+          div.textContent = fallbackLabel;
+          div.style.cssText = "font-weight:900;font-size:20px;color:#002d5c;text-align:center;";
+          logoWrap.appendChild(div);
+        }
+      };
+      logoImg.alt = fallbackLabel;
+      logoImg.src = logoUrl;
+    } else {
+      logoImg.removeAttribute("src");
+      logoImg.style.display = "none";
+      if (logoWrap && !logoWrap.querySelector("[data-logo-fallback]")) {
+        const div = document.createElement("div");
+        div.setAttribute("data-logo-fallback", "1");
+        div.textContent = fallbackLabel;
+        div.style.cssText = "font-weight:900;font-size:20px;color:#002d5c;text-align:center;";
+        logoWrap.appendChild(div);
+      }
+    }
+  }
+
+  setTextById("idxCompName", cfg.companyName || "");
+  setTextById("idxTaxId", cfg.afm || "-");
+  setTextById("idxTaxOffice", cfg.doy || "-");
+  setTextById("idxActivity", cfg.activity || "");
+  setTextById("idxAddress", cfg.address || "");
+  setTextById("idxPhone", cfg.phone || "-");
+  setTextById("idxWebsite", cfg.website || "-");
+  setTextById("idxGemi", cfg.gemi || "-");
+  setTextById("idxEmail", cfg.email || "-");
+}
+
+window.applyTenantReceiptHeader = applyTenantReceiptHeader;
+window.applyTenantInvoiceHeader = applyTenantReceiptHeader;
+
+document.addEventListener("DOMContentLoaded", () => {
+  applyTenantReceiptHeader();
+});
+document.getElementById("tritonBridgeTenant")?.addEventListener("change", () => {
+  applyTenantReceiptHeader();
+});
+</script>
+    <script>
+ (function () {
+  const sb = window.TRITON_DIRECT?.sb || window.supabaseClient || window.sb;
+  const refreshHeader = () => {
+    if (typeof window.applyTenantReceiptHeader === "function") {
+      window.applyTenantReceiptHeader();
+    }
+  };
+
+  document.getElementById("tritonBridgeTenant")?.addEventListener("change", () => {
+    setTimeout(refreshHeader, 50);
+  });
+
+  sb?.auth?.onAuthStateChange(() => {
+    setTimeout(refreshHeader, 150);
+  });
+})();   
+    
+  </script>  
+  
+  <script>
+(function () {
+  const DOC_KEY = "receipt";
+  const GUARD_KEY = `__tritonSeqLockBound_${DOC_KEY}`;
+  if (window[GUARD_KEY]) return;
+  window[GUARD_KEY] = true;
+
+  const PLACEHOLDER_OPEN = "Εισάγετε τον αριθμό που θέλετε (1η φορά — μετά κλειδώνει)...";
+  const PLACEHOLDER_LOCKED = "Αυτόματη αρίθμηση (κλειδωμένο)";
+
+  const getTenantId = () =>
+    String(
+      window.TRITON_DIRECT?.getActiveTenantId?.() ||
+      document.getElementById("tritonBridgeTenant")?.value ||
+      sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
+      window.TRITON_TENANT_ID ||
+      localStorage.getItem("TRITON_TENANT_ID") ||
+      localStorage.getItem("triton_active_tenant_id") ||
+      ""
+    ).trim();
+
+  const getInput = () =>
+    document.getElementById("manualDocNumber") ||
+    document.getElementById("docNumber") ||
+    document.getElementById("receiptNumber") ||
+    document.getElementById("paymentDocNumber") ||
+    document.querySelector('input[placeholder*="Εισάγετε αριθμό"]') ||
+    document.querySelector('input[placeholder*="κλειδώνει"]');
+
+  const storageKey = (tenantId) => `triton_seq_lock_${tenantId}_${DOC_KEY}`;
+
+  function parseNextNumber(raw, fallback = 1) {
+    const str = String(raw ?? "").trim();
+    const match = str.match(/(\d+)(?!.*\d)/);
+    if (!match) return fallback;
+    const num = parseInt(match[1], 10);
+    return Number.isFinite(num) && num > 0 ? num + 1 : fallback;
+  }
+
+  function applySequencePlaceholder(input, isLocked) {
+    if (!input) return;
+    input.dataset.seqInput = "1";
+    input.placeholder = isLocked ? PLACEHOLDER_LOCKED : PLACEHOLDER_OPEN;
+  }
+
+  function applyLockState(input, state) {
+    if (!input) return;
+    const isLocked = !!(state && state.locked);
+    applySequencePlaceholder(input, isLocked);
+
+    if (isLocked) {
+      if (state.nextNumber && !input.value) input.value = String(state.nextNumber);
+      input.readOnly = true;
+      input.dataset.seqLocked = "1";
+      input.style.background = "#f1f5f9";
+      input.style.cursor = "not-allowed";
+      input.title = "Κλειδωμένο ανά ενοικιαστή (αυτόματη αρίθμηση)";
+    } else {
+      input.readOnly = false;
+      input.dataset.seqLocked = "0";
+      input.style.background = "";
+      input.style.cursor = "";
+      input.title = "";
+    }
+  }
+
+  async function loadLockFromSupabase(tenantId) {
+    const sb = window.supabaseClient || window.sb;
+    if (!sb || !tenantId) return null;
+    try {
+      const { data, error } = await sb
+        .from("tenant_sequences")
+        .select("next_number, is_locked")
+        .eq("tenant_id", tenantId)
+        .eq("doc_type", DOC_KEY)
+        .maybeSingle();
+      if (error || !data) return null;
+      return { locked: !!data.is_locked, nextNumber: data.next_number };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function saveLockToSupabase(tenantId, nextNumber) {
+    const sb = window.supabaseClient || window.sb;
+    if (!sb || !tenantId) return;
+    try {
+      await sb.from("tenant_sequences").upsert(
+        {
+          tenant_id: tenantId,
+          doc_type: DOC_KEY,
+          next_number: Number(nextNumber) || 1,
+          is_locked: true,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: "tenant_id,doc_type" }
+      );
+    } catch (_) {}
+  }
+
+  async function syncSequenceUI() {
+    const tenantId = getTenantId();
+    const input = getInput();
+    if (!input) return;
+
+    applySequencePlaceholder(input, input.dataset.seqLocked === "1");
+    if (!tenantId) return;
+
+    let state = null;
+    try {
+      state = JSON.parse(localStorage.getItem(storageKey(tenantId)) || "null");
+    } catch (_) {}
+
+    const remote = await loadLockFromSupabase(tenantId);
+    if (remote && remote.locked) {
+      state = remote;
+      try { localStorage.setItem(storageKey(tenantId), JSON.stringify(state)); } catch (_) {}
+    }
+
+    applyLockState(input, state);
+  }
+
+  function bindPlaceholderGuard() {
+    const input = getInput();
+    if (!input || input.dataset.seqPlaceholderGuarded === "1") return;
+    input.dataset.seqPlaceholderGuarded = "1";
+    applySequencePlaceholder(input, input.dataset.seqLocked === "1");
+
+    const obs = new MutationObserver(() => {
+      const want = input.dataset.seqLocked === "1" ? PLACEHOLDER_LOCKED : PLACEHOLDER_OPEN;
+      if (input.placeholder !== want) input.placeholder = want;
+    });
+    obs.observe(input, { attributes: true, attributeFilter: ["placeholder"] });
+  }
+
+  let replayingClick = false;
+  const btnFinalize = document.getElementById("btnFinalizePrint");
+  if (btnFinalize && !btnFinalize.dataset.seqLockBound) {
+    btnFinalize.dataset.seqLockBound = "1";
+    btnFinalize.addEventListener(
+      "click",
+      async (ev) => {
+        if (replayingClick) return;
+        const tenantId = getTenantId();
+        const input = getInput();
+        if (!tenantId || !input) return;
+
+        if (input.dataset.seqLocked === "1") {
+          const nextVal = parseNextNumber(input.value, 1);
+          const state = { locked: true, nextNumber: nextVal };
+          try { localStorage.setItem(storageKey(tenantId), JSON.stringify(state)); } catch (_) {}
+          await saveLockToSupabase(tenantId, nextVal);
+          return;
+        }
+
+        const raw = String(input.value || "").trim();
+        if (!raw) return;
+
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+
+        const ok = window.confirm(
+          `Επιβεβαίωση αρίθμησης απόδειξης: "${raw}".\nΜετά την καταχώριση θα κλειδώσει για τον ενοικιαστή και θα συνεχίζει αυτόματα.`
+        );
+        if (!ok) return;
+
+        const nextVal = parseNextNumber(raw, 1);
+        const state = { locked: true, nextNumber: nextVal };
+        try { localStorage.setItem(storageKey(tenantId), JSON.stringify(state)); } catch (_) {}
+        await saveLockToSupabase(tenantId, nextVal);
+        applyLockState(input, { locked: true, nextNumber: raw });
+
+        replayingClick = true;
+        try {
+          btnFinalize.click();
+        } finally {
+          setTimeout(() => { replayingClick = false; }, 0);
+        }
+      },
+      true
+    );
+  }
+
+  const boot = () => {
+    bindPlaceholderGuard();
+    syncSequenceUI();
+  };
+
+  window.addEventListener("triton:tenant-changed", boot);
+  document.addEventListener("DOMContentLoaded", boot);
+  setTimeout(boot, 300);
+  setTimeout(boot, 1200);
+})();
+</script>
 </body>
 </html>
+

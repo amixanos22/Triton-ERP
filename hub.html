@@ -1689,13 +1689,18 @@ window.refreshTritonDashboard = function() {
 // 🔱 4. WINDOW ENGINE (Η "ΜΗΧΑΝΗ" ΣΟΥ)
 // ==========================================
  function escapeTritonHtml(str) {
-    return String(str ?? '').replace(/[&<>"']/g, function (m) {
-        if (m === '&') return '&' + 'amp;';
-        if (m === '<') return '&' + 'lt;';
-        if (m === '>') return '&' + 'gt;';
-        if (m === '"') return '&' + 'quot;';
-        return '&' + '#' + '39;';
-    });
+    const s = String(str ?? '');
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        if (c === 38) out += '&amp;';
+        else if (c === 60) out += '&lt;';
+        else if (c === 62) out += '&gt;';
+        else if (c === 34) out += '&quot;';
+        else if (c === 39) out += '&#39;';
+        else out += s[i];
+    }
+    return out;
 }
 function hideTritonIframeAuthBar(iframe) {
     if (!iframe) return;

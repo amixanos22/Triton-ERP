@@ -1690,12 +1690,59 @@ window.refreshTritonDashboard = function() {
 // ==========================================
 function escapeTritonHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, (m) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
+        '&': '&',
+        '<': '<',
+        '>': '>',
+        '"': '"',
+        "'": '''
     }[m]));
+}
+
+function hideTritonIframeAuthBar(iframe) {
+    if (!iframe) return;
+    const isAdmin = new URLSearchParams(location.search).get('admin') === '1';
+    if (isAdmin) return;
+
+    const applyHide = () => {
+        try {
+            const doc = iframe.contentDocument || iframe.contentWindow?.document;
+            if (!doc || !doc.body) return;
+
+            if (!doc.getElementById('tritonHideAuthStyle')) {
+                const style = doc.createElement('style');
+                style.id = 'tritonHideAuthStyle';
+                style.textContent = `
+                    #tritonAuthBar,
+                    #tritonBridgeBar,
+                    [id*="AuthBar"],
+                    [id*="BridgeBar"] {
+                        display: none !important;
+                    }
+                `;
+                (doc.head || doc.documentElement).appendChild(style);
+            }
+
+            const bar =
+                doc.getElementById('tritonBridgeTenant')?.closest('div') ||
+                Array.from(doc.querySelectorAll('div, section, header')).find((el) =>
+                    /Συνδεδεμένος:/i.test(el.textContent || '') &&
+                    el.querySelector('input[type="password"], select')
+                );
+
+            if (bar) {
+                bar.style.setProperty('display', 'none', 'important');
+                bar.setAttribute('aria-hidden', 'true');
+            }
+        } catch (e) {
+            // Αγνοείται αν κάποιο frame είναι εκτός origin
+        }
+    };
+
+    iframe.addEventListener('load', () => {
+        applyHide();
+        setTimeout(applyHide, 150);
+        setTimeout(applyHide, 600);
+    });
 }
 
 window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 850) {
@@ -1715,7 +1762,7 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
     win.style.cssText += `top:${top}px; left:${left}px; width:${winW}px; height:${winH}px;`;
 
     const safeTitle = escapeTritonHtml(title);
-   const safeTitleAttr = safeTitle.replace(/'/g, '&#39;');
+    const safeTitleAttr = safeTitle.replace(/'/g, ''');
 
     win.innerHTML = `
         <div class="win-header">
@@ -1729,6 +1776,7 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
         <iframe src="${escapeTritonHtml(url)}" style="flex:1; border:none; width:100%; height:100%; background:#f8fafc;"></iframe>
     `;
     document.body.appendChild(win);
+    hideTritonIframeAuthBar(win.querySelector('iframe'));
     makeDraggable(win, win.querySelector('.win-header'));
     bringToFront(win);
 };
@@ -1764,7 +1812,6 @@ function bringToFront(el) {
     document.querySelectorAll('.floating-window').forEach(w => w.style.zIndex = "10000");
     el.style.zIndex = "10015";
 }
-
 // ==========================================
 // 🛸 5. NAVIGATION & BACKUP
 // ==========================================

@@ -1,4 +1,4 @@
-          <!DOCTYPE html>
+            <!DOCTYPE html>
 <html lang="el">
 <head>
   
@@ -1470,11 +1470,15 @@ function initMainChart() {
     const supabaseUrl = 'https://pizzmcznytsfqlxnttbv.supabase.co';
     const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI';
 
-    if (!window.supabaseClient && window.supabase?.createClient) {
-        window.supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
-    }
-    if (window.supabaseClient && !window.sb) {
-        window.sb = window.supabaseClient;
+    const existingClient =
+        window.supabaseClient ||
+        window.sb ||
+        window.TRITON_DIRECT?.sb ||
+        (window.supabase?.createClient ? window.supabase.createClient(supabaseUrl, supabaseKey) : null);
+
+    if (existingClient) {
+        window.supabaseClient = existingClient;
+        window.sb = existingClient;
     }
 
     if (document.getElementById('triton-window-engine-style')) return;
@@ -1489,6 +1493,7 @@ function initMainChart() {
     `;
     document.head.appendChild(styleEl);
 })();
+
 // ==========================================
 // 🛡️ 2. ΑΣΦΑΛΕΙΑ (MASTER GATE, ONBOARDING & LOGIN)
 // ==========================================
@@ -1497,7 +1502,7 @@ const TRITON_TENANT_NAME_KEY = 'triton_tenant_name';
 const TRITON_INVITE_CODE_KEY = 'triton_invite_code';
 
 function getTritonSupabase() {
-    return window.client || window.supabaseClient || null;
+    return window.client || window.supabaseClient || window.sb || window.TRITON_DIRECT?.sb || null;
 }
 
 function setTritonTenantContext(tenantId, tenantName = '') {
@@ -1523,26 +1528,6 @@ window.backToMasterGate = function() {
     if (masterGate) masterGate.style.display = 'block';
 };
 
-(() => {
-  const supabaseUrl = 'https://pizzmcznytsfqlxnttbv.supabase.co';
-  const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI';
-
-  const existingClient =
-    window.supabaseClient ||
-    window.sb ||
-    window.TRITON_DIRECT?.sb ||
-    (window.supabase?.createClient ? window.supabase.createClient(supabaseUrl, supabaseKey) : null);
-
-  if (existingClient) {
-    window.supabaseClient = existingClient;
-    window.sb = existingClient;
-  }
-
-  window.getTritonSupabase = window.getTritonSupabase || function () {
-    return window.supabaseClient || window.sb || window.TRITON_DIRECT?.sb || null;
-  };
-})();
-          
 window.unlockTriton = async function() {
     const code = (document.getElementById('masterKey')?.value || '').trim();
     const errEl = document.getElementById('unlockError');
@@ -1661,6 +1646,7 @@ window.saveTenantOnboarding = async function() {
         if (btn) btn.disabled = false;
     }
 };
+
 window.completeLogin = async function() {
     const email = (document.getElementById('userEmail')?.value || '').trim();
     const pass = document.getElementById('userPass')?.value || '';
@@ -1683,7 +1669,7 @@ window.completeLogin = async function() {
 window.refreshTritonDashboard = function() {
     const invoices = JSON.parse(localStorage.getItem('triton_invoices') || '[]');
     const products = JSON.parse(localStorage.getItem('triton_products') || '[]');
-    
+
     let income = 0, unpaid = 0;
     invoices.forEach(inv => {
         const val = parseFloat(inv.total || inv.totalAmount) || 0;
@@ -1693,39 +1679,35 @@ window.refreshTritonDashboard = function() {
 
     const updateUI = (id, val) => {
         const el = document.getElementById(id);
-        if(el) el.innerText = val.toLocaleString('el-GR', {minimumFractionDigits:2}) + " €";
+        if (el) el.innerText = val.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + " €";
     };
 
     updateUI('monthlyIncome', income);
-    updateUI('vatDue', (income * 0.24 / 1.24)); // ΦΠΑ 24%
+    updateUI('vatDue', (income * 0.24 / 1.24));
     updateUI('unpaidAmount', unpaid);
 
     const lowStockList = document.getElementById('lowStockList');
     if (lowStockList) {
         const lowItems = Array.isArray(products) ? products.filter(p => parseFloat(p.stock) < 5) : [];
-        lowStockList.innerHTML = lowItems.length > 0 
-            ? lowItems.map(p => `<li style="list-style:none; padding:8px; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between;"><span>${p.name || p.desc}</span><b style="color:#ef4444;">${p.stock}</b></li>`).join('')
+        lowStockList.innerHTML = lowItems.length > 0
+            ? lowItems.map(p => `<li style="list-style:none; padding:8px; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between;"><span>${escapeTritonHtml(p.name || p.desc)}</span><b style="color:#ef4444;">${escapeTritonHtml(p.stock)}</b></li>`).join('')
             : '<li style="color:#10b981; font-weight:bold; padding:10px;">✅ Αποθέματα ΟΚ</li>';
     }
 };
 
- // ==========================================
+// ==========================================
 // 🔱 4. WINDOW ENGINE (Η "ΜΗΧΑΝΗ" ΣΟΥ)
 // ==========================================
 function escapeTritonHtml(str) {
     const s = str == null ? '' : String(str);
-    let out = '';
-    for (let i = 0; i < s.length; i++) {
-        const ch = s.charAt(i);
-        if (ch === '&') out += '&' + 'amp;';
-        else if (ch === '<') out += '&' + 'lt;';
-        else if (ch === '>') out += '&' + 'gt;';
-        else if (ch === '"') out += '&' + 'quot;';
-        else if (ch === "'") out += '&' + '#39;';
-        else out += ch;
-    }
-    return out;
+    return s
+        .replace(/&/g, '&' + 'amp;')
+        .replace(/</g, '&' + 'lt;')
+        .replace(/>/g, '&' + 'gt;')
+        .replace(/"/g, '&' + 'quot;')
+        .replace(/'/g, '&' + '#' + '39;');
 }
+
 function hideTritonIframeAuthBar(iframe) {
     if (!iframe) return;
     const isAdmin = new URLSearchParams(location.search).get('admin') === '1';
@@ -1773,7 +1755,7 @@ function hideTritonIframeAuthBar(iframe) {
     });
 }
 
- window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 850) {
+window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 850) {
     if (!document.getElementById('taskbar-apps')) {
         const tb = document.createElement('div');
         tb.id = 'taskbar-apps';
@@ -1821,23 +1803,6 @@ function hideTritonIframeAuthBar(iframe) {
     bringToFront(win);
 };
 
-    win.innerHTML = `
-        <div class="win-header">
-            <span>🔱 ${safeTitle}</span>
-            <div style="display:flex; gap:15px; align-items:center;">
-                <span onclick="const f = this.closest('.floating-window').querySelector('iframe'); f.src = f.src;" style="cursor:pointer;">🔄</span>
-                <span onclick="minimizeWindow('${winId}', '${safeTitleAttr}')" style="cursor:pointer;">_</span>
-                <span onclick="document.getElementById('${winId}').remove()" style="cursor:pointer; font-size:22px;">×</span>
-            </div>
-        </div>
-        <iframe src="${escapeTritonHtml(url)}" style="flex:1; border:none; width:100%; height:100%; background:#f8fafc;"></iframe>
-    `;
-    document.body.appendChild(win);
-    hideTritonIframeAuthBar(win.querySelector('iframe'));
-    makeDraggable(win, win.querySelector('.win-header'));
-    bringToFront(win);
-};
-
 function makeDraggable(elmnt, header) {
     let p1 = 0, p2 = 0, p3 = 0, p4 = 0;
     header.onmousedown = (e) => {
@@ -1869,6 +1834,7 @@ function bringToFront(el) {
     document.querySelectorAll('.floating-window').forEach(w => w.style.zIndex = "10000");
     el.style.zIndex = "10015";
 }
+
 // ==========================================
 // 🛸 5. NAVIGATION & BACKUP
 // ==========================================
@@ -1887,10 +1853,10 @@ window.downloadBackup = function() {
         settings: JSON.parse(localStorage.getItem('bizSettings')),
         date: new Date().toLocaleString()
     };
-    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `TRITON_BACKUP_${new Date().toISOString().slice(0,10)}.json`;
+    a.download = `TRITON_BACKUP_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
 };
 
@@ -1907,7 +1873,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.activeTenantId = savedTenantId;
     }
 
-    // Αν υπάρχει ενεργό Supabase session, επιβεβαιώνουμε κι αυτό
     let hasValidSession = isLoggedIn;
     if (sb?.auth?.getSession) {
         try {
@@ -1925,32 +1890,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    // Διαφορετικά μένει ανοιχτό το gate (με κρυμμένα τα onboarding/auth μέχρι την unlockTriton)
     const overlay = document.getElementById('loginOverlay');
     if (overlay) overlay.style.display = 'flex';
     if (typeof backToMasterGate === 'function') {
         backToMasterGate();
     }
+
+    checkHubReminder();
 });
-  
- 
-  // Έλεγχος για το Popup στο Hub
+
 function checkHubReminder() {
     const today = new Date();
-    // Εμφάνιση αν είναι Τετάρτη (3) 
-    // Για δοκιμή τώρα που είναι Κυριακή, μπορείς να αλλάξεις το 3 σε 0
     if (today.getDay() === 3) {
-        document.getElementById('triton-hub-overlay').style.display = 'flex';
+        const el = document.getElementById('triton-hub-overlay');
+        if (el) el.style.display = 'flex';
     }
 }
 
-// Λειτουργία κουμπιού: Αναζήτηση της METRO αυτόματα
 async function goToMetroAndRemind() {
-    // 1. Κλείνει το popup
     const overlay = document.getElementById('triton-hub-overlay');
     if (overlay) overlay.style.display = 'none';
 
-    // 2. Γράφει "METRO" στην αναζήτηση για να την βρεις αμέσως
     const searchInput = document.getElementById('custSearch');
     if (searchInput) {
         searchInput.value = "METRO";
@@ -1959,9 +1919,7 @@ async function goToMetroAndRemind() {
     }
 }
 
-// Εκκίνηση μόλις φορτώσει η σελίδα
-window.addEventListener('DOMContentLoaded', checkHubReminder);
-  window.toggleTritonDropdown = function(event) {
+window.toggleTritonDropdown = function(event) {
     if (event) event.stopPropagation();
     const dropdown = document.getElementById('quickAddDropdown');
     if (!dropdown) return;
@@ -1973,11 +1931,12 @@ document.addEventListener('click', function() {
     const dropdown = document.getElementById('quickAddDropdown');
     if (dropdown) dropdown.style.display = 'none';
 });
-  if (typeof initMainChart === "function") initMainChart();
-  (function () {
+
+if (typeof initMainChart === "function") initMainChart();
+
+(function () {
     var draggedElements = new WeakSet();
 
-    // Αν ο χρήστης πατήσει ποντίκι πάνω σε παράθυρο για να το σύρει, σταματάμε να του επιβάλλουμε θέση
     document.addEventListener("mousedown", function (e) {
         var win = e.target.closest("div, section, dialog, aside");
         if (win) {
@@ -1998,7 +1957,6 @@ document.addEventListener('click', function() {
         if (rect.width >= window.innerWidth * 0.97 && rect.height >= window.innerHeight * 0.97) return;
         if (!el.querySelector("iframe, button")) return;
 
-        // Υπολογίζουμε το πλάτος του αριστερού μενού ώστε να μην κρύβεται κάτω του
         var sidebar = document.querySelector("aside, .sidebar, [class*='sidebar'], nav");
         var sidebarWidth = 0;
         if (sidebar) {
@@ -2043,7 +2001,9 @@ document.addEventListener('click', function() {
         });
     });
 
-    observer.observe(document.body, { childList: true, subtree: true });
+    if (document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
     document.addEventListener("click", function () {
         setTimeout(scanWindows, 100);
     }, true);

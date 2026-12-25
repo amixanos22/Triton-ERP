@@ -1,4 +1,4 @@
-        <!DOCTYPE html>
+          <!DOCTYPE html>
 <html lang="el">
 <head>
   
@@ -1688,17 +1688,17 @@ window.refreshTritonDashboard = function() {
  // ==========================================
 // 🔱 4. WINDOW ENGINE (Η "ΜΗΧΑΝΗ" ΣΟΥ)
 // ==========================================
- function escapeTritonHtml(str) {
-    const s = String(str ?? '');
+function escapeTritonHtml(str) {
+    const s = str == null ? '' : String(str);
     let out = '';
     for (let i = 0; i < s.length; i++) {
-        const c = s.charCodeAt(i);
-        if (c === 38) out += '&amp;';
-        else if (c === 60) out += '&lt;';
-        else if (c === 62) out += '&gt;';
-        else if (c === 34) out += '&quot;';
-        else if (c === 39) out += '&#39;';
-        else out += s[i];
+        const ch = s.charAt(i);
+        if (ch === '&') out += '&' + 'amp;';
+        else if (ch === '<') out += '&' + 'lt;';
+        else if (ch === '>') out += '&' + 'gt;';
+        else if (ch === '"') out += '&' + 'quot;';
+        else if (ch === "'") out += '&' + '#39;';
+        else out += ch;
     }
     return out;
 }
@@ -1766,7 +1766,7 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
     win.style.cssText += `top:${top}px; left:${left}px; width:${winW}px; height:${winH}px;`;
 
     const safeTitle = escapeTritonHtml(title);
-    const safeTitleAttr = safeTitle.replace(/'/g, ''');
+const safeTitleAttr = safeTitle.split("'").join('&' + '#39;');
 
     win.innerHTML = `
         <div class="win-header">

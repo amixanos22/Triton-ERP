@@ -1749,7 +1749,7 @@ function hideTritonIframeAuthBar(iframe) {
     });
 }
 
-window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 850) {
+ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 850) {
     if (!document.getElementById('taskbar-apps')) {
         const tb = document.createElement('div');
         tb.id = 'taskbar-apps';
@@ -1766,7 +1766,36 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
     win.style.cssText += `top:${top}px; left:${left}px; width:${winW}px; height:${winH}px;`;
 
     const safeTitle = escapeTritonHtml(title);
-const safeTitleAttr = safeTitle.split("'").join('&' + '#39;');
+
+    win.innerHTML = `
+        <div class="win-header">
+            <span>🔱 ${safeTitle}</span>
+            <div style="display:flex; gap:15px; align-items:center;">
+                <span class="win-reload" style="cursor:pointer;">🔄</span>
+                <span class="win-min" style="cursor:pointer;">_</span>
+                <span class="win-close" style="cursor:pointer; font-size:22px;">×</span>
+            </div>
+        </div>
+        <iframe src="${escapeTritonHtml(url)}" style="flex:1; border:none; width:100%; height:100%; background:#f8fafc;"></iframe>
+    `;
+    document.body.appendChild(win);
+
+    const header = win.querySelector('.win-header');
+    header.querySelector('.win-reload').addEventListener('click', () => {
+        const f = win.querySelector('iframe');
+        if (f) f.src = f.src;
+    });
+    header.querySelector('.win-min').addEventListener('click', () => {
+        window.minimizeWindow(winId, title);
+    });
+    header.querySelector('.win-close').addEventListener('click', () => {
+        win.remove();
+    });
+
+    hideTritonIframeAuthBar(win.querySelector('iframe'));
+    makeDraggable(win, header);
+    bringToFront(win);
+};
 
     win.innerHTML = `
         <div class="win-header">

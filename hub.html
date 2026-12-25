@@ -2818,5 +2818,106 @@ if (document.readyState === 'loading') {
   if (!stopped) cycleBanner();
 })();
 </script>
+
+ <script>
+(() => {
+  const TRITON_ISSUER_STORAGE_KEY = "TRITON_ISSUER_HEADER";
+  const TRITON_TENANT_STORAGE_KEY = "triton_active_tenant_id";
+
+  window.buildInvoiceIssuerHeader = window.buildInvoiceIssuerHeader || function (tenant = {}) {
+    return {
+      company_name: tenant.company_name || "",
+      afm: tenant.afm || "",
+      doy: tenant.doy || "",
+      gemi: tenant.gemi || "",
+      address: tenant.address || "",
+      city: tenant.city || "",
+      postal_code: tenant.postal_code || "",
+      phone: tenant.phone || "",
+      mobile: tenant.mobile || "",
+      email: tenant.email || "",
+      website: tenant.website || "",
+      logo_url: tenant.logo_url || ""
+    };
+  };
+
+  window.loadTritonIssuer = async function (sb, tenantId) {
+    if (!sb || !tenantId) return null;
+
+    const { data, error } = await sb
+      .from("tenants")
+      .select(
+        "id, company_name, afm, doy, gemi, address, city, postal_code, phone, mobile, email, website, logo_url, onboarding_completed"
+      )
+      .eq("id", tenantId)
+      .single();
+
+    if (error || !data) return null;
+
+    window.TRITON_ACTIVE_TENANT = data;
+    window.TRITON_ISSUER_HEADER = window.buildInvoiceIssuerHeader(data);
+
+    try {
+      sessionStorage.setItem(TRITON_ISSUER_STORAGE_KEY, JSON.stringify(window.TRITON_ISSUER_HEADER));
+      localStorage.setItem(TRITON_TENANT_STORAGE_KEY, String(tenantId));
+      sessionStorage.setItem("TRITON_ACTIVE_TENANT", String(tenantId));
+    } catch (_) {}
+
+    return window.TRITON_ISSUER_HEADER;
+  };
+
+  window.getTritonIssuer = function () {
+    if (window.TRITON_ISSUER_HEADER) return window.TRITON_ISSUER_HEADER;
+    try {
+      const raw = sessionStorage.getItem(TRITON_ISSUER_STORAGE_KEY);
+      if (raw) {
+        window.TRITON_ISSUER_HEADER = JSON.parse(raw);
+        return window.TRITON_ISSUER_HEADER;
+      }
+    } catch (_) {}
+    return null;
+  };
+
+  window.openHubSection = function (url, tenantId) {
+    const activeId =
+      tenantId ||
+      window.TRITON_ACTIVE_TENANT?.id ||
+      new URLSearchParams(window.location.search).get("tenant") ||
+      sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
+      localStorage.getItem(TRITON_TENANT_STORAGE_KEY) ||
+      "";
+
+    const target = new URL(url, window.location.href);
+    if (activeId) target.searchParams.set("tenant", activeId);
+    window.location.href = target.toString();
+  };
+
+  window.sendIssuerToFrame = function (frameOrWindow, allowedOrigins = [window.location.origin]) {
+    const issuer = window.getTritonIssuer();
+    const targetWin = frameOrWindow?.contentWindow || frameOrWindow;
+    if (!issuer || !targetWin || typeof targetWin.postMessage !== "function") return;
+
+    for (const origin of allowedOrigins) {
+      targetWin.postMessage({ type: "TRITON_ISSUER_HEADER", payload: issuer }, origin);
+    }
+  };
+
+  window.addEventListener("DOMContentLoaded", async () => {
+    const sb = window.supabaseClient || window.sb || window.TRITON_DIRECT?.sb;
+    const params = new URLSearchParams(window.location.search);
+    const tenantId = (
+      params.get("tenant") ||
+      params.get("tenant_id") ||
+      sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
+      localStorage.getItem(TRITON_TENANT_STORAGE_KEY) ||
+      ""
+    ).trim();
+
+    if (sb && tenantId) {
+      await window.loadTritonIssuer(sb, tenantId);
+    }
+  });
+})();
+</script>         
 </body>
 </html>

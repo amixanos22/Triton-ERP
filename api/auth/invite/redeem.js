@@ -1,33 +1,47 @@
-import { createClient } from '@supabase/supabase-js';
-
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ valid: false, message: 'Method not allowed' });
   }
 
-  const code = String(req.body?.code || '').trim();
+  let body = req.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch { body = {}; }
+  }
+
+  const code = String(body?.code || '').trim();
   if (!code) {
     return res.status(400).json({ valid: false, message: 'Λείπει ο κωδικός πρόσκλησης.' });
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !serviceKey) {
     return res.status(500).json({ valid: false, message: 'Λείπουν ρυθμίσεις Supabase στο Vercel.' });
   }
 
   try {
-    const supabase = createClient(supabaseUrl, serviceKey);
+    const baseUrl = supabaseUrl.replace(/\/+$/, '');
+    const queryUrl =
+      `${baseUrl}/rest/v1/tenant_invites` +
+      `?code=eq.${encodeURIComponent(code)}` +
+      `&select=code,tenant_id,expires_at,max_uses,used_count,active&limit=1`;
 
-    // Προσάρμοσε το όνομα πίνακα/στηλών αν το έχεις διαφορετικά στη Supabase
-    const { data: invite, error } = await supabase
-      .from('tenant_invites')
-      .select('id, code, tenant_id, tenant_name, active, used_at, expires_at, needs_onboarding')
-      .eq('code', code)
-      .maybeSingle();
+    const r = await fetch(queryUrl, {
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        Accept: 'application/json'
+      }
+    });
 
-    if (error || !invite || invite.active === false) {
+    const rows = await r.json().catch(() => null);
+    if (!r.ok) {
+      return res.status(500).json({ valid: false, message: 'Σφάλμα Supabase REST', details: rows });
+    }
+
+    const invite = Array.isArray(rows) ? rows[0] : null;
+    if (!invite || invite.active !== true) {
       return res.status(401).json({ valid: false, message: 'Μη έγκυρος κωδικός πρόσκλησης.' });
     }
 
@@ -35,13 +49,31 @@ export default async function handler(req, res) {
       return res.status(401).json({ valid: false, message: 'Ο κωδικός πρόσκλησης έχει λήξει.' });
     }
 
+    const used = Number(invite.used_count ?? 0);
+    const max = invite.max_uses == null ? null : Number(invite.max_uses);
+    if (max !== null && used >= max) {
+      return res.status(401).json({ valid: false, message: 'Έχει συμπληρωθεί το όριο χρήσεων.' });
+    }
+
+    // Προαιρετική αύξηση μετρητή χρήσεων
+    await fetch(`${baseUrl}/rest/v1/tenant_invites?code=eq.${encodeURIComponent(code)}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify({ used_count: used + 1 })
+    }).catch(() => {});
+
     return res.status(200).json({
       valid: true,
       tenant_id: invite.tenant_id,
-      tenant_name: invite.tenant_name || 'ΝΕΟΣ ΕΝΟΙΚΙΑΣΤΗΣ',
-      needs_onboarding: Boolean(invite.needs_onboarding)
+      tenant_name: 'TRITON',
+      needs_onboarding: false
     });
   } catch (err) {
     return res.status(500).json({ valid: false, message: err?.message || 'Σφάλμα διακομιστή.' });
   }
-}
+};

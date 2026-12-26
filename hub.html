@@ -1183,67 +1183,104 @@ function initTritonNamedayBanner() {
     /**
      * Συνδέει τα κουμπιά του modal (ευχές Email/SMS, κλείσιμο και άνοιγμα εσωτερικού παραθύρου).
      */
-    function bindNamedayModal(feastLabel, targetUrl) {
-        const modal = document.getElementById('tritonNamedayModal');
-        const closeBtn = document.getElementById('tritonNamedayClose');
-        const okBtn = document.getElementById('tritonNamedayOk');
-        const openPageBtn = document.getElementById('tritonOpenPageBtn');
-        const toggleBtn = document.getElementById('tritonQuickWishToggle');
-        const box = document.getElementById('tritonQuickWishBox');
-        const selectEl = document.getElementById('tritonQuickWishSelect');
-        const emailBtn = document.getElementById('tritonSendEmailBtn');
-        const smsBtn = document.getElementById('tritonSendSmsBtn');
+    /**
+ * Συνδέει τα κουμπιά του modal εορτολογίου (ευχές Email/SMS, κλείσιμο)
+ * και κλειδώνει το κουμπί «Άνοιγμα eortazontes.html» ώστε να ανοίγει
+ * αποκλειστικά μέσα σε εσωτερικό παράθυρο του hub.html.
+ */
+function bindNamedayModal(feastLabel, targetUrl) {
+    const modal = document.getElementById('tritonNamedayModal');
+    const closeBtn = document.getElementById('tritonNamedayClose');
+    const okBtn = document.getElementById('tritonNamedayOk');
+    const openPageBtn = document.getElementById('tritonOpenPageBtn');
+    const toggleBtn = document.getElementById('tritonQuickWishToggle');
+    const box = document.getElementById('tritonQuickWishBox');
+    const selectEl = document.getElementById('tritonQuickWishSelect');
+    const emailBtn = document.getElementById('tritonSendEmailBtn');
+    const smsBtn = document.getElementById('tritonSendSmsBtn');
 
-        const closeModal = () => {
-            if (!modal) return;
-            modal.classList.remove('is-open');
-            modal.setAttribute('aria-hidden', 'true');
-        };
+    /**
+     * Κλείνει με ασφάλεια το modal εορτολογίου.
+     */
+    const closeModal = () => {
+        if (!modal) return;
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+    };
 
-        if (toggleBtn && box && !toggleBtn.dataset.bound) {
-            toggleBtn.dataset.bound = '1';
-            toggleBtn.addEventListener('click', () => {
-                box.style.display = box.style.display === 'none' ? 'block' : 'none';
-            });
+    if (toggleBtn && box && !toggleBtn.dataset.bound) {
+        toggleBtn.dataset.bound = '1';
+        toggleBtn.addEventListener('click', () => {
+            box.style.display = box.style.display === 'none' ? 'block' : 'none';
+        });
+    }
+
+    if (emailBtn && !emailBtn.dataset.bound) {
+        emailBtn.dataset.bound = '1';
+        emailBtn.addEventListener('click', () => {
+            const body = encodeURIComponent(selectEl?.value || '');
+            const subject = encodeURIComponent(`Ευχές — ${feastLabel}`);
+            window.location.href = `mailto:?subject=${subject}&body=${body}`;
+        });
+    }
+
+    if (smsBtn && !smsBtn.dataset.bound) {
+        smsBtn.dataset.bound = '1';
+        smsBtn.addEventListener('click', () => {
+            const body = encodeURIComponent(selectEl?.value || '');
+            window.location.href = `sms:?&body=${body}`;
+        });
+    }
+
+    if (openPageBtn) {
+        if (openPageBtn.tagName === 'A' && openPageBtn.getAttribute('href')) {
+            openPageBtn.dataset.targetUrl = openPageBtn.getAttribute('href');
+            openPageBtn.removeAttribute('href');
         }
-        if (emailBtn && !emailBtn.dataset.bound) {
-            emailBtn.dataset.bound = '1';
-            emailBtn.addEventListener('click', () => {
-                const body = encodeURIComponent(selectEl?.value || '');
-                const subject = encodeURIComponent(`Ευχές — ${feastLabel}`);
-                window.location.href = `mailto:?subject=${subject}&body=${body}`;
-            });
+        if (openPageBtn.getAttribute('onclick')) {
+            openPageBtn.removeAttribute('onclick');
         }
-        if (smsBtn && !smsBtn.dataset.bound) {
-            smsBtn.dataset.bound = '1';
-            smsBtn.addEventListener('click', () => {
-                const body = encodeURIComponent(selectEl?.value || '');
-                window.location.href = `sms:?&body=${body}`;
-            });
-        }
-        if (openPageBtn && !openPageBtn.dataset.bound) {
+
+        if (!openPageBtn.dataset.bound) {
             openPageBtn.dataset.bound = '1';
             openPageBtn.addEventListener('click', (e) => {
                 e.preventDefault();
+                e.stopPropagation();
+                if (typeof e.stopImmediatePropagation === 'function') {
+                    e.stopImmediatePropagation();
+                }
+
                 closeModal();
-                openTritonNamedayWindow(openPageBtn.dataset.targetUrl || targetUrl, 'Εορτάζοντες');
-            });
-        }
-        if (closeBtn && modal && !closeBtn.dataset.bound) {
-            closeBtn.dataset.bound = '1';
-            closeBtn.addEventListener('click', closeModal);
-        }
-        if (okBtn && modal && !okBtn.dataset.bound) {
-            okBtn.dataset.bound = '1';
-            okBtn.addEventListener('click', closeModal);
-        }
-        if (modal && !modal.dataset.bound) {
-            modal.dataset.bound = '1';
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) closeModal();
-            });
+
+                const url = openPageBtn.dataset.targetUrl || targetUrl || 'eortazontes.html';
+                if (typeof openTritonNamedayWindow === 'function') {
+                    openTritonNamedayWindow(url, 'Εορτάζοντες');
+                } else if (typeof openWindow === 'function') {
+                    openWindow('Εορτάζοντες', url);
+                } else if (typeof openModal === 'function') {
+                    openModal(url, 'Εορτάζοντες');
+                }
+            }, true);
         }
     }
+
+    if (closeBtn && modal && !closeBtn.dataset.bound) {
+        closeBtn.dataset.bound = '1';
+        closeBtn.addEventListener('click', closeModal);
+    }
+
+    if (okBtn && modal && !okBtn.dataset.bound) {
+        okBtn.dataset.bound = '1';
+        okBtn.addEventListener('click', closeModal);
+    }
+
+    if (modal && !modal.dataset.bound) {
+        modal.dataset.bound = '1';
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+    }
+}
 
     /**
      * Σταματά τον κύκλο του banner, το κρύβει και ανοίγει το modal ή το εσωτερικό παράθυρο.

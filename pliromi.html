@@ -1272,23 +1272,40 @@ window.addEventListener("load", function () {
   if (window.__tritonBridgeInitialized) return;
   window.__tritonBridgeInitialized = true;
 
-  const BRIDGE_SUPABASE_URL = window.supabaseUrl || "https://pizzmcznytsfqlxnttbv.supabase.co";
-  const BRIDGE_SUPABASE_ANON_KEY = window.supabaseKey || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
+  const BRIDGE_SUPABASE_URL =
+    window.supabaseUrl ||
+    window.SUPABASE_URL ||
+    "";
+
+  const BRIDGE_SUPABASE_ANON_KEY =
+    window.supabaseKey ||
+    window.SUPABASE_KEY ||
+    window.SUPABASE_ANON_KEY ||
+    "";
+
   const BRIDGE_STORAGE_KEY = "TRITON_ACTIVE_TENANT";
-  const BRIDGE_AUTH_STORAGE_KEY = "sb-pizzmcznytsfqlxnttbv-auth-token";
+
+  const bridgeProjectRef =
+    (BRIDGE_SUPABASE_URL.match(/https?:\/\/([^.]+)\.supabase\.co/i) || [])[1] || "";
+
+  const BRIDGE_AUTH_STORAGE_KEY = bridgeProjectRef
+    ? `sb-${bridgeProjectRef}-auth-token`
+    : undefined;
 
   const sb =
     window.supabaseClient ||
     window.TRITON_DIRECT?.sb ||
-    window.supabase?.createClient(BRIDGE_SUPABASE_URL, BRIDGE_SUPABASE_ANON_KEY, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-        storage: window.localStorage,
-        storageKey: BRIDGE_AUTH_STORAGE_KEY
-      }
-    });
+    (BRIDGE_SUPABASE_URL && BRIDGE_SUPABASE_ANON_KEY && window.supabase?.createClient
+      ? window.supabase.createClient(BRIDGE_SUPABASE_URL, BRIDGE_SUPABASE_ANON_KEY, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+            storage: window.localStorage,
+            ...(BRIDGE_AUTH_STORAGE_KEY ? { storageKey: BRIDGE_AUTH_STORAGE_KEY } : {})
+          }
+        })
+      : null);
 
   if (!sb) {
     console.warn("Triton Bridge: δεν βρέθηκε Supabase client.");
@@ -1307,7 +1324,6 @@ window.addEventListener("load", function () {
   function getActiveTenantId() {
     return tenantSel?.value || sessionStorage.getItem(BRIDGE_STORAGE_KEY) || "";
   }
-
   async function loadUserTenants(userId) {
     if (!tenantSel) return;
     tenantSel.innerHTML = '<option value="">Επιλογή ενοικιαστή...</option>';

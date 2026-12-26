@@ -2770,9 +2770,97 @@ if (document.readyState === 'loading') {
   </div>
 </div>
 
- <!-- Πλοήγηση εορτολογίου: το banner πάει στην eortazontes.html, ενώ το κουμπί ευχών ανοίγει τη φόρμα σε mode=wishes για τον συγκεκριμένο tenantId (χωρίς να σκάει το κλικ του banner). -->
- 
- 
- 
+ <!-- Κεντρικός συγχρονισμός logo ενοικιαστών (hub.html & iframes) -->
+
+      <script>
+(function () {
+    const LOGO_CACHE = new Map();
+    const LOGO_SELECTOR = 'img[data-tenant-logo], #invoiceLogo, #issuerLogo, #receiptLogo';
+    const BUCKETS = ['logos', 'company-logos', 'branding', 'avatars'];
+
+    async function resolveTenantLogoSrc(sb, tenantId) {
+        if (!sb || !tenantId) return null;
+        if (LOGO_CACHE.has(tenantId)) return LOGO_CACHE.get(tenantId);
+
+        let { data: company } = await sb
+            .from('companies')
+            .select('id, tenant_id, logo_url')
+            .eq('tenant_id', tenantId)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+        if (!company?.logo_url) {
+            const { data: byId } = await sb
+                .from('companies')
+                .select('id, tenant_id, logo_url')
+                .eq('id', tenantId)
+                .maybeSingle();
+            if (byId?.logo_url) company = byId;
+        }
+
+        const rawLogo = company?.logo_url || '';
+        if (!rawLogo) return null;
+
+        if (/^(https?:\/\/|data:|blob:)/i.test(rawLogo)) {
+            LOGO_CACHE.set(tenantId, rawLogo);
+            return rawLogo;
+        }
+
+        for (const bucket of BUCKETS) {
+            const cleanPath = rawLogo.replace(new RegExp(`^${bucket}/`), '');
+            const storage = sb.storage.from(bucket);
+
+            if (storage.createSignedUrl) {
+                const signed = await storage.createSignedUrl(cleanPath, 3600);
+                if (!signed.error && signed.data?.signedUrl) {
+                    LOGO_CACHE.set(tenantId, signed.data.signedUrl);
+                    return signed.data.signedUrl;
+                }
+            }
+
+            const pub = storage.getPublicUrl(cleanPath);
+            if (pub?.data?.publicUrl) {
+                LOGO_CACHE.set(tenantId, pub.data.publicUrl);
+                return pub.data.publicUrl;
+            }
+        }
+
+        return null;
+    }
+
+    function applyLogoToDoc(doc, logoSrc) {
+        if (!doc || !logoSrc) return;
+        doc.querySelectorAll(LOGO_SELECTOR).forEach((img) => {
+            img.onerror = () => { img.style.display = 'none'; };
+            img.onload = () => { img.style.display = ''; };
+            img.src = logoSrc;
+        });
+    }
+
+    window.syncHubIframeLogos = async function syncHubIframeLogos(sb, tenantId) {
+        const logoSrc = await resolveTenantLogoSrc(sb, tenantId);
+        if (!logoSrc) return null;
+
+        applyLogoToDoc(document, logoSrc);
+
+        document.querySelectorAll('iframe').forEach((frame) => {
+            const run = () => {
+                try { applyLogoToDoc(frame.contentDocument, logoSrc); } catch (_) {}
+            };
+            frame.addEventListener('load', run, { once: true });
+            run();
+        });
+
+        return logoSrc;
+    };
+
+    window.clearTenantLogoCache = function clearTenantLogoCache(tenantId) {
+        if (tenantId) LOGO_CACHE.delete(tenantId);
+        else LOGO_CACHE.clear();
+    };
+})();
+</script>
+        
 </body>
 </html>

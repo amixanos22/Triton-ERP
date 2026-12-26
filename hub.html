@@ -2026,7 +2026,34 @@ if (typeof initMainChart === "function") initMainChart();
             draggedElements.add(win);
         }
     }, true);
+window.syncInvoiceIframe = function syncInvoiceIframe() {
+    const frame = Array.from(document.querySelectorAll("iframe"))
+        .find((f) => f.src && f.src.includes("invoice.html"));
+    if (!frame || !frame.contentWindow) return;
 
+    const targetOrigin = new URL(frame.src).origin;
+    frame.contentWindow.postMessage(
+        {
+            type: "TRITON_TENANT_SYNC",
+            tenantId:
+                window.currentTenantId ||
+                window.activeTenantId ||
+                localStorage.getItem("triton_tenant_id") ||
+                "",
+            logoUrl: window.currentTenantLogoUrl || "",
+            profile: window.currentTenantProfile || null
+        },
+        targetOrigin
+    );
+};
+
+window.addEventListener("load", () => {
+    const frame = Array.from(document.querySelectorAll("iframe"))
+        .find((f) => f.src && f.src.includes("invoice.html"));
+    if (!frame) return;
+    frame.addEventListener("load", window.syncInvoiceIframe);
+    window.syncInvoiceIframe();
+});
     function sizeHubWindowsOnce(el) {
         if (!el || draggedElements.has(el)) return;
         if (el.dataset.tritonSized === "1") return;
@@ -2798,95 +2825,44 @@ if (document.readyState === 'loading') {
 
  <!-- Κεντρικός συγχρονισμός logo ενοικιαστών (hub.html & iframes) -->
 
-      <script>
-(function () {
-    const LOGO_CACHE = new Map();
-    const LOGO_SELECTOR = 'img[data-tenant-logo], #invoiceLogo, #issuerLogo, #receiptLogo';
-    const BUCKETS = ['logos', 'company-logos', 'branding', 'avatars'];
-
-    async function resolveTenantLogoSrc(sb, tenantId) {
-        if (!sb || !tenantId) return null;
-        if (LOGO_CACHE.has(tenantId)) return LOGO_CACHE.get(tenantId);
-
-        let { data: company } = await sb
-            .from('companies')
-            .select('id, tenant_id, logo_url')
-            .eq('tenant_id', tenantId)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-        if (!company?.logo_url) {
-            const { data: byId } = await sb
-                .from('companies')
-                .select('id, tenant_id, logo_url')
-                .eq('id', tenantId)
-                .maybeSingle();
-            if (byId?.logo_url) company = byId;
-        }
-
-        const rawLogo = company?.logo_url || '';
-        if (!rawLogo) return null;
-
-        if (/^(https?:\/\/|data:|blob:)/i.test(rawLogo)) {
-            LOGO_CACHE.set(tenantId, rawLogo);
-            return rawLogo;
-        }
-
-        for (const bucket of BUCKETS) {
-            const cleanPath = rawLogo.replace(new RegExp(`^${bucket}/`), '');
-            const storage = sb.storage.from(bucket);
-
-            if (storage.createSignedUrl) {
-                const signed = await storage.createSignedUrl(cleanPath, 3600);
-                if (!signed.error && signed.data?.signedUrl) {
-                    LOGO_CACHE.set(tenantId, signed.data.signedUrl);
-                    return signed.data.signedUrl;
-                }
-            }
-
-            const pub = storage.getPublicUrl(cleanPath);
-            if (pub?.data?.publicUrl) {
-                LOGO_CACHE.set(tenantId, pub.data.publicUrl);
-                return pub.data.publicUrl;
-            }
-        }
-
-        return null;
-    }
-
-    function applyLogoToDoc(doc, logoSrc) {
-        if (!doc || !logoSrc) return;
-        doc.querySelectorAll(LOGO_SELECTOR).forEach((img) => {
-            img.onerror = () => { img.style.display = 'none'; };
-            img.onload = () => { img.style.display = ''; };
-            img.src = logoSrc;
-        });
-    }
-
-    window.syncHubIframeLogos = async function syncHubIframeLogos(sb, tenantId) {
-        const logoSrc = await resolveTenantLogoSrc(sb, tenantId);
-        if (!logoSrc) return null;
-
-        applyLogoToDoc(document, logoSrc);
-
-        document.querySelectorAll('iframe').forEach((frame) => {
-            const run = () => {
-                try { applyLogoToDoc(frame.contentDocument, logoSrc); } catch (_) {}
-            };
-            frame.addEventListener('load', run, { once: true });
-            run();
-        });
-
-        return logoSrc;
-    };
-
-    window.clearTenantLogoCache = function clearTenantLogoCache(tenantId) {
-        if (tenantId) LOGO_CACHE.delete(tenantId);
-        else LOGO_CACHE.clear();
-    };
-})();
+  
 </script>
-        
+
+  <script>
+//<![CDATA[
+// Συγχρονίζει το ενεργό tenant και το logo από το hub προς το iframe του τιμολογίου.
+(function syncInvoiceIframe() {
+  // Βρίσκει το iframe που φορτώνει το invoice.html.
+  const frame = Array.from(document.querySelectorAll("iframe"))
+    .find((f) => f.src && f.src.includes("invoice.html"));
+  if (!frame) return;
+
+  // Κρατά το origin του iframe για ασφαλή αποστολή postMessage.
+  const targetOrigin = new URL(frame.src).origin;
+
+  // Στέλνει τα τρέχοντα στοιχεία tenant στο παράθυρο του iframe.
+  function pushTenantState() {
+    if (!frame.contentWindow) return;
+    frame.contentWindow.postMessage(
+      {
+        type: "TRITON_TENANT_SYNC",
+        tenantId:
+          window.currentTenantId ||
+          window.activeTenantId ||
+          localStorage.getItem("triton_tenant_id") ||
+          "",
+        logoUrl: window.currentTenantLogoUrl || "",
+        profile: window.currentTenantProfile || null
+      },
+      targetOrigin
+    );
+  }
+
+  // Ξαναστέλνει τα στοιχεία μόλις ολοκληρωθεί η φόρτωση του iframe και άμεσα αν είναι ήδη έτοιμο.
+  frame.addEventListener("load", pushTenantState);
+  if (frame.contentWindow) pushTenantState();
+})();
+//]]>
+</script>      
 </body>
 </html>

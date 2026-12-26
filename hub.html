@@ -1693,13 +1693,13 @@ window.refreshTritonDashboard = function() {
 // ==========================================
 // 🔱 4. WINDOW ENGINE (Η "ΜΗΧΑΝΗ" ΣΟΥ)
 // ==========================================
-function escapeTritonHtml(str) {
+ function escapeTritonHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, (m) => ({
-        '&': '&',
-        '<': '<',
-        '>': '>',
-        '"': '"',
-        "'": '''
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
     }[m]));
 }
 

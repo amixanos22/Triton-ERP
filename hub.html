@@ -2489,14 +2489,14 @@ if (document.readyState === 'loading') {
     checkTenantContractGate();
 }
  
-</script>
+ </script>
   
  <style id="triton-nameday-tip-style">
   #tritonNamedayBanner {
     position: fixed !important;
-    top: 85px !important;
+    top: auto !important;
     right: 20px !important;
-    bottom: auto !important;
+    bottom: 20px !important;
     left: auto !important;
     z-index: 2147483640 !important;
     width: min(400px, calc(100vw - 32px)) !important;
@@ -2659,193 +2659,8 @@ if (document.readyState === 'loading') {
   </div>
 </div>
 
-<div id="tritonNamedayModal" aria-hidden="true">
-  <div class="triton-nameday-card">
-    <div class="triton-nameday-head">
-      <span id="tritonNamedayModalTitle">Εορτάζοντες ημέρας</span>
-      <button type="button" class="triton-nameday-close" id="tritonNamedayClose">✕</button>
-    </div>
-    <div class="triton-nameday-body">
-      <div class="triton-names-box" id="tritonNamedayNames">Φόρτωση ονομάτων...</div>
-      <div class="triton-nameday-actions">
-        <a class="triton-btn-secondary" href="eortazontes.html">Άνοιγμα eortazontes.html</a>
-        <button type="button" class="triton-btn-primary" id="tritonNamedayOk">Εντάξει</button>
-      </div>
-    </div>
-  </div>
-</div>
+ 
 
-<script>
-(function () {
-  const EORTAZONTES_URL = "eortazontes.html";
-  const SHOW_MS = 10000;
-  const HIDE_MS = 10000;
-
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  const mmdd = `${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  const ddmm = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}`;
-
-  function getTenantId() {
-    const raw =
-      window.TRITON_TENANT_ID ||
-      sessionStorage.getItem("triton_tenant_id") ||
-      localStorage.getItem("active_tenant_id") ||
-      "default";
-    return String(raw).trim().toLowerCase() || "default";
-  }
-
-  const tenantId = getTenantId();
-  const seenKey = `triton_nameday_clicked_${tenantId}_${now.getFullYear()}-${mmdd}`;
-  const dbKey = `triton_namedays_db_${tenantId}`;
-
-  const FALLBACK_FEASTS = {
-    "12-06": { feast: "Αγίου Νικολάου", names: "Νικόλαος, Νίκος, Νικολέτα, Νίκη" },
-    "12-24": { feast: "Παραμονή Χριστουγέννων", names: "Ευγενία, Ευγένιος" },
-    "12-25": { feast: "Χριστούγεννα", names: "Χρήστος, Χριστίνα, Χρυσούλα, Μανώλης" },
-    "12-26": { feast: "Σύναξη Θεοτόκου", names: "Μαρία, Μάριος, Παναγιώτης, Στέφανος" }
-  };
-
-  const banner = document.getElementById("tritonNamedayBanner");
-  const modal = document.getElementById("tritonNamedayModal");
-  const titleEl = document.getElementById("tritonNamedayTitle");
-  const textEl = document.getElementById("tritonNamedayText");
-  const modalTitleEl = document.getElementById("tritonNamedayModalTitle");
-  const namesEl = document.getElementById("tritonNamedayNames");
-  const closeBtn = document.getElementById("tritonNamedayClose");
-  const okBtn = document.getElementById("tritonNamedayOk");
-
-  let showTimer = null;
-  let hideTimer = null;
-  let stopped = localStorage.getItem(seenKey) === "1";
-  let cachedInfo = null;
-
-  function readTenantDbEntry() {
-    try {
-      const raw = localStorage.getItem(dbKey);
-      if (!raw) return null;
-      const db = JSON.parse(raw);
-      return db && db[mmdd] ? db[mmdd] : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function parseEortazontesHtml(htmlText) {
-    const doc = new DOMParser().parseFromString(htmlText, "text/html");
-    const row = doc.querySelector(`tr[data-date="${mmdd}"], [data-date="${mmdd}"]`);
-    if (row) {
-      const cells = row.querySelectorAll("td");
-      return {
-        feast: row.dataset.feast || (cells[1] ? cells[1].textContent.trim() : `Γιορτές ${ddmm}`),
-        names: cells[2] ? cells[2].textContent.trim() : row.textContent.trim(),
-        clients: []
-      };
-    }
-    return null;
-  }
-
-  async function loadTodayNamedays() {
-    if (cachedInfo) return cachedInfo;
-
-    const base = FALLBACK_FEASTS[mmdd] || {
-      feast: `Εορτολόγιο ${ddmm}`,
-      names: "Δεν βρέθηκαν καταχωρημένα ονόματα για σήμερα.",
-      clients: []
-    };
-
-    const dbEntry = readTenantDbEntry();
-    if (dbEntry) {
-      cachedInfo = {
-        feast: dbEntry.feast || base.feast,
-        names: dbEntry.names || base.names,
-        clients: Array.isArray(dbEntry.clients) ? dbEntry.clients.filter(Boolean) : []
-      };
-      return cachedInfo;
-    }
-
-    try {
-      if (location.protocol !== "file:") {
-        const res = await fetch(EORTAZONTES_URL, { cache: "no-store" });
-        if (res.ok) {
-          const parsed = parseEortazontesHtml(await res.text());
-          if (parsed && parsed.names) {
-            cachedInfo = parsed;
-            return cachedInfo;
-          }
-        }
-      }
-    } catch (_) {}
-
-    cachedInfo = { ...base, clients: [] };
-    return cachedInfo;
-  }
-
-  function clearTimers() {
-    clearTimeout(showTimer);
-    clearTimeout(hideTimer);
-  }
-
-  function cycleBanner() {
-    if (stopped || !banner) return;
-    banner.classList.add("is-shown");
-
-    hideTimer = setTimeout(() => {
-      if (stopped) return;
-      banner.classList.remove("is-shown");
-      showTimer = setTimeout(cycleBanner, HIDE_MS);
-    }, SHOW_MS);
-  }
-
-  async function onBannerClick() {
-    stopped = true;
-    localStorage.setItem(seenKey, "1");
-    clearTimers();
-    if (banner) banner.classList.remove("is-shown");
-
-    const info = await loadTodayNamedays();
-    if (modalTitleEl) modalTitleEl.textContent = `Εορτάζοντες — ${info.feast}`;
-    if (namesEl) {
-      namesEl.style.whiteSpace = "pre-line";
-      namesEl.textContent = info.clients && info.clients.length
-        ? `Ονόματα: ${info.names}\n\nΠελάτες (${info.clients.length}):\n• ${info.clients.join("\n• ")}`
-        : info.names;
-    }
-    if (modal) {
-      modal.classList.add("is-open");
-      modal.setAttribute("aria-hidden", "false");
-    }
-  }
-
-  function closeModal() {
-    if (!modal) return;
-    modal.classList.remove("is-open");
-    modal.setAttribute("aria-hidden", "true");
-  }
-
-  if (banner) {
-    banner.addEventListener("click", onBannerClick);
-    banner.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        onBannerClick();
-      }
-    });
-  }
-  closeBtn?.addEventListener("click", closeModal);
-  okBtn?.addEventListener("click", closeModal);
-  modal?.addEventListener("click", (e) => {
-    if (e.target === modal) closeModal();
-  });
-
-  loadTodayNamedays().then((info) => {
-    const countText = info.clients.length ? ` (${info.clients.length} πελάτες)` : "";
-    if (titleEl) titleEl.textContent = `Triton Εορτολόγιο (${ddmm})`;
-    if (textEl) textEl.textContent = `${info.feast}: ${info.names}${countText} — πατήστε για καρτέλες & ευχές.`;
-  });
-
-  if (!stopped) cycleBanner();
-})();
-</script>
+ 
 </body>
 </html>

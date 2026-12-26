@@ -1002,16 +1002,19 @@ async function checkTritonContractStatus() {
     </main>
 </div>
   
- <div id="tritonNamedayBanner" role="button" tabindex="0">
-  <div class="triton-nameday-copy">
-    <strong id="tritonNamedayTitle">Triton Εορτολόγιο</strong>
-    <span id="tritonNamedayText">Σε πάει στη σελίδα των εορταζόντων για ευχές.</span>
-  </div>
-  <div class="triton-nameday-actions">
-    <a class="triton-btn-secondary" href="eortazontes.html" onclick="event.stopPropagation();">Σύνδεση με εορτάζοντες</a>
-    <button type="button" class="triton-btn-primary" id="tritonWishesChannelBtn" title="Εκεί που βλέπεις ήδη τη λίστα πελατών/στοιχείων, διαλέγεις ένα σύντομο κλισέ (με έτοιμο κείμενο) και χτυπάς Email ή SMS χωρίς να ξαναψάχνεις ποιος έχει τι.">
-      Ευχές · Email / SMS
-    </button>
+ <div id="tritonNamedayModal" aria-hidden="true">
+  <div class="triton-nameday-card">
+    <div class="triton-nameday-head">
+      <span id="tritonNamedayModalTitle">Εορτάζοντες ημέρας</span>
+      <button type="button" class="triton-nameday-close" id="tritonNamedayClose">✕</button>
+    </div>
+    <div class="triton-nameday-body">
+      <div class="triton-names-box" id="tritonNamedayNames">Φόρτωση ονομάτων...</div>
+      <div class="triton-nameday-actions">
+        <a class="triton-btn-secondary" href="eortazontes.html">Άνοιγμα eortazontes.html</a>
+        <button type="button" class="triton-btn-primary" id="tritonNamedayOk">Εντάξει</button>
+      </div>
+    </div>
   </div>
 </div>
         

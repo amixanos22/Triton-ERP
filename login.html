@@ -1,0 +1,900 @@
+ <!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRITON ERP — Εγγραφή Επιχείρησης & Σύνδεση</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --navy: #002d5c;
+      --navy-dark: #0a2b4e;
+      --navy-card: #0f3d6e;
+      --navy-input: #174f8a;
+      --cyan: #00b4d8;
+      --blue: #0096c7;
+      --text: #ffffff;
+      --muted: #e0f6ff;
+      --border: rgba(0, 180, 216, 0.58);
+      --danger: #ffd6d6;
+      --ok: #b7f7dc;
+    }
+
+    /* Απόκρυψη μπάρας Blogger */
+    #navbar-iframe,
+    .navbar-iframe,
+    iframe[src*="blogger.com/navbar"],
+    iframe[src*="www.blogger.com/navbar"],
+    .blogger-navbar,
+    .BloggerNavbar,
+    .goog-te-banner-frame {
+      display: none !important;
+      visibility: hidden !important;
+      height: 0 !important;
+      width: 0 !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      top: 0 !important;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(0, 180, 216, 0.28), transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(0, 150, 199, 0.24), transparent 50%),
+        linear-gradient(160deg, #1b548c 0%, #0b335c 55%, var(--navy) 100%);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Δική μας πάνω μπάρα TRITON */
+    .triton-app-bar {
+      width: 100%;
+      height: 74px;
+      background: linear-gradient(90deg, var(--navy) 0%, var(--blue) 55%, var(--cyan) 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.26);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 9999;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .triton-app-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .triton-logo-slot {
+      height: 54px;
+      min-width: 68px;
+      max-width: 220px;
+      padding: 5px 12px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1.5px solid rgba(0, 45, 92, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .triton-logo-slot img {
+      max-height: 100%;
+      max-width: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .triton-logo-slot img:not([src]),
+    .triton-logo-slot img[src=""] {
+      display: none;
+    }
+
+    .triton-app-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .page-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 820px;
+      background: var(--navy-card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 22px 55px rgba(0, 20, 45, 0.35);
+    }
+
+    .topbar {
+      background: linear-gradient(90deg, #083b6e 0%, #0d4f8c 100%);
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .brand .tri { color: #ffffff; }
+    .brand .ton { color: var(--cyan); }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid var(--cyan);
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .content { padding: 26px; }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .span-2 { grid-column: 1 / -1; }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      height: 44px;
+      border-radius: 9px;
+      border: 1.5px solid var(--cyan);
+      background: #eef8fd;
+      color: var(--navy);
+      padding: 0 12px;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .field input::placeholder {
+      color: #4a6f94;
+      font-weight: 400;
+    }
+
+    .field input[type="file"] {
+      height: auto;
+      padding: 8px 10px;
+      background: #e2f3fb;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      background: #ffffff;
+      border-color: #0077b6;
+      box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.28);
+    }
+
+    .field input:-webkit-autofill,
+    .field input:-webkit-autofill:hover,
+    .field input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px #eef8fd inset !important;
+      -webkit-text-fill-color: var(--navy) !important;
+    }
+
+    .panel,
+    .panel-mydata {
+      margin-top: 16px;
+      border-radius: 12px;
+      padding: 18px;
+      border: 1.5px solid var(--cyan);
+      background: rgba(23, 79, 138, 0.72);
+      color: var(--text);
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .logo-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .logo-preview {
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      border: 1.5px solid var(--cyan);
+      background: #ffffff;
+      object-fit: contain;
+      padding: 4px;
+    }
+
+    .actions {
+      margin-top: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .actions-right { display: flex; gap: 10px; margin-left: auto; }
+
+    button {
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--cyan);
+      transition: transform 0.06s ease, opacity 0.15s ease;
+    }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary { background: var(--blue); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: #00b4d8; color: var(--navy); }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border-color: var(--border);
+    }
+
+    .status {
+      margin-top: 14px;
+      font-size: 13px;
+      min-height: 20px;
+      color: var(--muted);
+    }
+    .status.error { color: var(--danger); }
+    .status.ok { color: var(--ok); }
+
+    .hint-link {
+      color: var(--cyan);
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      height: auto;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 700px) {
+      .triton-app-bar { height: 64px; padding: 0 14px; }
+      .triton-logo-slot { height: 44px; max-width: 150px; }
+      .grid-2, .logo-row { grid-template-columns: 1fr; }
+      .content { padding: 18px; }
+      .triton-app-title { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- ΔΙΚΗ ΜΑΣ ΠΑΝΩ ΜΠΑΡΑ (αντί για Blogger navbar) -->
+  <header class="triton-app-bar" role="banner">
+    <div class="triton-app-bar-left">
+      <div class="triton-logo-slot" title="TRITON Logo">
+        <!-- ΒΑΛΕ ΕΔΩ ΤΟΝ ΣΥΝΔΕΣΜΟ ΑΠΟ POSTIMAGES -->
+        <img id="https://i.postimg.cc/YSm3bTZq/ll.jpg" src="" alt="TRITON Logo" />
+      </div>
+      <div class="triton-app-title" id="tritonTopTitle">ΦΟΡΜΑ ΕΓΓΡΑΦΗΣ & ΣΥΝΔΕΣΗΣ</div>
+    </div>
+    <div class="badge" id="stepBadge">Έλεγχος Ενοικιαστή</div>
+  </header>
+
+  <div class="page-wrap">
+    <div class="shell">
+      <div class="topbar">
+        <div class="brand"><span class="tri">TRI</span><span class="ton">TON</span> ERP</div>
+        <div class="badge">Πολυενοικιακό Σύστημα</div>
+      </div>
+
+      <div class="content">
+        <!-- ΒΗΜΑ 1 (1η ΦΟΡΑ ΜΟΝΟ): ONBOARDING -->
+        <section id="tritonOnboardingWrap" style="display:none;">
+          <h1>Εγγραφή & Ρυθμίσεις Επιχείρησης</h1>
+          <p class="subtitle">
+            Συμπληρώνεται μία φορά μετά την είσοδο τα στοιχεία λογιστή (Όνομα & Email)
+            μένουν εσωτερικά και δεν εμφανίζονται στα τιμολόγια.
+          </p>
+
+          <form id="onboardingForm">
+            <div class="grid-2">
+              <div class="field">
+                <label for="onbCompany">Επωνυμία Επιχείρησης *</label>
+                <input id="onbCompany" required placeholder="π.χ. TRITON Α.Ε." />
+              </div>
+              <div class="field">
+                <label for="onbAfm">ΑΦΜ (9 ψηφία) *</label>
+                <input id="onbAfm" maxlength="9" inputmode="numeric" required placeholder="123456789" />
+              </div>
+              <div class="field">
+                <label for="onbDoy">ΔΟΥ</label>
+                <input id="onbDoy" placeholder="π.χ. ΚΕΦΟΔΕ Αττικής" />
+              </div>
+              <div class="field">
+                <label for="onbGemi">Αρ. ΓΕΜΗ</label>
+                <input id="onbGemi" placeholder="π.χ. 123456701000" />
+              </div>
+              <div class="field span-2">
+                <label for="onbAddress">Διεύθυνση *</label>
+                <input id="onbAddress" required placeholder="Οδός & Αριθμός" />
+              </div>
+              <div class="field">
+                <label for="onbCity">Πόλη / Περιοχή</label>
+                <input id="onbCity" placeholder="π.χ. Αθήνα" />
+              </div>
+              <div class="field">
+                <label for="onbZip">Τ.Κ.</label>
+                <input id="onbZip" placeholder="π.χ. 10431" />
+              </div>
+              <div class="field">
+                <label for="onbPhone">Τηλέφωνο</label>
+                <input id="onbPhone" placeholder="210..." />
+              </div>
+              <div class="field">
+                <label for="onbMobile">Κινητό (εμφανίζεται στο τιμολόγιο)</label>
+                <input id="onbMobile" placeholder="69..." />
+              </div>
+              <div class="field">
+                <label for="onbEmail">Email Επιχείρησης (εμφανίζεται στο τιμολόγιο)</label>
+               <input id="onbEmail" type="email" placeholder="info@tritonas.gr" />
+              </div>
+              <div class="field">
+                <label for="onbWebsite">Ιστοσελίδα (εμφανίζεται στο τιμολόγιο)</label>
+                <input id="onbWebsite" type="url" placeholder="https://example.gr" />
+              </div>
+              <div class="field">
+                <label for="onbAccountantName">Όνομα Λογιστή (εσωτερικό — εκτός τιμολογίου)</label>
+                <input id="onbAccountantName" placeholder="Ονοματεπώνυμο λογιστή" />
+              </div>
+              <div class="field">
+                <label for="onbAccountantEmail">Email Λογιστή (εσωτερικό — εκτός τιμολογίου)</label>
+               <input id="onbAccountantEmail" type="email" placeholder="logistis@tritonas.gr" />
+              </div>
+            </div>
+
+            <!-- LOGO: Αρχείο PC (έως 600x600) ή URL -->
+            <div class="panel">
+              <div class="panel-title">
+                <span>Logo Επιχείρησης (έως 600×600px ή Σύνδεσμος)</span>
+              </div>
+              <div class="logo-row">
+                <div class="field">
+                  <label for="onbLogoFile">Αρχείο από PC (PNG/JPG/WEBP)</label>
+                  <input id="onbLogoFile" type="file" accept="image/png,image/jpeg,image/webp" />
+                </div>
+                <div class="field">
+                  <label for="onbLogoUrl">ή Σύνδεσμος Φιλοξενίας (URL)</label>
+                  <input id="onbLogoUrl" type="url" placeholder="https://.../logo.png" />
+                </div>
+                <img id="onbLogoPreview" class="logo-preview" alt="Προεπισκόπηση Logo" />
+              </div>
+              <div class="status" id="onbLogoStatus"></div>
+            </div>
+
+            <!-- MYDATA & RGWS2 -->
+            <div class="panel-mydata">
+              <div class="panel-title">
+                <span>Ρυθμίσεις myDATA & RGWS2 (ΑΑΔΕ)</span>
+                <span style="font-size:12px;color:var(--cyan);">Ανά Ενοικιαστή</span>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="onbMydataEnv">Περιβάλλον myDATA</label>
+                  <select id="onbMydataEnv">
+                    <option value="prod">Παραγωγή (prod)</option>
+                    <option value="dev">Δοκιμαστικό (dev)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="onbMydataUser">myDATA Όνομα Χρήστη</label>
+                  <input id="onbMydataUser" placeholder="π.χ. tritonerp1" />
+                </div>
+                <div class="field span-2">
+                  <label for="onbMydataKey">myDATA Subscription Key</label>
+                  <input id="onbMydataKey" type="password" placeholder="Subscription Key" />
+                </div>
+                <div class="field">
+                  <label for="onbRgws2User">RGWS2 Όνομα Χρήστη (Αναζήτηση ΑΦΜ)</label>
+                  <input id="onbRgws2User" placeholder="Κωδικός χρήστη RGWS2" />
+                </div>
+                <div class="field">
+                  <label for="onbRgws2Pass">RGWS2 Κωδικός (Vault / Ασφαλής Αποθήκευση)</label>
+                  <input id="onbRgws2Pass" type="password" placeholder="Κωδικός RGWS2 ενοικιαστή" />
+                </div>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button type="button" class="hint-link" id="btnSkipToEmail">
+                Ήδη συμπληρωμένα → Σύνδεση με Email
+              </button>
+              <div class="actions-right">
+                <button type="submit" class="btn-primary" id="btnSaveOnboarding">
+                  Αποθήκευση & Συνέχεια σε Email
+                </button>
+              </div>
+            </div>
+            <div class="status" id="onbStatus"></div>
+          </form>
+        </section>
+
+        <!-- ΒΗΜΑ 2 (ΑΠΟ ΤΗ 2η ΦΟΡΑ ΚΑΙ ΜΕΤΑ): ΣΥΝΔΕΣΗ ΜΕ EMAIL & ΚΩΔΙΚΟ -->
+        <section id="emailLoginSection" style="display:none;">
+          <h1>Σύνδεση Χρήστη</h1>
+          <p class="subtitle" id="loginTenantLabel">
+            Εισάγετε το Email και τον κωδικό σας για είσοδο στο TRITON ERP.
+          </p>
+
+          <form id="emailLoginForm">
+            <div class="grid-2">
+              <div class="field span-2">
+                <label for="loginEmail">Email *</label>
+               <input id="loginEmail" type="email" autocomplete="email" required placeholder="info@tritonas.gr" />
+              </div>
+              <div class="field span-2">
+                <label for="loginPassword">Κωδικός *</label>
+                <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="••••••••" />
+              </div>
+            </div>
+
+            <div class="actions">
+              <a class="hint-link" id="btnBackToHub" href="#">Επιστροφή στην κεντρική πύλη</a>
+              <div class="actions-right">
+                <button type="submit" class="btn-primary" id="btnEmailLogin">Είσοδος</button>
+              </div>
+            </div>
+            <div class="status" id="loginStatus"></div>
+          </form>
+        </section>
+
+        <div class="status" id="bootStatus"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+    // Σύνδεσμος logo TRITON από Postimages (άστο κενό ή βάλε το direct link)
+    window.TRITON_POSTIMAGES_LOGO_URL = window.TRITON_POSTIMAGES_LOGO_URL || "";
+
+    window.buildInvoiceIssuerHeader = window.buildInvoiceIssuerHeader || function (tenant = {}) {
+      return {
+        company_name: tenant.company_name || "",
+        afm: tenant.afm || "",
+        doy: tenant.doy || "",
+        gemi: tenant.gemi || "",
+        address: tenant.address || "",
+        city: tenant.city || "",
+        postal_code: tenant.postal_code || "",
+        phone: tenant.phone || "",
+        mobile: tenant.mobile || "",
+        email: tenant.email || "",
+        website: tenant.website || "",
+        logo_url: tenant.logo_url || ""
+      };
+    };
+
+    (() => {
+      const hideBloggerBar = () => {
+        document.body.style.setProperty("padding-top", "0px", "important");
+        document.body.style.setProperty("margin-top", "0px", "important");
+        document.querySelectorAll(
+          "#navbar-iframe, .navbar-iframe, iframe[src*='blogger.com/navbar'], .blogger-navbar"
+        ).forEach((el) => {
+          el.style.display = "none";
+          el.style.height = "0px";
+        });
+      };
+      hideBloggerBar();
+      window.addEventListener("DOMContentLoaded", hideBloggerBar);
+
+      const headerLogo = document.getElementById("tritonHeaderLogo");
+      if (headerLogo && window.TRITON_POSTIMAGES_LOGO_URL) {
+        headerLogo.src = window.TRITON_POSTIMAGES_LOGO_URL;
+      }
+
+      const SUPABASE_URL = window.SUPABASE_URL || "https://pizzmcznytsfqlxnttbv.supabase.co";
+      const SUPABASE_ANON_KEY =
+        window.SUPABASE_ANON_KEY ||
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
+
+      const SAVE_RGWS2_FN_URL =
+        window.TRITON_SAVE_RGWS2_ENDPOINT ||
+        `${SUPABASE_URL}/functions/v1/save-tenant-rgws2`;
+
+      const MAX_LOGO_DIM = 600;
+      const LOGO_BUCKET = "tenant-logos";
+
+      const sb =
+        window.TRITON_DIRECT?.sb ||
+        window.supabaseClient ||
+        window.sb ||
+        window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      window.supabaseClient = sb;
+
+      const $ = (id) => document.getElementById(id);
+
+      const setStatus = (id, msg, type = "") => {
+        const el = $(id);
+        if (!el) return;
+        el.textContent = msg || "";
+        el.className = "status" + (type ? " " + type : "");
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      let activeTenantId = (
+        params.get("tenant") ||
+        params.get("tenant_id") ||
+        window.TRITON_DIRECT?.getActiveTenantId?.() ||
+        sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
+        localStorage.getItem("triton_tenant_id") ||
+        localStorage.getItem("triton_active_tenant_id") ||
+        localStorage.getItem("active_tenant_id") ||
+        ""
+      ).trim();
+
+      const persistTenantContext = (tenantId, tenantName = "") => {
+        if (!tenantId) return;
+        activeTenantId = tenantId;
+        localStorage.setItem("triton_tenant_id", tenantId);
+        localStorage.setItem("triton_active_tenant_id", tenantId);
+        localStorage.setItem("active_tenant_id", tenantId);
+        sessionStorage.setItem("TRITON_ACTIVE_TENANT", tenantId);
+        if (tenantName) {
+          localStorage.setItem("triton_tenant_name", tenantName);
+        }
+      };
+
+      const persistLoggedInState = (email, tenantId, tenantName = "") => {
+        persistTenantContext(tenantId, tenantName);
+        if (email) localStorage.setItem("triton_user_email", email);
+        localStorage.setItem("triton_is_logged_in", "true");
+      };
+
+      const showEmailLoginStep = (tenantRow) => {
+        const onbEl = $("tritonOnboardingWrap");
+        const emailLoginEl = $("emailLoginSection") || $("emailLoginForm");
+        if (onbEl) onbEl.style.display = "none";
+        if (emailLoginEl) emailLoginEl.style.display = "block";
+        if ($("stepBadge")) $("stepBadge").textContent = "Σύνδεση με Email";
+        if ($("tritonTopTitle")) $("tritonTopTitle").textContent = "ΦΟΡΜΑ ΣΥΝΔΕΣΗΣ ΧΡΗΣΤΗ";
+        updateLoginLabel(tenantRow);
+      };
+
+      const showOnboardingStep = () => {
+        const onbEl = $("tritonOnboardingWrap");
+        const emailLoginEl = $("emailLoginSection") || $("emailLoginForm");
+        if (onbEl) onbEl.style.display = "block";
+        if (emailLoginEl) emailLoginEl.style.display = "none";
+        if ($("stepBadge")) $("stepBadge").textContent = "1η Φορά · Εγγραφή";
+        if ($("tritonTopTitle")) $("tritonTopTitle").textContent = "ΦΟΡΜΑ ΕΓΓΡΑΦΗΣ ΕΠΙΧΕΙΡΗΣΗΣ";
+      };
+
+      async function routeAfterAccessKey(client, tenantId) {
+        if (!client || !tenantId) {
+          showEmailLoginStep(null);
+          return null;
+        }
+
+        const { data, error } = await client
+          .from("tenants")
+          .select("id, company_name, onboarding_completed")
+          .eq("id", tenantId)
+          .maybeSingle();
+
+        const needsOnboarding = Boolean(error || !data?.onboarding_completed);
+        if (needsOnboarding) {
+          showOnboardingStep();
+        } else {
+          showEmailLoginStep(data);
+        }
+        return data || null;
+      }
+
+      let validatedLogoFile = null;
+
+      const updateLoginLabel = (tenantRow) => {
+        const label = $("loginTenantLabel");
+        if (!label) return;
+        const name = tenantRow?.company_name || localStorage.getItem("triton_tenant_name") || activeTenantId || "Επιχείρηση";
+        label.textContent = `Επιχείρηση: ${name} — Εισάγετε το Email και τον κωδικό σας.`;
+      };
+
+      const validateLogoDimensions = (file) =>
+        new Promise((resolve, reject) => {
+          const img = new Image();
+          const url = URL.createObjectURL(file);
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            if (img.width > MAX_LOGO_DIM || img.height > MAX_LOGO_DIM) {
+              reject(new Error(`Το logo πρέπει να είναι έως ${MAX_LOGO_DIM}×${MAX_LOGO_DIM}px (${img.width}×${img.height}px).`));
+              return;
+            }
+            resolve(img);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error("Μη έγκυρο αρχείο εικόνας."));
+          };
+          img.src = url;
+        });
+
+      $("onbLogoFile")?.addEventListener("change", async () => {
+        const file = $("onbLogoFile").files?.[0];
+        validatedLogoFile = null;
+        if (!file) return;
+        try {
+          await validateLogoDimensions(file);
+          validatedLogoFile = file;
+          if ($("onbLogoUrl")) $("onbLogoUrl").value = "";
+          if ($("onbLogoPreview")) $("onbLogoPreview").src = URL.createObjectURL(file);
+          setStatus("onbLogoStatus", `Έγκυρο αρχείο: ${file.name}`, "ok");
+        } catch (err) {
+          $("onbLogoFile").value = "";
+          $("onbLogoPreview")?.removeAttribute("src");
+          setStatus("onbLogoStatus", err.message, "error");
+        }
+      });
+
+      $("onbLogoUrl")?.addEventListener("input", () => {
+        const url = $("onbLogoUrl").value.trim();
+        validatedLogoFile = null;
+        if ($("onbLogoFile")) $("onbLogoFile").value = "";
+        if (url) {
+          if ($("onbLogoPreview")) $("onbLogoPreview").src = url;
+          setStatus("onbLogoStatus", "Χρήση συνδέσμου φιλοξενίας.", "ok");
+        } else {
+          $("onbLogoPreview")?.removeAttribute("src");
+          setStatus("onbLogoStatus", "");
+        }
+      });
+
+      $("onboardingForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!activeTenantId) {
+          setStatus("onbStatus", "Δεν βρέθηκε ενεργός ενοικιαστής από τη hub.html.", "error");
+          return;
+        }
+
+        const afm = ($("onbAfm").value || "").replace(/\D/g, "");
+        if (!/^\d{9}$/.test(afm)) {
+          setStatus("onbStatus", "Το ΑΦΜ πρέπει να είναι 9 ψηφία.", "error");
+          return;
+        }
+
+        const btn = $("btnSaveOnboarding");
+        if (btn) btn.disabled = true;
+        setStatus("onbStatus", "Αποθήκευση προφίλ και ρυθμίσεων...");
+
+        try {
+          let finalLogoUrl = ($("onbLogoUrl")?.value || "").trim() || null;
+
+          if (validatedLogoFile) {
+            const ext = (validatedLogoFile.name.split(".").pop() || "png").toLowerCase();
+            const path = `${activeTenantId}/logo.${ext}`;
+            const { error: upErr } = await sb.storage
+              .from(LOGO_BUCKET)
+              .upload(path, validatedLogoFile, { upsert: true });
+            if (upErr) throw new Error("Σφάλμα ανεβάσματος logo: " + upErr.message);
+
+            const { data: pub } = sb.storage.from(LOGO_BUCKET).getPublicUrl(path);
+            finalLogoUrl = pub?.publicUrl || null;
+          }
+
+          const companyName = $("onbCompany").value.trim();
+          const tenantPayload = {
+            company_name: companyName,
+            afm,
+            doy: $("onbDoy").value.trim() || null,
+            gemi: $("onbGemi").value.trim() || null,
+            address: $("onbAddress").value.trim(),
+            city: $("onbCity").value.trim() || null,
+            postal_code: $("onbZip").value.trim() || null,
+            phone: $("onbPhone").value.trim() || null,
+            mobile: $("onbMobile").value.trim() || null,
+            email: $("onbEmail").value.trim() || null,
+            website: $("onbWebsite").value.trim() || null,
+            accountant_name: $("onbAccountantName").value.trim() || null,
+            accountant_email: $("onbAccountantEmail").value.trim() || null,
+            logo_url: finalLogoUrl,
+            onboarding_completed: true
+          };
+
+          const { error: tErr } = await sb
+            .from("tenants")
+            .update(tenantPayload)
+            .eq("id", activeTenantId);
+          if (tErr) throw new Error("Σφάλμα αποθήκευσης επιχείρησης: " + tErr.message);
+
+          persistTenantContext(activeTenantId, companyName);
+          localStorage.setItem(`triton_biz_settings_${activeTenantId}`, JSON.stringify(tenantPayload));
+
+          const mydataEnv = $("onbMydataEnv").value || "prod";
+          const mydataUser = $("onbMydataUser").value.trim() || null;
+          const mydataKey = $("onbMydataKey").value.trim() || null;
+          const rgws2User = $("onbRgws2User").value.trim() || null;
+          const rgws2Pass = $("onbRgws2Pass").value.trim() || "";
+
+          const { error: mErr } = await sb
+            .from("tenant_mydata_settings")
+            .upsert({
+              tenant_id: activeTenantId,
+              mydata_env: mydataEnv,
+              mydata_user: mydataUser,
+              mydata_subscription_key: mydataKey,
+              rgws2_user: rgws2User,
+              rgws2_afm: afm,
+              updated_at: new Date().toISOString()
+            }, { onConflict: "tenant_id" });
+          if (mErr) throw new Error("Σφάλμα αποθήκευσης myDATA: " + mErr.message);
+
+          if (rgws2User && rgws2Pass && SAVE_RGWS2_FN_URL) {
+            const { data: sess } = await sb.auth.getSession();
+            const token = sess?.session?.access_token;
+            if (token) {
+              await fetch(SAVE_RGWS2_FN_URL, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "apikey": SUPABASE_ANON_KEY,
+                  "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                  tenant_id: activeTenantId,
+                  rgws2_user: rgws2User,
+                  rgws2_pass: rgws2Pass,
+                  rgws2_afm: afm
+                })
+              }).catch(() => null);
+            }
+          }
+
+          setStatus("onbStatus", "Ολοκληρώθηκε! Μετάβαση στη σύνδεση Email...", "ok");
+          showEmailLoginStep(tenantPayload);
+        } catch (err) {
+          setStatus("onbStatus", err.message || "Σφάλμα αποθήκευσης.", "error");
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+
+      $("emailLoginForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = $("btnEmailLogin");
+        if (btn) btn.disabled = true;
+        setStatus("loginStatus", "Σύνδεση...");
+
+        const email = ($("loginEmail")?.value || "").trim();
+        const password = $("loginPassword")?.value || "";
+
+        try {
+          let loggedEmail = email;
+          let resolvedTenantId = activeTenantId;
+          let resolvedTenantName = localStorage.getItem("triton_tenant_name") || "";
+
+          // 1) Πρώτα δοκιμάζουμε το server endpoint /api/auth/login αν υπάρχει
+          const apiRes = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password, tenant_id: activeTenantId || undefined })
+          });
+
+          if (apiRes.ok) {
+            const apiData = await apiRes.json().catch(() => ({}));
+            loggedEmail = apiData.email || email;
+            resolvedTenantId = apiData.tenant_id || activeTenantId;
+            resolvedTenantName = apiData.tenant_name || resolvedTenantName;
+
+            // Συγχρονίζουμε και το Supabase JS session αν γύρισε tokens
+            if (apiData.access_token && apiData.refresh_token && sb?.auth?.setSession) {
+              await sb.auth.setSession({
+                access_token: apiData.access_token,
+                refresh_token: apiData.refresh_token
+              }).catch(() => null);
+            }
+          } else {
+            // 2) Fallback σε Supabase Auth απευθείας
+            const { data, error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            loggedEmail = data?.user?.email || email;
+          }
+
+          persistLoggedInState(loggedEmail, resolvedTenantId, resolvedTenantName);
+
+          const targetUrl = window.TRITON_AFTER_LOGIN_URL || "/hub.html";
+          window.location.replace(targetUrl);
+        } catch (err) {
+          setStatus("loginStatus", err?.message || "Αποτυχία σύνδεσης.", "error");
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+
+      $("btnSkipToEmail")?.addEventListener("click", () => {
+        showEmailLoginStep(null);
+      });
+
+      (async () => {
+        if (!activeTenantId) {
+          setStatus("bootStatus", "Δεν βρέθηκε ενοικιαστής. Επιστροφή στη hub.html για εξουσιοδότηση.", "error");
+          showEmailLoginStep(null);
+          return;
+        }
+        persistTenantContext(activeTenantId);
+
+        const tenantRow = await routeAfterAccessKey(sb, activeTenantId);
+        updateLoginLabel(tenantRow);
+      })();
+    })();
+  </script>
+</body>
+</html>

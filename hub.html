@@ -1089,13 +1089,17 @@ function openTritonNamedayWindow(targetUrl, title = 'Εορτάζοντες') {
 }
 
 /**
- * Εμφανίζει το banner εορτολογίου κάτω δεξιά σε κάθε είσοδο με κύκλο εμφάνισης/απόκρυψης
- * μέχρι να το πατήσει ο χρήστης, και συνδέει το modal (ευχές Email/SMS & εσωτερικό παράθυρο).
+ * Ενεργοποιεί το #tritonNamedayBanner κάτω δεξιά χρησιμοποιώντας την κλάση .is-shown
+ * του CSS σου, κάνει κύκλο εμφάνισης/απόκρυψης σε κάθε είσοδο μέχρι να το πατήσει
+ * ο χρήστης και συνδέει το modal / εσωτερικό παράθυρο.
  */
-function showTritonHint() {
+function initTritonNamedayBanner() {
     const EORTAZONTES_URL = 'eortazontes.html';
     const SHOW_MS = 10000;
     const HIDE_MS = 10000;
+
+    const banner = document.getElementById('tritonNamedayBanner');
+    if (!banner) return;
 
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
@@ -1109,9 +1113,6 @@ function showTritonHint() {
         'default';
     const tenantId = String(rawTenant).trim().toLowerCase() || 'default';
     const dbKey = `triton_namedays_db_${tenantId}`;
-
-    const oldBanner = document.getElementById('tritonHintBanner');
-    if (oldBanner) oldBanner.remove();
 
     const FALLBACK_FEASTS = {
         '01-01': { feast: 'Πρωτοχρονιά / Αγ. Βασιλείου', names: 'Βασίλειος, Βασιλική' },
@@ -1150,118 +1151,48 @@ function showTritonHint() {
         }
     } catch (_) {}
 
-    if (!document.getElementById('tritonAnimation')) {
-        const style = document.createElement('style');
-        style.id = 'tritonAnimation';
-        style.textContent = `
-            @keyframes slideInRightTriton {
-                from { transform: translateX(calc(100% + 40px)); opacity: 0; }
-                to { transform: translateX(0); opacity: 1; }
-            }
-            @keyframes slideOutRightTriton {
-                from { transform: translateX(0); opacity: 1; }
-                to { transform: translateX(calc(100% + 40px)); opacity: 0; }
-            }
-            #minimizedBar, .user-profile-trigger {
-                z-index: 999999 !important;
-                pointer-events: auto !important;
-            }
-        `;
-        document.head.appendChild(style);
+    const titleEl = document.getElementById('tritonNamedayTitle');
+    const textEl = document.getElementById('tritonNamedayText');
+    if (titleEl) titleEl.textContent = `Εορτολόγιο Ημέρας (${ddmm})`;
+    if (textEl) {
+        const extra = clients.length ? ` — ${clients.length} πελάτες γιορτάζουν` : '';
+        textEl.textContent = `${info.feast}: ${info.names}${extra}`;
     }
-
-    const hint = document.createElement('div');
-    hint.id = 'tritonHintBanner';
-    hint.style.cssText = `
-        position: fixed;
-        bottom: 20px;
-        right: 20px;
-        background: #002d5c;
-        color: #ffffff;
-        padding: 15px 20px;
-        border-radius: 12px;
-        border: 1.5px solid #00b4d8;
-        box-shadow: 0 16px 34px rgba(0, 45, 92, 0.45);
-        z-index: 2147483640;
-        font-family: 'Segoe UI', system-ui, sans-serif;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        width: min(400px, calc(100vw - 32px));
-        cursor: pointer;
-        opacity: 0;
-        pointer-events: none;
-        transform: translateX(calc(100% + 40px));
-    `;
-
-    const clientBadge = clients.length
-        ? ` — <b>${clients.length}</b> πελάτες γιορτάζουν`
-        : ' — πάτησε για καρτέλες & ευχές';
-
-    hint.innerHTML = `
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00b4d8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 28px;">
-            <path d="M12 3v18"></path>
-            <path d="M6 7v4a6 6 0 0 0 12 0V7"></path>
-            <path d="M6 7l-2 2"></path>
-            <path d="M18 7l2 2"></path>
-            <path d="M12 3l-2 2"></path>
-            <path d="M12 3l2 2"></path>
-        </svg>
-        <div style="flex: 1; min-width: 0;">
-            <strong style="display:block; color:#00b4d8; font-size:15px; margin-bottom:3px; letter-spacing:0.3px;">
-                Εορτολόγιο Ημέρας (${ddmm})
-            </strong>
-            <span style="font-size:13.5px; color:#f0f9ff; line-height:1.45; display:block;">
-                <b>${info.feast}:</b> ${info.names}${clientBadge}.
-            </span>
-        </div>
-    `;
 
     let stopped = false;
     let showTimer = null;
     let hideTimer = null;
-    let fadeTimer = null;
 
     /**
-     * Εκτελεί έναν κύκλο εμφάνισης και απόκρυψης του banner μέχρι να το πατήσει ο χρήστης.
+     * Κάνει εναλλαγή της κλάσης .is-shown (εμφάνιση/απόκρυψη) μέχρι το κλικ του χρήστη.
      */
-    function showCycle() {
-        if (stopped || !hint.parentNode) return;
+    function runCycle() {
+        if (stopped || !banner.parentNode) return;
         clearTimeout(showTimer);
         clearTimeout(hideTimer);
-        clearTimeout(fadeTimer);
 
-        hint.style.pointerEvents = 'auto';
-        hint.style.opacity = '1';
-        hint.style.transform = 'translateX(0)';
-        hint.style.animation = 'slideInRightTriton 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards';
+        banner.classList.add('is-shown');
 
         hideTimer = setTimeout(() => {
-            if (stopped || !hint.parentNode) return;
-            hint.style.animation = 'slideOutRightTriton 0.45s cubic-bezier(0.4, 0, 0.2, 1) forwards';
-            fadeTimer = setTimeout(() => {
-                if (!stopped && hint.parentNode) {
-                    hint.style.opacity = '0';
-                    hint.style.pointerEvents = 'none';
-                }
-            }, 450);
-            showTimer = setTimeout(showCycle, HIDE_MS);
+            if (stopped || !banner.parentNode) return;
+            banner.classList.remove('is-shown');
+            showTimer = setTimeout(runCycle, HIDE_MS);
         }, SHOW_MS);
     }
 
     /**
-     * Συνδέει τα κουμπιά του modal εορτολογίου (ευχές, Email/SMS, κλείσιμο και άνοιγμα εσωτερικού παραθύρου).
+     * Συνδέει τα κουμπιά του modal (ευχές Email/SMS, κλείσιμο και άνοιγμα εσωτερικού παραθύρου).
      */
-    function bindQuickWishes(feastLabel, targetUrl) {
+    function bindNamedayModal(feastLabel, targetUrl) {
+        const modal = document.getElementById('tritonNamedayModal');
+        const closeBtn = document.getElementById('tritonNamedayClose');
+        const okBtn = document.getElementById('tritonNamedayOk');
+        const openPageBtn = document.getElementById('tritonOpenPageBtn');
         const toggleBtn = document.getElementById('tritonQuickWishToggle');
         const box = document.getElementById('tritonQuickWishBox');
         const selectEl = document.getElementById('tritonQuickWishSelect');
         const emailBtn = document.getElementById('tritonSendEmailBtn');
         const smsBtn = document.getElementById('tritonSendSmsBtn');
-        const closeBtn = document.getElementById('tritonNamedayClose');
-        const okBtn = document.getElementById('tritonNamedayOk');
-        const openPageBtn = document.getElementById('tritonOpenPageBtn');
-        const modal = document.getElementById('tritonNamedayModal');
 
         const closeModal = () => {
             if (!modal) return;
@@ -1314,12 +1245,15 @@ function showTritonHint() {
         }
     }
 
-    hint.addEventListener('click', () => {
+    /**
+     * Σταματά τον κύκλο του banner, το κρύβει και ανοίγει το modal ή το εσωτερικό παράθυρο.
+     */
+    function openNamedayTarget() {
         stopped = true;
         clearTimeout(showTimer);
         clearTimeout(hideTimer);
-        clearTimeout(fadeTimer);
-        hint.remove();
+        banner.classList.remove('is-shown');
+        banner.style.setProperty('display', 'none', 'important');
 
         const targetUrl = `${EORTAZONTES_URL}?tenant=${encodeURIComponent(tenantId)}`;
         const modal = document.getElementById('tritonNamedayModal');
@@ -1334,21 +1268,32 @@ function showTritonHint() {
 
         if (modal && namesBox) {
             if (modalTitle) modalTitle.textContent = `Εορτάζοντες — ${info.feast}`;
-            namesBox.style.whiteSpace = 'pre-line';
             namesBox.textContent = clients.length
                 ? `Ονόματα: ${info.names}\n\nΠελάτες (${clients.length}):\n• ${clients.join('\n• ')}`
                 : info.names;
-            bindQuickWishes(info.feast, targetUrl);
+            bindNamedayModal(info.feast, targetUrl);
             modal.classList.add('is-open');
             modal.setAttribute('aria-hidden', 'false');
         } else {
             openTritonNamedayWindow(targetUrl, 'Εορτάζοντες');
         }
-    });
+    }
 
-    document.body.appendChild(hint);
-    showCycle();
+    if (!banner.dataset.tritonBound) {
+        banner.dataset.tritonBound = '1';
+        banner.addEventListener('click', openNamedayTarget);
+        banner.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openNamedayTarget();
+            }
+        });
+    }
+
+    requestAnimationFrame(() => requestAnimationFrame(runCycle));
 }
+
+window.addEventListener('DOMContentLoaded', initTritonNamedayBanner);
 </script>
 // --- 3. ΔΙΑΧΕΙΡΙΣΗ ΤΙΜΟΛΟΓΙΟΥ ---
 function openInvoiceForm() {

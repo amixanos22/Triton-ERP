@@ -1,4 +1,4 @@
-        <!DOCTYPE html>
+          <!DOCTYPE html>
 <html lang="el">
 <head>
   
@@ -614,9 +614,162 @@ body {
     100% { transform: scale(1); opacity: 1; }
 } 
 </style>
-    
+  <style id="triton-nameday-tip-style">
+  #tritonNamedayBanner {
+    position: fixed !important;
+    top: auto !important;
+    right: 20px !important;
+    bottom: 20px !important;
+    left: auto !important;
+    z-index: 2147483640 !important;
+    width: min(400px, calc(100vw - 32px)) !important;
+    background: #002d5c !important;
+    color: #ffffff !important;
+    border: 1.5px solid #00b4d8 !important;
+    border-radius: 12px !important;
+    padding: 15px 18px !important;
+    box-shadow: 0 16px 34px rgba(0, 45, 92, 0.45) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    font-family: "Segoe UI", system-ui, sans-serif !important;
+    text-align: left !important;
+    transform: translateX(calc(100% + 48px));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease, visibility 0.3s ease;
+  }
+
+  #tritonNamedayBanner.is-shown {
+    transform: translateX(0) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  .triton-tip-trident {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    display: grid;
+    place-items: center;
+  }
+
+  .triton-tip-title {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    color: #00b4d8 !important;
+    margin: 0 0 3px 0 !important;
+    line-height: 1.2 !important;
+  }
+
+  .triton-tip-text {
+    font-size: 13.5px !important;
+    color: #f0f9ff !important;
+    margin: 0 !important;
+    line-height: 1.45 !important;
+  }
+
+  #tritonNamedayModal {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 2147483647 !important;
+    display: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 18px !important;
+    background: rgba(0, 45, 92, 0.68) !important;
+  }
+
+  #tritonNamedayModal.is-open {
+    display: flex !important;
+  }
+
+  .triton-nameday-card {
+    width: min(600px, 96vw);
+    max-height: 85vh;
+    overflow: auto;
+    background: #ffffff;
+    color: #002d5c;
+    border: 2px solid #002d5c;
+    border-radius: 12px;
+    box-shadow: 0 24px 65px rgba(0, 45, 92, 0.48);
+  }
+
+  .triton-nameday-head {
+    background: #002d5c;
+    color: #ffffff;
+    padding: 14px 18px;
+    border-bottom: 1.5px solid #00b4d8;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+  }
+
+  .triton-nameday-close {
+    background: #0077b6;
+    color: #ffffff;
+    border: 1px solid #00b4d8;
+    border-radius: 7px;
+    padding: 4px 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .triton-nameday-body {
+    padding: 18px;
+    display: grid;
+    gap: 14px;
+  }
+
+  .triton-names-box {
+    background: #f0f9ff;
+    border: 1.5px solid #00b4d8;
+    border-radius: 9px;
+    padding: 14px 16px;
+    font-size: 15px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+
+  .triton-nameday-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .triton-btn-secondary,
+  .triton-btn-primary {
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  .triton-btn-secondary {
+    background: #e6f4fa;
+    color: #002d5c;
+    border: 1.5px solid #0077b6;
+  }
+
+  .triton-btn-primary {
+    background: #002d5c;
+    color: #ffffff;
+    border: 1.5px solid #00b4d8;
+  }
+</style>  
+  
+  
 </head>
 <body>
+  
+  
  <div id="triton-hub-overlay" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.9); z-index: 99999; justify-content: center; align-items: center; backdrop-filter: blur(8px);">
     <div style="background: white; padding: 40px; border-radius: 20px; text-align: center; border-top: 10px solid #005A8C; box-shadow: 0 20px 50px rgba(0,0,0,0.5); width: 500px;">
         <h1 style="color: #005A8C; margin-bottom: 15px; font-size: 28px;">🔵 TRITON HUB ASSISTANT</h1>
@@ -1018,39 +1171,77 @@ async function checkTritonContractStatus() {
   </div>
 </div>
         
- <script>
+  
+ <div id="tritonNamedayBanner" role="button" tabindex="0" aria-label="Triton Εορτολόγιο">
+  <div class="triton-tip-trident" aria-hidden="true">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00b4d8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v18"></path>
+      <path d="M6 7v4a6 6 0 0 0 12 0V7"></path>
+      <path d="M6 7l-2 2"></path>
+      <path d="M18 7l2 2"></path>
+      <path d="M12 3l-2 2"></path>
+      <path d="M12 3l2 2"></path>
+    </svg>
+  </div>
+  <div>
+    <p class="triton-tip-title" id="tritonNamedayTitle">Triton Εορτολόγιο</p>
+    <p class="triton-tip-text" id="tritonNamedayText">Φόρτωση σημερινής γιορτής...</p>
+  </div>
+</div>
+ 
+  
+<script>
 const BIZ_SETTINGS_KEY = 'bizSettings';
 
+// Διαβάζει με ασφάλεια τις αποθηκευμένες ρυθμίσεις επιχείρησης ως αντικείμενο.
 function getSavedBizSettings() {
-    return localStorage.getItem(BIZ_SETTINGS_KEY) || localStorage.getItem('triton_settings') || '{}';
+    const raw = localStorage.getItem(BIZ_SETTINGS_KEY) || localStorage.getItem('triton_settings') || '{}';
+    try {
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+        return {};
+    }
 }
 
 // --- 2. ΡΥΘΜΙΣΕΙΣ ΕΠΙΧΕΙΡΗΣΗΣ (FIXED) ---
+// Γεμίζει τα πεδία του modal ρυθμίσεων από το localStorage και το ανοίγει.
 function openSettings() {
-    const saved = JSON.parse(getSavedBizSettings());
-    if (document.getElementById('setName')) document.getElementById('setName').value = saved.name || '';
-    if (document.getElementById('setJob')) document.getElementById('setJob').value = saved.job || '';
-    if (document.getElementById('setAfm')) document.getElementById('setAfm').value = saved.afm || '';
-    if (document.getElementById('setDoy')) document.getElementById('setDoy').value = saved.doy || '';
-    if (document.getElementById('setAddress')) document.getElementById('setAddress').value = saved.address || '';
-    if (document.getElementById('setCity')) document.getElementById('setCity').value = saved.city || '';
-    if (document.getElementById('setTk')) document.getElementById('setTk').value = saved.tk || '';
-    if (document.getElementById('setPhone')) document.getElementById('setPhone').value = saved.phone || '';
-    if (document.getElementById('setGemi')) document.getElementById('setGemi').value = saved.gemi || '';
-    if (document.getElementById('setMyDataUser')) document.getElementById('setMyDataUser').value = saved.mu || '';
-    if (document.getElementById('setMyDataKey')) document.getElementById('setMyDataKey').value = saved.mk || '';
+    const saved = getSavedBizSettings();
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val || '';
+    };
+
+    setVal('setName', saved.name);
+    setVal('setJob', saved.job);
+    setVal('setAfm', saved.afm);
+    setVal('setDoy', saved.doy);
+    setVal('setAddress', saved.address);
+    setVal('setCity', saved.city);
+    setVal('setTk', saved.tk);
+    setVal('setPhone', saved.phone);
+    setVal('setGemi', saved.gemi);
+    setVal('setMyDataUser', saved.mu);
+    setVal('setMyDataKey', saved.mk);
 
     const modal = document.getElementById('settingsModal');
     if (modal) modal.style.display = 'flex';
 }
 
+
 // --- 1. Η ΣΥΝΑΡΤΗΣΗ ΠΟΥ ΚΛΕΙΝΕΙ ΤΙΣ ΡΥΘΜΙΣΕΙΣ ---
+// Κλείνει το modal ρυθμίσεων, συγχρονίζει το iframe αν χρειάζεται και εμφανίζει το hint.
 function closeSettings() {
     const modal = document.getElementById('settingsModal');
 
     if (modal) {
         modal.style.display = 'none';
         console.log("✅ Triton: Η φόρμα έκλεισε επιτυχώς.");
+    }
+
+    if (typeof window.syncInvoiceIframe === "function") {
+        window.syncInvoiceIframe();
     }
 
     if (typeof showTritonHint === "function") {
@@ -1416,6 +1607,7 @@ function finalizeInvoice() {
 }
 
  // --- 4. INITIALIZATION ---
+// Αρχικοποιεί το UI του ERP κατά τη φόρτωση, κρύβει το login overlay και συγχρονίζει branding/iframe.
 window.addEventListener('load', function () {
     console.log("🔱 Triton ERP: Initializing System...");
 
@@ -1428,6 +1620,10 @@ window.addEventListener('load', function () {
     }
 
     if (typeof loadBizBranding === "function") loadBizBranding();
+
+    if (typeof window.syncInvoiceIframe === "function") {
+        window.syncInvoiceIframe();
+    }
 
     if (typeof showTritonHint === "function") {
         setTimeout(showTritonHint, 300);
@@ -1443,28 +1639,43 @@ window.addEventListener('load', function () {
 // ==========================================
 // 📊 2. DASHBOARD & SUPABASE METRICS
 // ==========================================
+// Υπολογίζει τα μηνιαία έσοδα, ΦΠΑ και ανεξόφλητα από τα τοπικά τιμολόγια και φέρνει τα χαμηλά αποθέματα από το Supabase.
 async function refreshDashboardMetrics() {
-    const invoices = JSON.parse(localStorage.getItem('triton_invoices') || '[]');
+    let invoices = [];
+    try {
+        const parsed = JSON.parse(localStorage.getItem('triton_invoices') || '[]');
+        invoices = Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+        invoices = [];
+    }
+
     const today = new Date();
     const currentMonth = today.getMonth();
+    const currentYear = today.getFullYear();
 
-    let vatDue = 0, unpaidTotal = 0, monthlyIncome = 0;
+    let vatDue = 0;
+    let unpaidTotal = 0;
+    let monthlyIncome = 0;
 
-    invoices.forEach(inv => {
+    invoices.forEach((inv) => {
         const invDate = new Date(inv.date);
-        const total = parseFloat(inv.total || 0);
-        const tax = parseFloat(inv.taxAmount || inv.vatAmount || 0);
-        
-        if (invDate.getMonth() === currentMonth && invDate.getFullYear() === today.getFullYear()) {
+        const total = parseFloat(inv.total || 0) || 0;
+        const tax = parseFloat(inv.taxAmount || inv.vatAmount || 0) || 0;
+
+        if (!Number.isNaN(invDate.getTime()) && invDate.getMonth() === currentMonth && invDate.getFullYear() === currentYear) {
             monthlyIncome += total;
             vatDue += tax;
         }
-        if (inv.status === 'Εκκρεμεί' || inv.status === 'Ανεξόφλητο') unpaidTotal += total;
+        if (inv.status === 'Εκκρεμεί' || inv.status === 'Ανεξόφλητο') {
+            unpaidTotal += total;
+        }
     });
 
     const setCardValue = (index, value) => {
         const cards = document.querySelectorAll('.invoice-card h2');
-        if(cards[index]) cards[index].innerText = value.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + " €";
+        if (cards[index]) {
+            cards[index].innerText = value.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + ' €';
+        }
     };
 
     setCardValue(0, vatDue);
@@ -1473,22 +1684,45 @@ async function refreshDashboardMetrics() {
 
     // --- LIVE STOCK ΑΠΟ SUPABASE ---
     const lowStockList = document.getElementById('lowStockList');
-    if (lowStockList) {
-        // Χρησιμοποιούμε το supabaseClient για live ενημέρωση
-        const { data: products } = await supabaseClient.from('products').select('*');
-        if (products) {
-            const lowItems = products.filter(p => parseFloat(p.stock) <= 5).slice(0, 3);
-            lowStockList.innerHTML = lowItems.length 
-                ? lowItems.map(p => `
-                    <li style="margin-bottom:8px; padding-left:10px; border-left:3px solid #ef4444; list-style:none;">
-                        <span style="font-size:14px; color:#1e293b;">${p.name}</span> 
-                        <b style="color:#ef4444; float:right;">${p.stock}</b>
-                    </li>`).join('')
-                : '<li style="color:#10b981; font-weight:600; list-style:none;">✅ Όλα επαρκή</li>';
-        }
+    if (!lowStockList) return;
+
+    const sb = typeof window.getSbClient === 'function'
+        ? window.getSbClient()
+        : (window.supabaseClient || null);
+
+    if (!sb) {
+        console.warn('Supabase client missing! refreshDashboardMetrics');
+        return;
+    }
+
+    const tenantId =
+        window.currentTenantId ||
+        window.activeTenantId ||
+        localStorage.getItem('triton_tenant_id') ||
+        '';
+
+    let query = sb.from('products').select('*');
+    if (tenantId) {
+        query = query.eq('tenant_id', tenantId);
+    }
+
+    const { data: products, error } = await query;
+    if (error) {
+        console.warn('Products stock fetch error:', error.message);
+        return;
+    }
+
+    if (products) {
+        const lowItems = products.filter((p) => parseFloat(p.stock) <= 5).slice(0, 3);
+        lowStockList.innerHTML = lowItems.length
+            ? lowItems.map((p) => `
+                <li style="margin-bottom:8px; padding-left:10px; border-left:3px solid #ef4444; list-style:none;">
+                    <span style="font-size:14px; color:#1e293b;">${p.name}</span>
+                    <b style="color:#ef4444; float:right;">${p.stock}</b>
+                </li>`).join('')
+            : '<li style="color:#10b981; font-weight:600; list-style:none;">✅ Όλα επαρκή</li>';
     }
 }
-
 // ==========================================
 // 📦 3. LOW STOCK BADGE (MENU)
 // ==========================================
@@ -1601,13 +1835,22 @@ function initMainChart() {
 // ==========================================
 // 🔱 1. CONFIGURATION & CSS
 // ==========================================
-const TRITON_API_BASE = window.TRITON_API_BASE || 'https://triton-erp.vercel.app/api';
+window.TRITON_API_BASE = window.TRITON_API_BASE || 'https://triton-erp.vercel.app/api';
 
+// Εκτελεί κλήσεις στο API του Triton ERP στο Vercel και επιστρέφει το JSON ή πετάει σφάλμα.
 async function tritonApi(path, options = {}) {
-    const res = await fetch(TRITON_API_BASE + path, Object.assign({
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' }
-    }, options));
+    const baseUrl = window.TRITON_API_BASE || 'https://triton-erp.vercel.app/api';
+    const headers = Object.assign(
+        { 'Content-Type': 'application/json' },
+        options.headers || {}
+    );
+
+    const res = await fetch(baseUrl + path, Object.assign(
+        { credentials: 'include' },
+        options,
+        { headers }
+    ));
+
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         throw new Error(data.error || data.message || ('HTTP ' + res.status));
@@ -1615,6 +1858,7 @@ async function tritonApi(path, options = {}) {
     return data;
 }
 
+// Εγγράφει μία φορά το CSS για τα αιωρούμενα παράθυρα και το taskbar του ERP.
 (() => {
     if (document.getElementById('triton-window-engine-style')) return;
     const styleEl = document.createElement('style');
@@ -1628,26 +1872,31 @@ async function tritonApi(path, options = {}) {
     `;
     document.head.appendChild(styleEl);
 })();
-
 // ==========================================
 // 🛡️ 2. ΑΣΦΑΛΕΙΑ (MASTER GATE, ONBOARDING & LOGIN)
 // ==========================================
-const TRITON_TENANT_ID_KEY = 'triton_tenant_id';
-const TRITON_TENANT_NAME_KEY = 'triton_tenant_name';
-const TRITON_INVITE_CODE_KEY = 'triton_invite_code';
+window.TRITON_TENANT_ID_KEY = window.TRITON_TENANT_ID_KEY || 'triton_tenant_id';
+window.TRITON_TENANT_NAME_KEY = window.TRITON_TENANT_NAME_KEY || 'triton_tenant_name';
+window.TRITON_INVITE_CODE_KEY = window.TRITON_INVITE_CODE_KEY || 'triton_invite_code';
 
+// Αποθηκεύει το ενεργό tenant σε storage/window και ενημερώνει το iframe αν υπάρχει.
 function setTritonTenantContext(tenantId, tenantName = '') {
     if (tenantId) {
-        localStorage.setItem(TRITON_TENANT_ID_KEY, tenantId);
+        localStorage.setItem(window.TRITON_TENANT_ID_KEY, tenantId);
         sessionStorage.setItem('TRITON_ACTIVE_TENANT', tenantId);
         window.currentTenantId = tenantId;
         window.activeTenantId = tenantId;
     }
     if (tenantName) {
-        localStorage.setItem(TRITON_TENANT_NAME_KEY, tenantName);
+        localStorage.setItem(window.TRITON_TENANT_NAME_KEY, tenantName);
+        window.currentTenantName = tenantName;
+    }
+    if (typeof window.syncInvoiceIframe === 'function') {
+        window.syncInvoiceIframe();
     }
 }
 
+// Επιστρέφει το UI από το onboarding/login πίσω στην αρχική οθόνη Master Gate.
 window.backToMasterGate = function() {
     const masterGate = document.getElementById('masterGate');
     const onbGate = document.getElementById('tenantOnboardingGate');
@@ -1660,6 +1909,7 @@ window.backToMasterGate = function() {
     if (masterGate) masterGate.style.display = 'block';
 };
 
+// Επικυρώνει τον κωδικό πρόσκλησης/ενοικίασης μέσω API και ανοίγει onboarding ή login gate.
 window.unlockTriton = async function() {
     const code = (document.getElementById('masterKey')?.value || '').trim();
     const errEl = document.getElementById('unlockError');
@@ -1668,7 +1918,10 @@ window.unlockTriton = async function() {
     const authGate = document.getElementById('authGate');
 
     if (!code) {
-        if (errEl) { errEl.textContent = '❌ Εισάγετε κωδικό ενοικίασης.'; errEl.style.display = 'block'; }
+        if (errEl) {
+            errEl.textContent = '❌ Εισάγετε κωδικό ενοικίασης.';
+            errEl.style.display = 'block';
+        }
         return;
     }
 
@@ -1686,7 +1939,7 @@ window.unlockTriton = async function() {
         if (errEl) errEl.style.display = 'none';
         if (masterGate) masterGate.style.display = 'none';
 
-        sessionStorage.setItem(TRITON_INVITE_CODE_KEY, code);
+        sessionStorage.setItem(window.TRITON_INVITE_CODE_KEY, code);
         setTritonTenantContext(row.tenant_id, row.tenant_name || '');
 
         if (row.needs_onboarding && onbGate) {
@@ -1705,15 +1958,17 @@ window.unlockTriton = async function() {
             errEl.textContent = '❌ ' + (err?.message || 'Μη έγκυρο κλειδί πρόσβασης.');
             errEl.style.display = 'block';
         }
-        alert('🔱 Λάθος Master Key.');
     }
 };
-
+// Αποθηκεύει τα στοιχεία onboarding του νέου tenant στο API, ενημερώνει το context και περνάει στο login gate.
 window.saveTenantOnboarding = async function() {
     const errEl = document.getElementById('onbError');
     const btn = document.getElementById('onbSaveBtn');
 
-    const tenantId = localStorage.getItem(TRITON_TENANT_ID_KEY) || window.currentTenantId;
+    const tenantIdKey = window.TRITON_TENANT_ID_KEY || 'triton_tenant_id';
+    const inviteKey = window.TRITON_INVITE_CODE_KEY || 'triton_invite_code';
+
+    const tenantId = localStorage.getItem(tenantIdKey) || window.currentTenantId;
     const companyName = (document.getElementById('onbCompanyName')?.value || '').trim();
     const afm = (document.getElementById('onbAfm')?.value || '').trim();
     const phone = (document.getElementById('onbPhone')?.value || '').trim();
@@ -1739,7 +1994,7 @@ window.saveTenantOnboarding = async function() {
     if (btn) btn.disabled = true;
 
     try {
-        const inviteCode = sessionStorage.getItem(TRITON_INVITE_CODE_KEY) || '';
+        const inviteCode = sessionStorage.getItem(inviteKey) || '';
         const updated = await tritonApi('/auth/onboarding', {
             method: 'POST',
             body: JSON.stringify({
@@ -1756,7 +2011,21 @@ window.saveTenantOnboarding = async function() {
             })
         });
 
-        setTritonTenantContext(updated?.id || tenantId, updated?.name || companyName);
+        const resolvedId = updated?.id || tenantId;
+        const resolvedName = updated?.name || companyName;
+
+        window.currentTenantProfile = Object.assign({}, window.currentTenantProfile || {}, {
+            id: resolvedId,
+            name: resolvedName,
+            afm: afm || null,
+            phone: phone || null,
+            address: address || null,
+            city: city || null,
+            zip: zip || null,
+            email
+        });
+
+        setTritonTenantContext(resolvedId, resolvedName);
 
         const emailInput = document.getElementById('userEmail');
         if (emailInput) emailInput.value = email;
@@ -1771,7 +2040,7 @@ window.saveTenantOnboarding = async function() {
         if (btn) btn.disabled = false;
     }
 };
-
+// Συνδέει τον χρήστη μέσω API, ενημερώνει το tenant/session context και κάνει επαναφόρτωση του hub.
 window.completeLogin = async function() {
     const email = (document.getElementById('userEmail')?.value || '').trim();
     const pass = document.getElementById('userPass')?.value || '';
@@ -1783,10 +2052,24 @@ window.completeLogin = async function() {
             method: 'POST',
             body: JSON.stringify({ email, password: pass })
         });
-        const tenantId = data.tenant_id || data.activeTenantId || localStorage.getItem(TRITON_TENANT_ID_KEY) || '';
-        if (tenantId) setTritonTenantContext(tenantId, data.tenant_name || '');
+
+        const tenantIdKey = window.TRITON_TENANT_ID_KEY || 'triton_tenant_id';
+        const tenantId = data.tenant_id || data.activeTenantId || localStorage.getItem(tenantIdKey) || '';
+
+        if (data.logo_url) {
+            window.currentTenantLogoUrl = data.logo_url;
+        }
+        if (data.profile && typeof data.profile === 'object') {
+            window.currentTenantProfile = Object.assign({}, window.currentTenantProfile || {}, data.profile);
+        }
+
+        if (tenantId) {
+            setTritonTenantContext(tenantId, data.tenant_name || '');
+        }
+
         localStorage.setItem('triton_user_email', data.email || email);
         localStorage.setItem('triton_is_logged_in', 'true');
+        localStorage.setItem('isLoggedIn', 'true');
         location.reload();
     } catch (err) {
         alert('❌ ' + (err?.message || 'Σφάλμα σύνδεσης.'));
@@ -1796,39 +2079,65 @@ window.completeLogin = async function() {
 // ==========================================
 // 📊 3. TRITON ENGINE (STATS & DASHBOARD)
 // ==========================================
+// Υπολογίζει συνολικά έσοδα, εκτιμώμενο ΦΠΑ, ανεξόφλητα και χαμηλά αποθέματα από το localStorage για το dashboard.
 window.refreshTritonDashboard = function() {
-    const invoices = JSON.parse(localStorage.getItem('triton_invoices') || '[]');
-    const products = JSON.parse(localStorage.getItem('triton_products') || '[]');
-    
-    let income = 0, unpaid = 0;
-    invoices.forEach(inv => {
+    const parseArray = (key) => {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+            return [];
+        }
+    };
+
+    const escapeHtml = (str) => String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const invoices = parseArray('triton_invoices');
+    const products = parseArray('triton_products');
+
+    let income = 0;
+    let unpaid = 0;
+
+    invoices.forEach((inv) => {
         const val = parseFloat(inv.total || inv.totalAmount) || 0;
         income += val;
-        if (inv.status === 'Εκκρεμεί' || inv.status === 'Ανεξόφλητο') unpaid += val;
+        if (inv.status === 'Εκκρεμεί' || inv.status === 'Ανεξόφλητο') {
+            unpaid += val;
+        }
     });
 
     const updateUI = (id, val) => {
         const el = document.getElementById(id);
-        if(el) el.innerText = val.toLocaleString('el-GR', {minimumFractionDigits:2}) + " €";
+        if (el) {
+            el.innerText = val.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + ' €';
+        }
     };
 
     updateUI('monthlyIncome', income);
-    updateUI('vatDue', (income * 0.24 / 1.24)); // ΦΠΑ 24%
+    updateUI('vatDue', (income * 0.24) / 1.24);
     updateUI('unpaidAmount', unpaid);
 
     const lowStockList = document.getElementById('lowStockList');
     if (lowStockList) {
-        const lowItems = Array.isArray(products) ? products.filter(p => parseFloat(p.stock) < 5) : [];
-        lowStockList.innerHTML = lowItems.length > 0 
-            ? lowItems.map(p => `<li style="list-style:none; padding:8px; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between;"><span>${p.name || p.desc}</span><b style="color:#ef4444;">${p.stock}</b></li>`).join('')
+        const lowItems = products.filter((p) => parseFloat(p.stock) < 5);
+        lowStockList.innerHTML = lowItems.length > 0
+            ? lowItems.map((p) => `
+                <li style="list-style:none; padding:8px; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between;">
+                    <span>${escapeHtml(p.name || p.desc)}</span>
+                    <b style="color:#ef4444;">${escapeHtml(p.stock)}</b>
+                </li>`).join('')
             : '<li style="color:#10b981; font-weight:bold; padding:10px;">✅ Αποθέματα ΟΚ</li>';
     }
 };
-
 // ==========================================
 // 🔱 4. WINDOW ENGINE (Η "ΜΗΧΑΝΗ" ΣΟΥ)
 // ==========================================
- function escapeTritonHtml(str) {
+// Μετατρέπει ειδικούς χαρακτήρες HTML ώστε τίτλοι και URLs να μπαίνουν με ασφάλεια στο DOM.
+function escapeTritonHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, (m) => ({
         '&': '&amp;',
         '<': '&lt;',
@@ -1838,16 +2147,19 @@ window.refreshTritonDashboard = function() {
     }[m]));
 }
 
+// Δημιουργεί αιωρούμενο παράθυρο ERP με taskbar, refresh, minimize, close και συγχρονισμό iframe.
 window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 850) {
     if (!document.getElementById('taskbar-apps')) {
         const tb = document.createElement('div');
         tb.id = 'taskbar-apps';
         document.body.appendChild(tb);
     }
+
     const winId = 'win_' + Date.now();
     const win = document.createElement('div');
     win.className = 'floating-window';
     win.id = winId;
+
     const winW = Math.min(w, window.innerWidth - 32);
     const winH = Math.min(h, window.innerHeight - 32);
     const left = Math.max(16, (window.innerWidth - winW) / 2);
@@ -1855,38 +2167,78 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
     win.style.cssText += `top:${top}px; left:${left}px; width:${winW}px; height:${winH}px;`;
 
     const safeTitle = escapeTritonHtml(title);
-    const safeTitleAttr = safeTitle.replace(/'/g, '&#39;');
+   const safeTitleAttr = safeTitle.replace(/'/g, '&#39;');
+
     win.innerHTML = `
         <div class="win-header">
             <span>🔱 ${safeTitle}</span>
             <div style="display:flex; gap:15px; align-items:center;">
-                <span onclick="const f = this.closest('.floating-window').querySelector('iframe'); f.src = f.src;" style="cursor:pointer;">🔄</span>
+                <span class="win-refresh-btn" style="cursor:pointer;">🔄</span>
                 <span onclick="minimizeWindow('${winId}', '${safeTitleAttr}')" style="cursor:pointer;">_</span>
                 <span onclick="document.getElementById('${winId}').remove()" style="cursor:pointer; font-size:22px;">×</span>
             </div>
         </div>
         <iframe src="${escapeTritonHtml(url)}" style="flex:1; border:none; width:100%; height:100%; background:#f8fafc;"></iframe>
     `;
+
     document.body.appendChild(win);
+
+    const frame = win.querySelector('iframe');
+    const refreshBtn = win.querySelector('.win-refresh-btn');
+
+    const syncFrame = () => {
+        if (typeof window.syncInvoiceIframe === 'function' && String(url).includes('invoice.html')) {
+            window.syncInvoiceIframe();
+        }
+    };
+
+    if (frame) {
+        frame.addEventListener('load', syncFrame);
+    }
+    if (refreshBtn && frame) {
+        refreshBtn.addEventListener('click', () => {
+            frame.src = frame.src;
+        });
+    }
+
     makeDraggable(win, win.querySelector('.win-header'));
     bringToFront(win);
 };
 
+// Επιτρέπει τη μετακίνηση ενός αιωρούμενου παραθύρου από τη μπάρα τίτλου του.
 function makeDraggable(elmnt, header) {
-    let p1 = 0, p2 = 0, p3 = 0, p4 = 0;
-    header.onmousedown = (e) => {
-        if (e.target.tagName === 'SPAN') return;
-        p3 = e.clientX; p4 = e.clientY;
-        document.onmouseup = () => { document.onmousemove = null; };
-        document.onmousemove = (e) => {
-            p1 = p3 - e.clientX; p2 = p4 - e.clientY;
-            p3 = e.clientX; p4 = e.clientY;
-            elmnt.style.top = (elmnt.offsetTop - p2) + "px";
-            elmnt.style.left = (elmnt.offsetLeft - p1) + "px";
-        };
+    let startX = 0;
+    let startY = 0;
+    let dragging = false;
+
+    const onMouseMove = (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        startX = e.clientX;
+        startY = e.clientY;
+        elmnt.style.top = (elmnt.offsetTop + dy) + 'px';
+        elmnt.style.left = (elmnt.offsetLeft + dx) + 'px';
     };
+
+    const onMouseUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        document.removeEventListener('mousemove', onMouseMove);
+        document.removeEventListener('mouseup', onMouseUp);
+    };
+
+    header.addEventListener('mousedown', (e) => {
+        if (e.target.tagName === 'SPAN') return;
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseup', onMouseUp);
+    });
 }
 
+// Ελαχιστοποιεί το παράθυρο στο taskbar ώστε να μπορεί να επανέλθει.
 window.minimizeWindow = function(winId, title) {
     const win = document.getElementById(winId);
     if (win) {
@@ -1894,16 +2246,25 @@ window.minimizeWindow = function(winId, title) {
         const tab = document.createElement('div');
         tab.className = 'taskbar-tab';
         tab.innerHTML = `💠 ${escapeTritonHtml(title)}`;
-        tab.onclick = () => { win.style.display = 'flex'; bringToFront(win); tab.remove(); };
+        tab.onclick = () => {
+            win.style.display = 'flex';
+            bringToFront(win);
+            tab.remove();
+            if (typeof window.syncInvoiceIframe === 'function') {
+                window.syncInvoiceIframe();
+            }
+        };
         document.getElementById('taskbar-apps').appendChild(tab);
     }
 };
 
+// Φέρνει το επιλεγμένο αιωρούμενο παράθυρο πάνω από τα υπόλοιπα.
 function bringToFront(el) {
-    document.querySelectorAll('.floating-window').forEach(w => w.style.zIndex = "10000");
-    el.style.zIndex = "10015";
+    document.querySelectorAll('.floating-window').forEach((w) => {
+        w.style.zIndex = '10000';
+    });
+    el.style.zIndex = '10015';
 }
-
 // ==========================================
 // 🛸 5. NAVIGATION & BACKUP
 // ==========================================
@@ -1932,6 +2293,7 @@ window.downloadBackup = function() {
  // ==========================================
 // 🚀 6. STARTUP
 // ==========================================
+// Ελέγχει το session του tenant κατά το DOMContentLoaded, ρυθμίζει το login overlay και συγχρονίζει dashboard/iframe.
 document.addEventListener('DOMContentLoaded', async () => {
     const savedTenantId =
         localStorage.getItem('triton_tenant_id') ||
@@ -1953,35 +2315,58 @@ document.addEventListener('DOMContentLoaded', async () => {
         hasValidSession = Boolean(me?.authenticated || me?.email || me?.user?.email);
         sessionTenantId = me?.tenant_id || me?.activeTenantId || sessionTenantId;
         sessionTenantName = me?.tenant_name || sessionTenantName;
-        if (sessionTenantId) setTritonTenantContext(sessionTenantId, sessionTenantName);
+
+        if (me?.logo_url) {
+            window.currentTenantLogoUrl = me.logo_url;
+        }
+        if (me?.profile && typeof me.profile === 'object') {
+            window.currentTenantProfile = Object.assign({}, window.currentTenantProfile || {}, me.profile);
+        }
+
+        if (sessionTenantId && typeof setTritonTenantContext === 'function') {
+            setTritonTenantContext(sessionTenantId, sessionTenantName);
+        }
     } catch (err) {
         console.warn('Session check fallback:', err);
-        const hasLocalFlag = localStorage.getItem('triton_is_logged_in') === 'true';
+        const hasLocalFlag =
+            localStorage.getItem('triton_is_logged_in') === 'true' ||
+            localStorage.getItem('isLoggedIn') === 'true';
         const hasSbToken = Object.keys(localStorage).some(
             (k) => k.startsWith('sb-') && k.endsWith('-auth-token') && localStorage.getItem(k)
         );
         hasValidSession = Boolean(hasLocalFlag && hasSbToken && savedTenantId);
     }
 
+    const overlay = document.getElementById('loginOverlay');
+
     if (hasValidSession && sessionTenantId) {
-        const overlay = document.getElementById('loginOverlay');
-        if (overlay) overlay.style.display = 'none';
+        if (overlay) {
+            overlay.style.display = 'none';
+            overlay.style.zIndex = '-1';
+        }
+        if (typeof loadBizBranding === 'function') {
+            loadBizBranding();
+        }
         if (typeof refreshTritonDashboard === 'function') {
             refreshTritonDashboard();
         }
         if (typeof checkTenantContractGate === 'function') {
             checkTenantContractGate();
         }
+        if (typeof window.syncInvoiceIframe === 'function') {
+            window.syncInvoiceIframe();
+        }
         return;
     }
 
-    const overlay = document.getElementById('loginOverlay');
-    if (overlay) overlay.style.display = 'flex';
+    if (overlay) {
+        overlay.style.display = 'flex';
+        overlay.style.zIndex = '';
+    }
     if (typeof backToMasterGate === 'function') {
         backToMasterGate();
     }
 });
-
 // Έλεγχος για το Popup στο Hub
 function checkHubReminder() {
     const today = new Date();
@@ -2017,15 +2402,18 @@ document.addEventListener('click', function() {
     if (dropdown) dropdown.style.display = 'none';
 });
 if (typeof initMainChart === "function") initMainChart();
+// Καταγράφει ποια παράθυρα έχει σύρει ή πατήσει ο χρήστης ώστε να μη μετακινούνται ξανά αυτόματα.
 (function () {
-    var draggedElements = new WeakSet();
+    const draggedElements = new WeakSet();
+    window.__tritonDraggedElements = draggedElements;
 
     document.addEventListener("mousedown", function (e) {
-        var win = e.target.closest("div, section, dialog, aside");
+        const win = e.target && e.target.closest ? e.target.closest("div, section, dialog, aside") : null;
         if (win) {
             draggedElements.add(win);
         }
     }, true);
+})();
 window.syncInvoiceIframe = function syncInvoiceIframe() {
     const frame = Array.from(document.querySelectorAll("iframe"))
         .find((f) => f.src && f.src.includes("invoice.html"));
@@ -2047,59 +2435,74 @@ window.syncInvoiceIframe = function syncInvoiceIframe() {
     );
 };
 
+// Συγχρονίζει το iframe του invoice.html μόλις φορτώσει πλήρως η σελίδα και κάθε φορά που ξαναφορτώνει το frame.
 window.addEventListener("load", () => {
     const frame = Array.from(document.querySelectorAll("iframe"))
         .find((f) => f.src && f.src.includes("invoice.html"));
     if (!frame) return;
-    frame.addEventListener("load", window.syncInvoiceIframe);
-    window.syncInvoiceIframe();
-});
-    function sizeHubWindowsOnce(el) {
-        if (!el || draggedElements.has(el)) return;
-        if (el.dataset.tritonSized === "1") return;
-
-        var style = window.getComputedStyle(el);
-        var isFloating = (style.position === "fixed" || style.position === "absolute");
-        if (!isFloating) return;
-
-        var rect = el.getBoundingClientRect();
-        if (rect.width < 320 || rect.height < 220) return;
-        if (rect.width >= window.innerWidth * 0.97 && rect.height >= window.innerHeight * 0.97) return;
-        if (!el.querySelector("iframe, button")) return;
-
-        var sidebar = document.querySelector("aside, .sidebar, [class*='sidebar'], nav");
-        var sidebarWidth = 0;
-        if (sidebar) {
-            var sRect = sidebar.getBoundingClientRect();
-            if (sRect.left <= 20 && sRect.width > 80 && sRect.width < 500) {
-                sidebarWidth = sRect.right + 10;
-            }
+    frame.addEventListener("load", () => {
+        if (typeof window.syncInvoiceIframe === "function") {
+            window.syncInvoiceIframe(frame);
         }
+    });
+    if (typeof window.syncInvoiceIframe === "function") {
+        window.syncInvoiceIframe(frame);
+    }
+});
 
-        var availableWidth = Math.max(600, window.innerWidth - sidebarWidth - 20);
-        var targetWidth = Math.min(availableWidth, 1600);
-        var targetHeight = Math.min(Math.round(window.innerHeight * 0.86), 920);
-        var targetLeft = sidebarWidth + Math.max(10, Math.round((availableWidth - targetWidth) / 2));
-        var targetTop = Math.max(55, Math.round((window.innerHeight - targetHeight) / 2));
+// Υπολογίζει και εφαρμόζει μία φορά διαστάσεις/θέση σε αιωρούμενα παράθυρα του hub χωρίς να πατάει όσα έχει σύρει ο χρήστης.
+function sizeHubWindowsOnce(el) {
+    const draggedElements = window.__tritonDraggedElements;
+    if (!el || (draggedElements && draggedElements.has(el))) return;
+    if (el.dataset.tritonSized === "1") return;
 
-        el.dataset.tritonSized = "1";
-        el.style.width = targetWidth + "px";
-        el.style.maxWidth = "95vw";
-        el.style.height = targetHeight + "px";
-        el.style.maxHeight = "90vh";
-        el.style.left = targetLeft + "px";
-        el.style.top = targetTop + "px";
-        el.style.transform = "none";
+    const style = window.getComputedStyle(el);
+    const isFloating = (style.position === "fixed" || style.position === "absolute");
+    if (!isFloating) return;
+
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 320 || rect.height < 220) return;
+    if (rect.width >= window.innerWidth * 0.97 && rect.height >= window.innerHeight * 0.97) return;
+    if (!el.querySelector("iframe, button")) return;
+
+    const sidebar = document.querySelector("aside, .sidebar, [class*='sidebar'], nav");
+    let sidebarWidth = 0;
+    if (sidebar) {
+        const sRect = sidebar.getBoundingClientRect();
+        if (sRect.left <= 20 && sRect.width > 80 && sRect.width < 500) {
+            sidebarWidth = sRect.right + 10;
+        }
     }
 
-    function scanWindows() {
-        document.querySelectorAll("div, section, dialog, aside").forEach(sizeHubWindowsOnce);
-    }
+    const availableWidth = Math.max(600, window.innerWidth - sidebarWidth - 20);
+    const targetWidth = Math.min(availableWidth, 1600);
+    const targetHeight = Math.min(Math.round(window.innerHeight * 0.86), 920);
+    const targetLeft = sidebarWidth + Math.max(10, Math.round((availableWidth - targetWidth) / 2));
+    const targetTop = Math.max(55, Math.round((window.innerHeight - targetHeight) / 2));
 
-    var observer = new MutationObserver(function (mutations) {
-        mutations.forEach(function (m) {
+    el.dataset.tritonSized = "1";
+    el.style.width = targetWidth + "px";
+    el.style.maxWidth = "95vw";
+    el.style.height = targetHeight + "px";
+    el.style.maxHeight = "90vh";
+    el.style.left = targetLeft + "px";
+    el.style.top = targetTop + "px";
+    el.style.transform = "none";
+}
+
+// Σαρώνει τα υπάρχοντα containers του hub για αυτόματη ευθυγράμμιση παραθύρων.
+function scanWindows() {
+    document.querySelectorAll("div, section, dialog, aside").forEach(sizeHubWindowsOnce);
+}
+
+// Παρατηρεί αλλαγές στο DOM ώστε τα νέα παράθυρα να παίρνουν σωστές διαστάσεις και κλείνει το IIFE του module.
+(() => {
+    if (!document.body) return;
+
+    const observer = new MutationObserver((mutations) => {
+        mutations.forEach((m) => {
             if (m.type === "childList") {
-                m.addedNodes.forEach(function (node) {
+                m.addedNodes.forEach((node) => {
                     if (node.nodeType === 1) {
                         sizeHubWindowsOnce(node);
                         if (node.querySelectorAll) {
@@ -2112,7 +2515,7 @@ window.addEventListener("load", () => {
     });
 
     observer.observe(document.body, { childList: true, subtree: true });
-    document.addEventListener("click", function () {
+    document.addEventListener("click", () => {
         setTimeout(scanWindows, 100);
     }, true);
 })();
@@ -2179,15 +2582,18 @@ window.addEventListener("load", () => {
 (function () {
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+    // Ελέγχει αν ένα αναγνωριστικό tenant έχει έγκυρη μορφή UUID.
     function isUuid(v) {
         return UUID_RE.test(String(v || "").trim());
     }
 
+    // Καθαρίζει πολλαπλά κενά και επιστρέφει κανονικοποιημένο string.
     function clean(v) {
         return String(v || "").replace(/\s+/g, " ").trim();
     }
 
- window.getSbClient = function getSbClient() {
+    // Εντοπίζει ή δημιουργεί μία φορά τον Supabase client και συγχρονίζει τα aliases του στο window.
+    window.getSbClient = function getSbClient() {
         const existing =
             (window.supabaseClient && typeof window.supabaseClient.from === "function" && window.supabaseClient) ||
             (window.tritonSupabase && typeof window.tritonSupabase.from === "function" && window.tritonSupabase) ||
@@ -2223,6 +2629,7 @@ window.addEventListener("load", () => {
         return null;
     };
 
+    // Διαβάζει το ενεργό tenant_id από URL query, window ή storage.
     function resolveHubTenantId() {
         try {
             const p = new URLSearchParams(window.location.search || "");
@@ -2235,12 +2642,14 @@ window.addEventListener("load", () => {
             window.ACTIVE_TENANT_ID ||
             window.currentTenantId ||
             localStorage.getItem("triton_tenant_id") ||
+            sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
             sessionStorage.getItem("active_tenant_id") ||
             localStorage.getItem("triton_active_tenant_id") ||
             ""
         );
     }
 
+    // Αποθηκεύει το tenant_id σε localStorage, sessionStorage και globals του window.
     function storeHubTenantId(tid) {
         const c = clean(tid);
         if (!c) return "";
@@ -2248,6 +2657,7 @@ window.addEventListener("load", () => {
             localStorage.setItem("triton_tenant_id", c);
             localStorage.setItem("triton_active_tenant_id", c);
             sessionStorage.setItem("active_tenant_id", c);
+            sessionStorage.setItem("TRITON_ACTIVE_TENANT", c);
         } catch (_) {}
         window.__TRITON_TENANT_ID__ = c;
         window.ACTIVE_TENANT_ID = c;
@@ -2256,6 +2666,7 @@ window.addEventListener("load", () => {
         return c;
     }
 
+    // Εφαρμόζει επωνυμία, badge και logo του tenant στα στοιχεία UI του hub.
     function applyHubProfileUi(profile, tid) {
         const p = profile && typeof profile === "object" ? profile : {};
         const name = clean(p.company_name || p.business_name || p.name || "");
@@ -2282,6 +2693,7 @@ window.addEventListener("load", () => {
         }
     }
 
+    // Φορτώνει το προφίλ tenant από cache/Supabase, ενημερώνει το UI και συγχρονίζει τα links/iframe.
     async function initHubTenant() {
         const tid = storeHubTenantId(resolveHubTenantId());
         if (!tid) return "";
@@ -2319,16 +2731,23 @@ window.addEventListener("load", () => {
             if (!href || href.startsWith("#") || href.startsWith("javascript:") || href.startsWith("mailto:")) return;
             try {
                 const u = new URL(href, window.location.href);
-                if (!u.searchParams.get("tenant_id")) {
+                const isSameOrigin = u.origin === window.location.origin;
+                const isTritonApp = u.hostname.endsWith("triton-erp.vercel.app");
+                if ((isSameOrigin || isTritonApp) && !u.searchParams.get("tenant_id")) {
                     u.searchParams.set("tenant_id", tid);
                     a.setAttribute("href", u.toString());
                 }
             } catch (_) {}
         });
 
+        if (typeof window.syncInvoiceIframe === "function") {
+            window.syncInvoiceIframe();
+        }
+
         return tid;
     }
 
+    // Επιστρέφει και αποθηκεύει το τρέχον tenant_id του hub.
     window.getHubTenantId = function () {
         return storeHubTenantId(resolveHubTenantId());
     };
@@ -2343,33 +2762,49 @@ window.addEventListener("load", () => {
 (function () {
   // Βάλε εδώ το ΑΚΡΙΒΕΣ deployed slug του Edge Function στο Supabase
   const FUNCTION_NAME = "smart-taxis-lookup-processor";
-  const DEFAULT_SUPABASE_URL = "https://pizzmcznytsfqlxnttbv.supabase.co";
-  const DEFAULT_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
-
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   let isSearching = false;
 
+  // Χρησιμοποιεί τον κεντρικό client του hub χωρίς τοπικά URL/key defaults μέσα στο module.
   function getSbClient() {
-    const existing = window.supabaseClient || window.client || window.tritonSupabase || window._supabase;
+    if (typeof window.getSbClient === "function") {
+      const shared = window.getSbClient();
+      if (shared && typeof shared.from === "function") return shared;
+    }
+
+    const existing =
+      window.supabaseClient ||
+      window.client ||
+      window.tritonSupabase ||
+      window._supabase ||
+      window.sb ||
+      null;
+
     if (existing && typeof existing.from === "function") {
       window.supabaseClient = existing;
       window.client = existing;
+      window.tritonSupabase = existing;
       return existing;
     }
 
-    const url = (typeof TRITON_SUPABASE_URL === "string" && TRITON_SUPABASE_URL) || DEFAULT_SUPABASE_URL;
-    const key = (typeof TRITON_SUPABASE_ANON_KEY === "string" && TRITON_SUPABASE_ANON_KEY) || DEFAULT_SUPABASE_ANON_KEY;
+    const cfg = window.TRITON_CONFIG || {};
+    const url = cfg.supabaseUrl || window.TRITON_SUPABASE_URL || "";
+    const key = cfg.supabaseAnonKey || window.TRITON_SUPABASE_ANON_KEY || "";
 
-    if (window.supabase && typeof window.supabase.createClient === "function") {
-      const created = window.supabase.createClient(url, key);
+    if (url && key && window.supabase && typeof window.supabase.createClient === "function") {
+      const created = window.supabase.createClient(url, key, {
+        auth: { persistSession: true, autoRefreshToken: true }
+      });
       window.supabaseClient = created;
       window.client = created;
       window.tritonSupabase = created;
       return created;
     }
+
     return null;
   }
 
+  // Εντοπίζει έγκυρο UUID tenant_id για φιλτράρισμα αναζητήσεων πελατών.
   function getFilterTenantId() {
     if (typeof getTritonFilterTenantId === "function") {
       const val = String(getTritonFilterTenantId() || "").trim();
@@ -2386,6 +2821,7 @@ window.addEventListener("load", () => {
     return UUID_RE.test(raw) ? raw : "";
   }
 
+  // Γεμίζει το πρώτο διαθέσιμο πεδίο φόρμας από τη λίστα IDs και πυροδοτεί input/change events.
   function setFirstVal(ids, val) {
     if (val === undefined || val === null || String(val).trim() === "") return;
     for (const id of ids) {
@@ -2399,6 +2835,7 @@ window.addEventListener("load", () => {
     }
   }
 
+  // Εντοπίζει το input πεδίο Α.Φ.Μ. (πρώτα όσα έχουν τιμή, έπειτα βάσει id/placeholder).
   function findAfmInput() {
     const ids = [
       "searchAfmInput", "custAfm", "mydataAfm", "searchAfm", "aadeAfm", "lookupAfm",
@@ -2413,12 +2850,14 @@ window.addEventListener("load", () => {
     ) || null;
   }
 
+  // Κανονικοποιεί την απάντηση του Edge Function σε ένα αντικείμενο εγγραφής.
   function extractRecord(raw) {
     if (!raw || typeof raw !== "object") return null;
     if (Array.isArray(raw)) return raw[0] || null;
     return raw.data || raw.customer || raw.company || raw.result || raw;
   }
 
+  // Συμπληρώνει τα πεδία στοιχείων πελάτη/επιχείρησης από τα δεδομένα αναζήτησης.
   function fillCustomerFields(d, afm) {
     if (!d || typeof d !== "object") return false;
 
@@ -2447,6 +2886,7 @@ window.addEventListener("load", () => {
     return true;
   }
 
+  // Αναζητά στοιχεία επιχείρησης/πελάτη με Α.Φ.Μ. μέσω Edge Function και fallback στον πίνακα customers.
   window.searchMyData = async function (afmOverride) {
     if (isSearching) return;
 
@@ -2479,7 +2919,9 @@ window.addEventListener("load", () => {
             tenant_id: tenantId || undefined
           }
         });
-        if (!res.error && res.data && fillCustomerFields(extractRecord(res.data), afm)) {
+        if (res.error) {
+          console.warn("searchMyData edge warning:", res.error);
+        } else if (res.data && fillCustomerFields(extractRecord(res.data), afm)) {
           return;
         }
       }
@@ -2493,7 +2935,9 @@ window.addEventListener("load", () => {
           .limit(1)
           .maybeSingle();
 
-        if (!error && data && fillCustomerFields(data, afm)) {
+        if (error) {
+          console.warn("searchMyData customers fallback error:", error);
+        } else if (data && fillCustomerFields(data, afm)) {
           return;
         }
       }
@@ -2511,15 +2955,18 @@ window.addEventListener("load", () => {
 </script>
   
  <script>
-         window.closeTritonBanner = function() {
+        // Κλείνει το banner καλωσορίσματος/ανανέωσης και καθαρίζει τα προσωρινά offsets του.
+window.closeTritonBanner = function() {
     const banner = document.getElementById('triton-welcome-banner');
     if (banner) {
         banner.style.display = 'none';
         banner.style.top = '';
         banner.style.marginTop = '';
+        banner.classList.remove('banner-renewal');
     }
 };
 
+// Ευθυγραμμίζει το banner κάτω από το tritonHintBanner ώστε να μη σκεπάζονται μεταξύ τους.
 window.syncTritonBannerStack = function() {
     const banner = document.getElementById('triton-welcome-banner');
     if (!banner || getComputedStyle(banner).display === 'none') return;
@@ -2547,42 +2994,7 @@ window.syncTritonBannerStack = function() {
     }
 };
 
- window.closeTritonBanner = function() {
-    const banner = document.getElementById('triton-welcome-banner');
-    if (banner) {
-        banner.style.display = 'none';
-        banner.style.top = '';
-        banner.style.marginTop = '';
-    }
-};
-
-window.syncTritonBannerStack = function() {
-    const banner = document.getElementById('triton-welcome-banner');
-    if (!banner || getComputedStyle(banner).display === 'none') return;
-
-    const hintBanner = document.getElementById('tritonHintBanner');
-    const hintRect = hintBanner ? hintBanner.getBoundingClientRect() : null;
-    const hintVisible =
-        hintBanner &&
-        hintRect &&
-        hintRect.height > 0 &&
-        getComputedStyle(hintBanner).display !== 'none';
-
-    if (!hintVisible) {
-        banner.style.top = '';
-        banner.style.marginTop = '';
-        return;
-    }
-
-    const pos = getComputedStyle(banner).position;
-    if (pos === 'fixed' || pos === 'sticky') {
-        banner.style.top = `${Math.round(hintRect.bottom + 8)}px`;
-    } else {
-        hintBanner.insertAdjacentElement('afterend', banner);
-        banner.style.marginTop = '8px';
-    }
-};
-
+// Εμφανίζει το banner με μήνυμα, στυλ ανανέωσης και προαιρετικό κουμπί ενέργειας.
 window.showTritonBanner = function(message, { isRenewal = false, showAction = false } = {}) {
     const banner = document.getElementById('triton-welcome-banner');
     const textEl = document.getElementById('triton-banner-text');
@@ -2597,28 +3009,39 @@ window.showTritonBanner = function(message, { isRenewal = false, showAction = fa
     window.syncTritonBannerStack();
 };
 
+// Ανοίγει το modal κλειδώματος ανανέωσης σύμβασης πάνω από τα αιωρούμενα παράθυρα.
 window.openRenewalLockModal = function() {
     const modal = document.getElementById('renewalLockModal');
-    if (modal) modal.style.display = 'flex';
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.style.zIndex = '10050';
+    }
 };
 
+// Ελέγχει μέσω Supabase RPC αν ο tenant έχει κλειδώσει ή χρειάζεται ειδοποίηση ανανέωσης.
 async function checkTenantContractGate() {
-    const sb =
-        (typeof supabaseClient !== 'undefined' && supabaseClient) ||
-        window.supabaseClient ||
-        window.tritonSupabase ||
-        window.client;
-
-    if (!sb || typeof sb.rpc !== 'function') return;
+    if (window.__tritonContractGateRunning) return;
+    window.__tritonContractGateRunning = true;
 
     try {
+        const sb =
+            (typeof window.getSbClient === 'function' && window.getSbClient()) ||
+            (typeof supabaseClient !== 'undefined' && supabaseClient) ||
+            window.supabaseClient ||
+            window.tritonSupabase ||
+            window.client;
+
+        if (!sb || typeof sb.rpc !== 'function') return;
+
         let hasAuthUser = false;
         if (sb.auth && typeof sb.auth.getSession === 'function') {
             const { data: sess } = await sb.auth.getSession();
             hasAuthUser = Boolean(sess?.session?.user);
         }
 
-        const hasLocalLogin = localStorage.getItem('triton_is_logged_in') === 'true';
+        const hasLocalLogin =
+            localStorage.getItem('triton_is_logged_in') === 'true' ||
+            localStorage.getItem('isLoggedIn') === 'true';
         if (!hasAuthUser && !hasLocalLogin) return;
 
         const { data, error } = await sb.rpc('get_my_tenant_access');
@@ -2639,194 +3062,29 @@ async function checkTenantContractGate() {
                 { isRenewal: true, showAction: true }
             );
         }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+        window.__tritonContractGateRunning = false;
+    }
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', checkTenantContractGate);
-} else {
-    checkTenantContractGate();
+if (!window.__tritonContractGateBound) {
+    window.__tritonContractGateBound = true;
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', checkTenantContractGate, { once: true });
+    } else {
+        checkTenantContractGate();
+    }
 }
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', checkTenantContractGate);
-} else {
-    checkTenantContractGate();
-}
- 
  </script>
   
- <style id="triton-nameday-tip-style">
-  #tritonNamedayBanner {
-    position: fixed !important;
-    top: auto !important;
-    right: 20px !important;
-    bottom: 20px !important;
-    left: auto !important;
-    z-index: 2147483640 !important;
-    width: min(400px, calc(100vw - 32px)) !important;
-    background: #002d5c !important;
-    color: #ffffff !important;
-    border: 1.5px solid #00b4d8 !important;
-    border-radius: 12px !important;
-    padding: 15px 18px !important;
-    box-shadow: 0 16px 34px rgba(0, 45, 92, 0.45) !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 14px !important;
-    cursor: pointer !important;
-    user-select: none !important;
-    font-family: "Segoe UI", system-ui, sans-serif !important;
-    text-align: left !important;
-    transform: translateX(calc(100% + 48px));
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease, visibility 0.3s ease;
-  }
+ 
 
-  #tritonNamedayBanner.is-shown {
-    transform: translateX(0) !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-    pointer-events: auto !important;
-  }
-
-  .triton-tip-trident {
-    width: 34px;
-    height: 34px;
-    flex: 0 0 34px;
-    display: grid;
-    place-items: center;
-  }
-
-  .triton-tip-title {
-    font-size: 15px !important;
-    font-weight: 700 !important;
-    color: #00b4d8 !important;
-    margin: 0 0 3px 0 !important;
-    line-height: 1.2 !important;
-  }
-
-  .triton-tip-text {
-    font-size: 13.5px !important;
-    color: #f0f9ff !important;
-    margin: 0 !important;
-    line-height: 1.45 !important;
-  }
-
-  #tritonNamedayModal {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 2147483647 !important;
-    display: none !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 18px !important;
-    background: rgba(0, 45, 92, 0.68) !important;
-  }
-
-  #tritonNamedayModal.is-open {
-    display: flex !important;
-  }
-
-  .triton-nameday-card {
-    width: min(600px, 96vw);
-    max-height: 85vh;
-    overflow: auto;
-    background: #ffffff;
-    color: #002d5c;
-    border: 2px solid #002d5c;
-    border-radius: 12px;
-    box-shadow: 0 24px 65px rgba(0, 45, 92, 0.48);
-  }
-
-  .triton-nameday-head {
-    background: #002d5c;
-    color: #ffffff;
-    padding: 14px 18px;
-    border-bottom: 1.5px solid #00b4d8;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-weight: 700;
-  }
-
-  .triton-nameday-close {
-    background: #0077b6;
-    color: #ffffff;
-    border: 1px solid #00b4d8;
-    border-radius: 7px;
-    padding: 4px 11px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .triton-nameday-body {
-    padding: 18px;
-    display: grid;
-    gap: 14px;
-  }
-
-  .triton-names-box {
-    background: #f0f9ff;
-    border: 1.5px solid #00b4d8;
-    border-radius: 9px;
-    padding: 14px 16px;
-    font-size: 15px;
-    line-height: 1.6;
-    white-space: pre-wrap;
-  }
-
-  .triton-nameday-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-  }
-
-  .triton-btn-secondary,
-  .triton-btn-primary {
-    padding: 9px 16px;
-    border-radius: 8px;
-    font-weight: 700;
-    text-decoration: none;
-    cursor: pointer;
-    font-size: 14px;
-  }
-
-  .triton-btn-secondary {
-    background: #e6f4fa;
-    color: #002d5c;
-    border: 1.5px solid #0077b6;
-  }
-
-  .triton-btn-primary {
-    background: #002d5c;
-    color: #ffffff;
-    border: 1.5px solid #00b4d8;
-  }
-</style>
-
-<div id="tritonNamedayBanner" role="button" tabindex="0" aria-label="Triton Εορτολόγιο">
-  <div class="triton-tip-trident" aria-hidden="true">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00b4d8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 3v18"></path>
-      <path d="M6 7v4a6 6 0 0 0 12 0V7"></path>
-      <path d="M6 7l-2 2"></path>
-      <path d="M18 7l2 2"></path>
-      <path d="M12 3l-2 2"></path>
-      <path d="M12 3l2 2"></path>
-    </svg>
-  </div>
-  <div>
-    <p class="triton-tip-title" id="tritonNamedayTitle">Triton Εορτολόγιο</p>
-    <p class="triton-tip-text" id="tritonNamedayText">Φόρτωση σημερινής γιορτής...</p>
-  </div>
-</div>
-
+ 
  <!-- Κεντρικός συγχρονισμός logo ενοικιαστών (hub.html & iframes) -->
 
   
-</script>
+ 
 
   <script>
 //<![CDATA[
@@ -2858,7 +3116,7 @@ if (document.readyState === 'loading') {
     );
   }
 
-  // Ξαναστέλνει τα στοιχεία μόλις ολοκληρωθεί η φόρτωση του iframe και άμεσα αν είναι ήδη έτοιμο.
+  
   frame.addEventListener("load", pushTenantState);
   if (frame.contentWindow) pushTenantState();
 })();
@@ -2866,3 +3124,4 @@ if (document.readyState === 'loading') {
 </script>      
 </body>
 </html>
+

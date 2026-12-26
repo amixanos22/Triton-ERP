@@ -1818,25 +1818,38 @@ window.downloadBackup = function() {
     a.click();
 };
 
-// ==========================================
+ // ==========================================
 // 🚀 6. STARTUP
 // ==========================================
 document.addEventListener('DOMContentLoaded', async () => {
-    const savedTenantId = localStorage.getItem('triton_tenant_id');
+    const savedTenantId =
+        localStorage.getItem('triton_tenant_id') ||
+        localStorage.getItem('triton_active_tenant_id') ||
+        localStorage.getItem('active_tenant_id') ||
+        '';
+
     if (savedTenantId) {
         window.currentTenantId = savedTenantId;
         window.activeTenantId = savedTenantId;
     }
 
     let hasValidSession = false;
-    let sessionTenantId = savedTenantId || '';
+    let sessionTenantId = savedTenantId;
+    let sessionTenantName = localStorage.getItem('triton_tenant_name') || '';
+
     try {
         const me = await tritonApi('/auth/session', { method: 'GET' });
         hasValidSession = Boolean(me?.authenticated || me?.email || me?.user?.email);
         sessionTenantId = me?.tenant_id || me?.activeTenantId || sessionTenantId;
-        if (sessionTenantId) setTritonTenantContext(sessionTenantId, me?.tenant_name || '');
-    } catch (_) {
-        hasValidSession = false;
+        sessionTenantName = me?.tenant_name || sessionTenantName;
+        if (sessionTenantId) setTritonTenantContext(sessionTenantId, sessionTenantName);
+    } catch (err) {
+        console.warn('Session check fallback:', err);
+        const hasLocalFlag = localStorage.getItem('triton_is_logged_in') === 'true';
+        const hasSbToken = Object.keys(localStorage).some(
+            (k) => k.startsWith('sb-') && k.endsWith('-auth-token') && localStorage.getItem(k)
+        );
+        hasValidSession = Boolean(hasLocalFlag && hasSbToken && savedTenantId);
     }
 
     if (hasValidSession && sessionTenantId) {
@@ -1844,6 +1857,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (overlay) overlay.style.display = 'none';
         if (typeof refreshTritonDashboard === 'function') {
             refreshTritonDashboard();
+        }
+        if (typeof checkTenantContractGate === 'function') {
+            checkTenantContractGate();
         }
         return;
     }

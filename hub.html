@@ -1002,7 +1002,19 @@ async function checkTritonContractStatus() {
     </main>
 </div>
   
-   
+ <div id="tritonNamedayBanner" role="button" tabindex="0">
+  <div class="triton-nameday-copy">
+    <strong id="tritonNamedayTitle">Triton Εορτολόγιο</strong>
+    <span id="tritonNamedayText">Σε πάει στη σελίδα των εορταζόντων για ευχές.</span>
+  </div>
+  <div class="triton-nameday-actions">
+    <a class="triton-btn-secondary" href="eortazontes.html" onclick="event.stopPropagation();">Σύνδεση με εορτάζοντες</a>
+    <button type="button" class="triton-btn-primary" id="tritonWishesChannelBtn" title="Εκεί που βλέπεις ήδη τη λίστα πελατών/στοιχείων, διαλέγεις ένα σύντομο κλισέ (με έτοιμο κείμενο) και χτυπάς Email ή SMS χωρίς να ξαναψάχνεις ποιος έχει τι.">
+      Ευχές · Email / SMS
+    </button>
+  </div>
+</div>
+        
  <script>
 const BIZ_SETTINGS_KEY = 'bizSettings';
 
@@ -2659,7 +2671,172 @@ if (document.readyState === 'loading') {
   </div>
 </div>
 
- 
+ <!-- Πλοήγηση εορτολογίου: το banner πάει στην eortazontes.html, ενώ το κουμπί ευχών ανοίγει τη φόρμα σε mode=wishes για τον συγκεκριμένο tenantId (χωρίς να σκάει το κλικ του banner). -->
+<script>
+  const banner = document.getElementById("tritonNamedayBanner");
+  const wishesBtn = document.getElementById("tritonWishesChannelBtn");
+
+  banner?.addEventListener("click", () => {
+    window.location.href = EORTAZONTES_URL;
+  });
+
+  wishesBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    window.location.href = `${EORTAZONTES_URL}?mode=wishes&tenant=${encodeURIComponent(tenantId)}`;
+  });
+</script>
+       <script>
+(function () {
+  const EORTAZONTES_URL = "eortazontes.html";
+  const SHOW_MS = 10000;
+  const HIDE_MS = 10000;
+
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const mmdd = `${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const ddmm = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}`;
+
+  function getTenantId() {
+    const raw =
+      window.TRITON_TENANT_ID ||
+      sessionStorage.getItem("triton_tenant_id") ||
+      localStorage.getItem("active_tenant_id") ||
+      "default";
+    return String(raw).trim().toLowerCase() || "default";
+  }
+
+  const tenantId = getTenantId();
+  const seenKey = `triton_nameday_clicked_${tenantId}_${now.getFullYear()}-${mmdd}`;
+  const dbKey = `triton_namedays_db_${tenantId}`;
+
+  const FALLBACK_FEASTS = {
+    "12-06": { feast: "Αγίου Νικολάου", names: "Νικόλαος, Νίκος, Νικολέτα, Νίκη" },
+    "12-24": { feast: "Παραμονή Χριστουγέννων", names: "Ευγενία, Ευγένιος" },
+    "12-25": { feast: "Χριστούγεννα", names: "Χρήστος, Χριστίνα, Χρυσούλα, Μανώλης" },
+    "12-26": { feast: "Σύναξη Θεοτόκου", names: "Μαρία, Μάριος, Παναγιώτης, Στέφανος" }
+  };
+
+  const banner = document.getElementById("tritonNamedayBanner");
+  const wishesBtn = document.getElementById("tritonWishesChannelBtn");
+  const titleEl = document.getElementById("tritonNamedayTitle");
+  const textEl = document.getElementById("tritonNamedayText");
+
+  let showTimer = null;
+  let hideTimer = null;
+  let stopped = localStorage.getItem(seenKey) === "1";
+  let cachedInfo = null;
+
+  function readTenantDbEntry() {
+    try {
+      const raw = localStorage.getItem(dbKey);
+      if (!raw) return null;
+      const db = JSON.parse(raw);
+      return db && db[mmdd] ? db[mmdd] : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function parseEortazontesHtml(htmlText) {
+    const doc = new DOMParser().parseFromString(htmlText, "text/html");
+    const row = doc.querySelector(`tr[data-date="${mmdd}"], [data-date="${mmdd}"]`);
+    if (row) {
+      const cells = row.querySelectorAll("td");
+      return {
+        feast: row.dataset.feast || (cells[1] ? cells[1].textContent.trim() : `Γιορτές ${ddmm}`),
+        names: cells[2] ? cells[2].textContent.trim() : row.textContent.trim(),
+        clients: []
+      };
+    }
+    return null;
+  }
+
+  async function loadTodayNamedays() {
+    if (cachedInfo) return cachedInfo;
+
+    const base = FALLBACK_FEASTS[mmdd] || {
+      feast: `Εορτολόγιο ${ddmm}`,
+      names: "Δεν βρέθηκαν καταχωρημένα ονόματα για σήμερα.",
+      clients: []
+    };
+
+    const dbEntry = readTenantDbEntry();
+    if (dbEntry) {
+      cachedInfo = {
+        feast: dbEntry.feast || base.feast,
+        names: dbEntry.names || base.names,
+        clients: Array.isArray(dbEntry.clients) ? dbEntry.clients.filter(Boolean) : []
+      };
+      return cachedInfo;
+    }
+
+    try {
+      if (location.protocol !== "file:") {
+        const res = await fetch(EORTAZONTES_URL, { cache: "no-store" });
+        if (res.ok) {
+          const parsed = parseEortazontesHtml(await res.text());
+          if (parsed && parsed.names) {
+            cachedInfo = parsed;
+            return cachedInfo;
+          }
+        }
+      }
+    } catch (_) {}
+
+    cachedInfo = { ...base, clients: [] };
+    return cachedInfo;
+  }
+
+  function clearTimers() {
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
+  }
+
+  function cycleBanner() {
+    if (stopped || !banner) return;
+    banner.classList.add("is-shown");
+
+    hideTimer = setTimeout(() => {
+      if (stopped) return;
+      banner.classList.remove("is-shown");
+      showTimer = setTimeout(cycleBanner, HIDE_MS);
+    }, SHOW_MS);
+  }
+
+  function goToEortazontes(url) {
+    stopped = true;
+    try { localStorage.setItem(seenKey, "1"); } catch (_) {}
+    clearTimers();
+    if (banner) banner.classList.remove("is-shown");
+    window.location.href = url;
+  }
+
+  if (banner) {
+    banner.addEventListener("click", () => goToEortazontes(EORTAZONTES_URL));
+    banner.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        goToEortazontes(EORTAZONTES_URL);
+      }
+    });
+  }
+
+  if (wishesBtn) {
+    wishesBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      goToEortazontes(`${EORTAZONTES_URL}?mode=wishes&tenant=${encodeURIComponent(tenantId)}`);
+    });
+  }
+
+  loadTodayNamedays().then((info) => {
+    const countText = info.clients.length ? ` (${info.clients.length} πελάτες)` : "";
+    if (titleEl) titleEl.textContent = `Triton Εορτολόγιο (${ddmm})`;
+    if (textEl) textEl.textContent = `${info.feast}: ${info.names}${countText} — σε πάει στη σελίδα των εορταζόντων.`;
+  });
+
+  if (!stopped) cycleBanner();
+})();
+</script> 
 
  
 </body>

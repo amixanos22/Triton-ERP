@@ -2160,7 +2160,7 @@ if (typeof initMainChart === "function") initMainChart();
         return String(v || "").replace(/\s+/g, " ").trim();
     }
 
-    function getSbClient() {
+  window.getSbClient = function getSbClient() {
     return (
         (window.supabaseClient && typeof window.supabaseClient.from === "function" && window.supabaseClient) ||
         (window.tritonSupabase && typeof window.tritonSupabase.from === "function" && window.tritonSupabase) ||
@@ -2169,7 +2169,7 @@ if (typeof initMainChart === "function") initMainChart();
         (window._supabase && typeof window._supabase.from === "function" && window._supabase) ||
         null
     );
-}
+};
 window.getSbClient = getSbClient;
 
     function resolveHubTenantId() {

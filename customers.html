@@ -529,15 +529,7 @@
 </div>
 
 <script>
-const SUPABASE_URL = 'https://pizzmcznytsfqlxnttbv.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI';
-const _supabase = (window.supabase && typeof window.supabase.createClient === 'function')
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-    : null;
-
-if (!_supabase) {
-    console.error("❌ Το Supabase client δεν αρχικοποιήθηκε.");
-}
+const TRITON_API_BASE = window.TRITON_API_BASE || 'https://triton-erp.vercel.app/api';
 
 window.currentLedgerId = null;
 window.currentEditId = null;
@@ -546,13 +538,26 @@ window.ledgerCurrentPage = 1;
 const ledgerRowsPerPage = 20;
 window.tempPrices = window.tempPrices || [];
 window.allCustomersCache = window.allCustomersCache || [];
+window.__tritonSessionUser = window.__tritonSessionUser || null;
+
+async function apiAuth(path, options) {
+    const res = await fetch(TRITON_API_BASE + path, Object.assign({
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
+    }, options || {}));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    return data;
+}
 
 async function getCurrentUserId() {
-    if (!_supabase || !_supabase.auth) return null;
     try {
-        const { data } = await _supabase.auth.getUser();
-        return data?.user?.id || null;
+        const me = await apiAuth('/auth/session', { method: 'GET' });
+        const user = me.user || (me.email ? { id: me.user_id || me.id || null, email: me.email } : null);
+        window.__tritonSessionUser = user;
+        return user?.id || null;
     } catch (_) {
+        window.__tritonSessionUser = null;
         return null;
     }
 }
@@ -560,23 +565,26 @@ async function getCurrentUserId() {
 async function updateAuthUI() {
     const statusEl = document.getElementById('authStatusText');
     const btnEl = document.getElementById('btnAuthAction');
-    if (!_supabase || !_supabase.auth) {
-        if (statusEl) statusEl.textContent = '⚠️ Χωρίς Supabase client';
-        return;
-    }
 
     try {
-        const { data } = await _supabase.auth.getSession();
-        const user = data?.session?.user || null;
-        if (user) {
-            if (statusEl) statusEl.textContent = `🔒 ${user.email || 'Συνδεδεμένος'}`;
+        const me = await apiAuth('/auth/session', { method: 'GET' });
+        const email = me.email || me.user?.email || '';
+        const activeTenant = me.tenant_id || me.activeTenantId || sessionStorage.getItem('TRITON_ACTIVE_TENANT') || '';
+        if (activeTenant) sessionStorage.setItem('TRITON_ACTIVE_TENANT', activeTenant);
+
+        if (me.authenticated || email) {
+            window.__tritonSessionUser = me.user || { id: me.user_id || null, email };
+            if (statusEl) statusEl.textContent = `🔒 ${email || 'Συνδεδεμένος'}`;
             if (btnEl) btnEl.textContent = '⚙️ ΛΟΓΑΡΙΑΣΜΟΣ';
         } else {
-            if (statusEl) statusEl.textContent = '🔓 Χωρίς σύνδεση (anon)';
+            window.__tritonSessionUser = null;
+            if (statusEl) statusEl.textContent = '🔓 Χωρίς σύνδεση';
             if (btnEl) btnEl.textContent = '🔐 ΣΥΝΔΕΣΗ';
         }
     } catch (_) {
+        window.__tritonSessionUser = null;
         if (statusEl) statusEl.textContent = '🔓 Χωρίς σύνδεση';
+        if (btnEl) btnEl.textContent = '🔐 ΣΥΝΔΕΣΗ';
     }
 }
 
@@ -593,14 +601,23 @@ window.signInUser = async () => {
     }
 
     try {
-        const { error } = await _supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        window.closeModal();
+        const data = await apiAuth('/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password })
+        });
+        const activeTenant = data.tenant_id || data.activeTenantId || '';
+        if (activeTenant) sessionStorage.setItem('TRITON_ACTIVE_TENANT', activeTenant);
+
+        const passEl = document.getElementById('authPassword');
+        if (passEl) passEl.value = '';
+
+        if (typeof window.closeModal === 'function') window.closeModal();
         await updateAuthUI();
-        await render();
-        if (window.currentLedgerId) {
+        if (typeof window.render === 'function') await window.render();
+        if (window.currentLedgerId && typeof window.loadLedger === 'function') {
             await window.loadLedger(window.currentLedgerId);
         }
+        window.dispatchEvent(new CustomEvent('triton:auth', { detail: data }));
     } catch (err) {
         alert('❌ Σφάλμα σύνδεσης: ' + (err?.message || err));
     }
@@ -608,15 +625,17 @@ window.signInUser = async () => {
 
 window.signOutUser = async () => {
     try {
-        await _supabase.auth.signOut();
-        window.closeModal();
+        await apiAuth('/auth/logout', { method: 'POST' });
+        sessionStorage.removeItem('TRITON_ACTIVE_TENANT');
+        if (typeof window.closeModal === 'function') window.closeModal();
         await updateAuthUI();
-        await render();
+        if (typeof window.render === 'function') await window.render();
+        window.dispatchEvent(new CustomEvent('triton:logout'));
     } catch (err) {
         alert('❌ Σφάλμα αποσύνδεσης: ' + (err?.message || err));
     }
 };
-
+ 
 function toIsoDateOnly(val) {
     if (!val) return null;
     if (/^\d{4}-\d{2}-\d{2}/.test(String(val))) {
@@ -2395,4 +2414,4 @@ render();
 })();
 </script>
 </body>
-</html>
+</html> 

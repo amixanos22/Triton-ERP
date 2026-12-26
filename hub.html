@@ -2161,14 +2161,16 @@ if (typeof initMainChart === "function") initMainChart();
     }
 
     function getSbClient() {
-        return (
-            (window.supabaseClient && typeof window.supabaseClient.from === "function" && window.supabaseClient) ||
-            (window.tritonSupabase && typeof window.tritonSupabase.from === "function" && window.tritonSupabase) ||
-            (window.client && typeof window.client.from === "function" && window.client) ||
-            (window._supabase && typeof window._supabase.from === "function" && window._supabase) ||
-            null
-        );
-    }
+    return (
+        (window.supabaseClient && typeof window.supabaseClient.from === "function" && window.supabaseClient) ||
+        (window.tritonSupabase && typeof window.tritonSupabase.from === "function" && window.tritonSupabase) ||
+        (window.sb && typeof window.sb.from === "function" && window.sb) ||
+        (window.client && typeof window.client.from === "function" && window.client) ||
+        (window._supabase && typeof window._supabase.from === "function" && window._supabase) ||
+        null
+    );
+}
+window.getSbClient = getSbClient;
 
     function resolveHubTenantId() {
         try {

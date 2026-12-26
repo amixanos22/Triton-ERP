@@ -1373,7 +1373,7 @@ function finalizeInvoice() {
     closeInvoiceForm();
 }
 
-// --- 4. INITIALIZATION ---
+ // --- 4. INITIALIZATION ---
 window.addEventListener('load', function () {
     console.log("🔱 Triton ERP: Initializing System...");
 
@@ -1387,9 +1387,8 @@ window.addEventListener('load', function () {
 
     if (typeof loadBizBranding === "function") loadBizBranding();
 
-    const savedData = getSavedBizSettings();
-    if (!savedData || savedData === '{}') {
-        showTritonHint();
+    if (typeof showTritonHint === "function") {
+        setTimeout(showTritonHint, 300);
     }
 
     console.log("🔱 Triton: System Ready.");

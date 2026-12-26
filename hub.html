@@ -2160,17 +2160,41 @@ if (typeof initMainChart === "function") initMainChart();
         return String(v || "").replace(/\s+/g, " ").trim();
     }
 
-  window.getSbClient = function getSbClient() {
-    return (
-        (window.supabaseClient && typeof window.supabaseClient.from === "function" && window.supabaseClient) ||
-        (window.tritonSupabase && typeof window.tritonSupabase.from === "function" && window.tritonSupabase) ||
-        (window.sb && typeof window.sb.from === "function" && window.sb) ||
-        (window.client && typeof window.client.from === "function" && window.client) ||
-        (window._supabase && typeof window._supabase.from === "function" && window._supabase) ||
-        null
-    );
-};
-window.getSbClient = getSbClient;
+ window.getSbClient = function getSbClient() {
+        const existing =
+            (window.supabaseClient && typeof window.supabaseClient.from === "function" && window.supabaseClient) ||
+            (window.tritonSupabase && typeof window.tritonSupabase.from === "function" && window.tritonSupabase) ||
+            (window.sb && typeof window.sb.from === "function" && window.sb) ||
+            (window.client && typeof window.client.from === "function" && window.client) ||
+            (window._supabase && typeof window._supabase.from === "function" && window._supabase) ||
+            null;
+
+        if (existing) {
+            window.supabaseClient = existing;
+            window.tritonSupabase = existing;
+            window.sb = existing;
+            window.client = existing;
+            return existing;
+        }
+
+        const url = window.TRITON_SUPABASE_URL || "https://pizzmcznytsfqlxnttbv.supabase.co";
+        const key =
+            window.TRITON_SUPABASE_ANON_KEY ||
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
+
+        if (window.supabase && typeof window.supabase.createClient === "function") {
+            const created = window.supabase.createClient(url, key, {
+                auth: { persistSession: true, autoRefreshToken: true }
+            });
+            window.supabaseClient = created;
+            window.tritonSupabase = created;
+            window.sb = created;
+            window.client = created;
+            return created;
+        }
+
+        return null;
+    };
 
     function resolveHubTenantId() {
         try {

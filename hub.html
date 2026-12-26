@@ -2672,20 +2672,8 @@ if (document.readyState === 'loading') {
 </div>
 
  <!-- Πλοήγηση εορτολογίου: το banner πάει στην eortazontes.html, ενώ το κουμπί ευχών ανοίγει τη φόρμα σε mode=wishes για τον συγκεκριμένο tenantId (χωρίς να σκάει το κλικ του banner). -->
+ 
 <script>
-  const banner = document.getElementById("tritonNamedayBanner");
-  const wishesBtn = document.getElementById("tritonWishesChannelBtn");
-
-  banner?.addEventListener("click", () => {
-    window.location.href = EORTAZONTES_URL;
-  });
-
-  wishesBtn?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    window.location.href = `${EORTAZONTES_URL}?mode=wishes&tenant=${encodeURIComponent(tenantId)}`;
-  });
-</script>
-       <script>
 (function () {
   const EORTAZONTES_URL = "eortazontes.html";
   const SHOW_MS = 10000;
@@ -2717,9 +2705,13 @@ if (document.readyState === 'loading') {
   };
 
   const banner = document.getElementById("tritonNamedayBanner");
-  const wishesBtn = document.getElementById("tritonWishesChannelBtn");
+  const modal = document.getElementById("tritonNamedayModal");
   const titleEl = document.getElementById("tritonNamedayTitle");
   const textEl = document.getElementById("tritonNamedayText");
+  const modalTitleEl = document.getElementById("tritonNamedayModalTitle");
+  const namesEl = document.getElementById("tritonNamedayNames");
+  const closeBtn = document.getElementById("tritonNamedayClose");
+  const okBtn = document.getElementById("tritonNamedayOk");
 
   let showTimer = null;
   let hideTimer = null;
@@ -2803,41 +2795,56 @@ if (document.readyState === 'loading') {
     }, SHOW_MS);
   }
 
-  function goToEortazontes(url) {
+  async function onBannerClick() {
     stopped = true;
-    try { localStorage.setItem(seenKey, "1"); } catch (_) {}
+    localStorage.setItem(seenKey, "1");
     clearTimers();
     if (banner) banner.classList.remove("is-shown");
-    window.location.href = url;
+
+    const info = await loadTodayNamedays();
+    if (modalTitleEl) modalTitleEl.textContent = `Εορτάζοντες — ${info.feast}`;
+    if (namesEl) {
+      namesEl.style.whiteSpace = "pre-line";
+      namesEl.textContent = info.clients && info.clients.length
+        ? `Ονόματα: ${info.names}\n\nΠελάτες (${info.clients.length}):\n• ${info.clients.join("\n• ")}`
+        : info.names;
+    }
+    if (modal) {
+      modal.classList.add("is-open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+  }
+
+  function closeModal() {
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
   }
 
   if (banner) {
-    banner.addEventListener("click", () => goToEortazontes(EORTAZONTES_URL));
+    banner.addEventListener("click", onBannerClick);
     banner.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        goToEortazontes(EORTAZONTES_URL);
+        onBannerClick();
       }
     });
   }
-
-  if (wishesBtn) {
-    wishesBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      goToEortazontes(`${EORTAZONTES_URL}?mode=wishes&tenant=${encodeURIComponent(tenantId)}`);
-    });
-  }
+  closeBtn?.addEventListener("click", closeModal);
+  okBtn?.addEventListener("click", closeModal);
+  modal?.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
 
   loadTodayNamedays().then((info) => {
     const countText = info.clients.length ? ` (${info.clients.length} πελάτες)` : "";
     if (titleEl) titleEl.textContent = `Triton Εορτολόγιο (${ddmm})`;
-    if (textEl) textEl.textContent = `${info.feast}: ${info.names}${countText} — σε πάει στη σελίδα των εορταζόντων.`;
+    if (textEl) textEl.textContent = `${info.feast}: ${info.names}${countText} — πατήστε για καρτέλες & ευχές.`;
   });
 
   if (!stopped) cycleBanner();
 })();
-</script> 
-
+</script>
  
 </body>
 </html>

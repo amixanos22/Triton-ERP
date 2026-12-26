@@ -1720,8 +1720,7 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
     win.style.cssText += `top:${top}px; left:${left}px; width:${winW}px; height:${winH}px;`;
 
     const safeTitle = escapeTritonHtml(title);
-    const safeTitleAttr = safeTitle.replace(/'/g, ''');
-
+    const safeTitleAttr = safeTitle.replace(/'/g, '&#39;');
     win.innerHTML = `
         <div class="win-header">
             <span>🔱 ${safeTitle}</span>

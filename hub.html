@@ -1,4 +1,4 @@
-            <!DOCTYPE html>
+        <!DOCTYPE html>
 <html lang="el">
 <head>
   
@@ -981,35 +981,25 @@ async function checkTritonContractStatus(profileBtn) {
    
  <script>
 const BIZ_SETTINGS_KEY = 'bizSettings';
-let __tritonHintTimerCycle = null;
 
 function getSavedBizSettings() {
     return localStorage.getItem(BIZ_SETTINGS_KEY) || localStorage.getItem('triton_settings') || '{}';
 }
 
-function escapeHtmlBasic(str) {
-    return String(str == null ? '' : str)
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
-}
-
 // --- 2. ΡΥΘΜΙΣΕΙΣ ΕΠΙΧΕΙΡΗΣΗΣ (FIXED) ---
 function openSettings() {
-    let saved = {};
-    try { saved = JSON.parse(getSavedBizSettings()); } catch (_) { saved = {}; }
-
-    const map = {
-        setName: 'name', setJob: 'job', setAfm: 'afm', setDoy: 'doy',
-        setAddress: 'address', setCity: 'city', setTk: 'tk', setPhone: 'phone',
-        setGemi: 'gemi', setMyDataUser: 'mu', setMyDataKey: 'mk'
-    };
-    Object.entries(map).forEach(([id, key]) => {
-        const el = document.getElementById(id);
-        if (el) el.value = saved[key] || '';
-    });
+    const saved = JSON.parse(getSavedBizSettings());
+    if (document.getElementById('setName')) document.getElementById('setName').value = saved.name || '';
+    if (document.getElementById('setJob')) document.getElementById('setJob').value = saved.job || '';
+    if (document.getElementById('setAfm')) document.getElementById('setAfm').value = saved.afm || '';
+    if (document.getElementById('setDoy')) document.getElementById('setDoy').value = saved.doy || '';
+    if (document.getElementById('setAddress')) document.getElementById('setAddress').value = saved.address || '';
+    if (document.getElementById('setCity')) document.getElementById('setCity').value = saved.city || '';
+    if (document.getElementById('setTk')) document.getElementById('setTk').value = saved.tk || '';
+    if (document.getElementById('setPhone')) document.getElementById('setPhone').value = saved.phone || '';
+    if (document.getElementById('setGemi')) document.getElementById('setGemi').value = saved.gemi || '';
+    if (document.getElementById('setMyDataUser')) document.getElementById('setMyDataUser').value = saved.mu || '';
+    if (document.getElementById('setMyDataKey')) document.getElementById('setMyDataKey').value = saved.mk || '';
 
     const modal = document.getElementById('settingsModal');
     if (modal) modal.style.display = 'flex';
@@ -1018,24 +1008,22 @@ function openSettings() {
 // --- 1. Η ΣΥΝΑΡΤΗΣΗ ΠΟΥ ΚΛΕΙΝΕΙ ΤΙΣ ΡΥΘΜΙΣΕΙΣ ---
 function closeSettings() {
     const modal = document.getElementById('settingsModal');
+
     if (modal) {
         modal.style.display = 'none';
         console.log("✅ Triton: Η φόρμα έκλεισε επιτυχώς.");
     }
+
     if (typeof showTritonHint === "function") {
         showTritonHint();
     }
 }
 
+// Η συνάρτηση που καθοδηγεί τον χρήστη στο "ανθρωπάκι" (κλεισμένη σωστά)
 function showTritonHint() {
     const EORTAZONTES_URL = 'eortazontes.html';
     const SHOW_MS = 10000;
     const HIDE_MS = 10000;
-
-    // Αποτροπή διπλού banner (ακόμη κι αν τρέξει 2ο script)
-    if (window.__tritonHintLock) return;
-    const existing = document.getElementById('tritonHintBanner');
-    if (existing) return;
 
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
@@ -1045,16 +1033,15 @@ function showTritonHint() {
     const rawTenant =
         window.TRITON_TENANT_ID ||
         sessionStorage.getItem('triton_tenant_id') ||
-        localStorage.getItem('triton_tenant_id') ||
         localStorage.getItem('active_tenant_id') ||
         'default';
     const tenantId = String(rawTenant).trim().toLowerCase() || 'default';
 
     const seenKey = `triton_nameday_clicked_${tenantId}_${now.getFullYear()}-${mmdd}`;
     const dbKey = `triton_namedays_db_${tenantId}`;
-    if (localStorage.getItem(seenKey) === '1') return;
 
-    window.__tritonHintLock = true;
+    if (localStorage.getItem(seenKey) === '1') return;
+    if (document.getElementById('tritonHintBanner')) return;
 
     const FALLBACK_FEASTS = {
         '01-01': { feast: 'Πρωτοχρονιά / Αγ. Βασιλείου', names: 'Βασίλειος, Βασιλική' },
@@ -1152,10 +1139,10 @@ function showTritonHint() {
         </svg>
         <div style="flex: 1; min-width: 0;">
             <strong style="display:block; color:#00b4d8; font-size:15px; margin-bottom:3px; letter-spacing:0.3px;">
-                Εορτολόγιο Ημέρας (${escapeHtmlBasic(ddmm)})
+                Εορτολόγιο Ημέρας (${ddmm})
             </strong>
             <span style="font-size:13.5px; color:#f0f9ff; line-height:1.45; display:block;">
-                <b>${escapeHtmlBasic(info.feast)}:</b> ${escapeHtmlBasic(info.names)}${clientBadge}.
+                <b>${info.feast}:</b> ${info.names}${clientBadge}.
             </span>
         </div>
     `;
@@ -1186,10 +1173,9 @@ function showTritonHint() {
 
     hint.addEventListener('click', () => {
         stopped = true;
-        window.__tritonHintLock = false;
+        localStorage.setItem(seenKey, '1');
         clearTimeout(showTimer);
         clearTimeout(hideTimer);
-        localStorage.setItem(seenKey, '1');
         hint.remove();
 
         const modal = document.getElementById('tritonNamedayModal');
@@ -1208,53 +1194,37 @@ function showTritonHint() {
     });
 
     document.body.appendChild(hint);
-    __tritonHintTimerCycle = () => {
-        stopped = true;
-        clearTimeout(showTimer);
-        clearTimeout(hideTimer);
-    };
     showCycle();
 }
-
 // --- 3. ΔΙΑΧΕΙΡΙΣΗ ΤΙΜΟΛΟΓΙΟΥ ---
 function openInvoiceForm() {
-    const modal = document.getElementById('invoiceModal');
-    const list = document.getElementById('itemsList');
-    if (modal) modal.style.display = 'flex';
-    if (list) list.innerHTML = '';
+    document.getElementById('invoiceModal').style.display = 'flex';
+    document.getElementById('itemsList').innerHTML = '';
 
     const now = new Date();
-    const d = document.getElementById('invDate');
-    const t = document.getElementById('invTime');
-    if (d) d.value = now.toISOString().split('T')[0];
-    if (t) t.value = now.toTimeString().slice(0, 5);
+    document.getElementById('invDate').value = now.toISOString().split('T')[0];
+    document.getElementById('invTime').value = now.toTimeString().slice(0, 5);
 
-    let saved = {};
-    try { saved = JSON.parse(getSavedBizSettings()); } catch (_) {}
+    const saved = JSON.parse(getSavedBizSettings());
     if (saved.name) {
-        const infoEl = document.getElementById('issuerInfo');
-        const nameEl = document.getElementById('issuerName');
-        const detEl = document.getElementById('issuerDetails');
-        if (infoEl) infoEl.style.display = 'block';
-        if (nameEl) nameEl.innerText = saved.name;
-        if (detEl) detEl.innerText = `${saved.afm || ''} | ${saved.address || ''}, ${saved.city || ''}`;
+        document.getElementById('issuerInfo').style.display = 'block';
+        document.getElementById('issuerName').innerText = saved.name;
+        document.getElementById('issuerDetails').innerText = `${saved.afm || ''} | ${saved.address || ''}, ${saved.city || ''}`;
     }
 
     addRow();
 }
 
 function closeInvoiceForm() {
-    const modal = document.getElementById('invoiceModal');
-    if (modal) modal.style.display = 'none';
+    document.getElementById('invoiceModal').style.display = 'none';
 }
 
 function addRow() {
     const container = document.getElementById('itemsList');
-    if (!container) return;
     const count = container.children.length + 1;
     const row = document.createElement('div');
     row.className = "inv-row";
-    row.style.cssText = "display: grid; grid-template-columns: 40px 2fr 80px 100px 100px 110px 40px; gap: 10px; margin-bottom: 8px; align-items: center; background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid #e2e8f0;";
+    row.style = "display: grid; grid-template-columns: 40px 2fr 80px 100px 100px 110px 40px; gap: 10px; margin-bottom: 8px; align-items: center; background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid #e2e8f0;";
 
     row.innerHTML = `
         <div style="text-align:center; color:#94a3b8; font-weight:bold; font-size: 0.7rem;">${count}</div>
@@ -1271,7 +1241,6 @@ function addRow() {
         <button type="button" onclick="this.parentElement.remove(); calcInv();" style="color:#002d5c; border:none; background:none; cursor:pointer; font-size:1.2rem;">×</button>
     `;
     container.appendChild(row);
-    calcInv();
 }
 
 function calcInv() {
@@ -1279,49 +1248,42 @@ function calcInv() {
     let grandVat = 0;
 
     document.querySelectorAll('.inv-row').forEach(row => {
-        const q = parseFloat(row.querySelector('.row-qty')?.value) || 0;
-        const p = parseFloat(row.querySelector('.row-price')?.value) || 0;
-        const v = parseFloat(row.querySelector('.row-vat')?.value) || 0;
+        const q = parseFloat(row.querySelector('.row-qty').value) || 0;
+        const p = parseFloat(row.querySelector('.row-price').value) || 0;
+        const v = parseFloat(row.querySelector('.row-vat').value) || 0;
 
         const netLine = q * p;
         const vatLine = netLine * v;
         const totalLine = netLine + vatLine;
 
-        const totalEl = row.querySelector('.row-total');
-        if (totalEl) totalEl.innerText = totalLine.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + " €";
+        row.querySelector('.row-total').innerText = totalLine.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + " €";
 
         grandNet += netLine;
         grandVat += vatLine;
     });
 
     const grandTotal = grandNet + grandVat;
-    const out = document.getElementById('invGrandTotal');
-    if (out) {
-        out.innerHTML = `
-            <div style="font-size: 0.9rem; color: #64748b; font-weight: 500;">
-                Καθαρή: ${grandNet.toLocaleString('el-GR', { minimumFractionDigits: 2 })}€ | ΦΠΑ: ${grandVat.toLocaleString('el-GR', { minimumFractionDigits: 2 })}€
-            </div>
-            <div>${grandTotal.toLocaleString('el-GR', { minimumFractionDigits: 2 })} €</div>
-        `;
-    }
+    document.getElementById('invGrandTotal').innerHTML = `
+        <div style="font-size: 0.9rem; color: #64748b; font-weight: 500;">
+            Καθαρή: ${grandNet.toLocaleString('el-GR', { minimumFractionDigits: 2 })}€ | ΦΠΑ: ${grandVat.toLocaleString('el-GR', { minimumFractionDigits: 2 })}€
+        </div>
+        <div>${grandTotal.toLocaleString('el-GR', { minimumFractionDigits: 2 })} €</div>
+    `;
 }
 
 function finalizeInvoice() {
-    const customer = document.getElementById('invCustomer')?.value?.trim();
+    const customer = document.getElementById('invCustomer').value;
     if (!customer) { alert("Συμπληρώστε πελάτη!"); return; }
+
     alert("Το τιμολόγιο εκδόθηκε επιτυχώς!");
     closeInvoiceForm();
 }
 
 // --- 4. INITIALIZATION ---
 window.addEventListener('load', function () {
-    if (window.__tritonInitDone) return;
-    window.__tritonInitDone = true;
-
     console.log("🔱 Triton ERP: Initializing System...");
 
-    const loggedIn = localStorage.getItem('triton_is_logged_in') === 'true' || localStorage.getItem('isLoggedIn') === 'true';
-    if (loggedIn) {
+    if (localStorage.getItem('isLoggedIn') === 'true') {
         const loginOverlay = document.getElementById('loginOverlay');
         if (loginOverlay) {
             loginOverlay.style.display = "none";
@@ -1339,6 +1301,7 @@ window.addEventListener('load', function () {
     console.log("🔱 Triton: System Ready.");
 });
 </script>
+          
 <script>
  
 
@@ -1503,21 +1466,21 @@ function initMainChart() {
 // ==========================================
 // 🔱 1. CONFIGURATION & CSS
 // ==========================================
-(() => {
-    const supabaseUrl = 'https://pizzmcznytsfqlxnttbv.supabase.co';
-    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI';
+const TRITON_API_BASE = window.TRITON_API_BASE || 'https://triton-erp.vercel.app/api';
 
-    const existingClient =
-        window.supabaseClient ||
-        window.sb ||
-        window.TRITON_DIRECT?.sb ||
-        (window.supabase?.createClient ? window.supabase.createClient(supabaseUrl, supabaseKey) : null);
-
-    if (existingClient) {
-        window.supabaseClient = existingClient;
-        window.sb = existingClient;
+async function tritonApi(path, options = {}) {
+    const res = await fetch(TRITON_API_BASE + path, Object.assign({
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
+    }, options));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data.error || data.message || ('HTTP ' + res.status));
     }
+    return data;
+}
 
+(() => {
     if (document.getElementById('triton-window-engine-style')) return;
     const styleEl = document.createElement('style');
     styleEl.id = 'triton-window-engine-style';
@@ -1538,13 +1501,10 @@ const TRITON_TENANT_ID_KEY = 'triton_tenant_id';
 const TRITON_TENANT_NAME_KEY = 'triton_tenant_name';
 const TRITON_INVITE_CODE_KEY = 'triton_invite_code';
 
-function getTritonSupabase() {
-    return window.client || window.supabaseClient || window.sb || window.TRITON_DIRECT?.sb || null;
-}
-
 function setTritonTenantContext(tenantId, tenantName = '') {
     if (tenantId) {
         localStorage.setItem(TRITON_TENANT_ID_KEY, tenantId);
+        sessionStorage.setItem('TRITON_ACTIVE_TENANT', tenantId);
         window.currentTenantId = tenantId;
         window.activeTenantId = tenantId;
     }
@@ -1571,50 +1531,50 @@ window.unlockTriton = async function() {
     const masterGate = document.getElementById('masterGate');
     const onbGate = document.getElementById('tenantOnboardingGate');
     const authGate = document.getElementById('authGate');
-    const sb = getTritonSupabase();
 
     if (!code) {
         if (errEl) { errEl.textContent = '❌ Εισάγετε κωδικό ενοικίασης.'; errEl.style.display = 'block'; }
         return;
     }
-    if (!sb?.rpc) {
-        alert('❌ Δεν βρέθηκε σύνδεση Supabase.');
-        return;
-    }
 
-    const { data, error } = await sb.rpc('redeem_tenant_invite', { p_code: code });
-    const row = Array.isArray(data) ? data[0] : data;
+    try {
+        const data = await tritonApi('/auth/invite/redeem', {
+            method: 'POST',
+            body: JSON.stringify({ code })
+        });
+        const row = Array.isArray(data) ? data[0] : (data?.data || data);
 
-    if (error || !row || row.valid !== true) {
+        if (!row || row.valid === false) {
+            throw new Error(row?.message || 'Μη έγκυρο κλειδί πρόσβασης.');
+        }
+
+        if (errEl) errEl.style.display = 'none';
+        if (masterGate) masterGate.style.display = 'none';
+
+        sessionStorage.setItem(TRITON_INVITE_CODE_KEY, code);
+        setTritonTenantContext(row.tenant_id, row.tenant_name || '');
+
+        if (row.needs_onboarding && onbGate) {
+            if (authGate) authGate.style.display = 'none';
+            const nameEl = document.getElementById('onbCompanyName');
+            if (nameEl && row.tenant_name && row.tenant_name !== 'ΝΕΟΣ ΕΝΟΙΚΙΑΣΤΗΣ') {
+                nameEl.value = row.tenant_name;
+            }
+            onbGate.style.display = 'block';
+        } else {
+            if (onbGate) onbGate.style.display = 'none';
+            if (authGate) authGate.style.display = 'block';
+        }
+    } catch (err) {
         if (errEl) {
-            errEl.textContent = '❌ ' + (row?.message || error?.message || 'Μη έγκυρο κλειδί πρόσβασης.');
+            errEl.textContent = '❌ ' + (err?.message || 'Μη έγκυρο κλειδί πρόσβασης.');
             errEl.style.display = 'block';
         }
         alert('🔱 Λάθος Master Key.');
-        return;
-    }
-
-    if (errEl) errEl.style.display = 'none';
-    if (masterGate) masterGate.style.display = 'none';
-
-    sessionStorage.setItem(TRITON_INVITE_CODE_KEY, code);
-    setTritonTenantContext(row.tenant_id, row.tenant_name || '');
-
-    if (row.needs_onboarding && onbGate) {
-        if (authGate) authGate.style.display = 'none';
-        const nameEl = document.getElementById('onbCompanyName');
-        if (nameEl && row.tenant_name && row.tenant_name !== 'ΝΕΟΣ ΕΝΟΙΚΙΑΣΤΗΣ') {
-            nameEl.value = row.tenant_name;
-        }
-        onbGate.style.display = 'block';
-    } else {
-        if (onbGate) onbGate.style.display = 'none';
-        if (authGate) authGate.style.display = 'block';
     }
 };
 
 window.saveTenantOnboarding = async function() {
-    const sb = getTritonSupabase();
     const errEl = document.getElementById('onbError');
     const btn = document.getElementById('onbSaveBtn');
 
@@ -1639,15 +1599,17 @@ window.saveTenantOnboarding = async function() {
     if (!tenantId) { showErr('❌ Λείπει το tenant_id από τον κωδικό ενοικίασης.'); return; }
     if (!companyName) { showErr('⚠️ Συμπληρώστε Επωνυμία Επιχείρησης.'); return; }
     if (!email || !email.includes('@')) { showErr('⚠️ Εισάγετε έγκυρο Email.'); return; }
-    if (!sb) { showErr('❌ Δεν βρέθηκε σύνδεση Supabase.'); return; }
 
     if (errEl) errEl.style.display = 'none';
     if (btn) btn.disabled = true;
 
     try {
-        const { data: updated, error } = await sb
-            .from('tenants')
-            .update({
+        const inviteCode = sessionStorage.getItem(TRITON_INVITE_CODE_KEY) || '';
+        const updated = await tritonApi('/auth/onboarding', {
+            method: 'POST',
+            body: JSON.stringify({
+                tenant_id: tenantId,
+                invite_code: inviteCode,
                 name: companyName,
                 company_name: companyName,
                 afm: afm || null,
@@ -1657,18 +1619,9 @@ window.saveTenantOnboarding = async function() {
                 zip: zip || null,
                 email
             })
-            .eq('id', tenantId)
-            .select('id, name')
-            .single();
+        });
 
-        if (error || !updated?.id) throw error || new Error('Αποτυχία ενημέρωσης tenant.');
-
-        setTritonTenantContext(updated.id, updated.name || companyName);
-
-        const inviteCode = sessionStorage.getItem(TRITON_INVITE_CODE_KEY);
-        if (inviteCode) {
-            await sb.rpc('consume_tenant_invite', { p_code: inviteCode }).catch(() => {});
-        }
+        setTritonTenantContext(updated?.id || tenantId, updated?.name || companyName);
 
         const emailInput = document.getElementById('userEmail');
         if (emailInput) emailInput.value = email;
@@ -1688,16 +1641,21 @@ window.completeLogin = async function() {
     const email = (document.getElementById('userEmail')?.value || '').trim();
     const pass = document.getElementById('userPass')?.value || '';
     if (!email || !email.includes('@')) { alert('⚠️ Εισάγετε έγκυρο Email.'); return; }
+    if (!pass) { alert('⚠️ Εισάγετε κωδικό πρόσβασης.'); return; }
 
-    const sb = getTritonSupabase();
-    if (sb?.auth?.signInWithPassword && pass) {
-        const { error } = await sb.auth.signInWithPassword({ email, password: pass });
-        if (error) { alert('❌ ' + error.message); return; }
+    try {
+        const data = await tritonApi('/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password: pass })
+        });
+        const tenantId = data.tenant_id || data.activeTenantId || localStorage.getItem(TRITON_TENANT_ID_KEY) || '';
+        if (tenantId) setTritonTenantContext(tenantId, data.tenant_name || '');
+        localStorage.setItem('triton_user_email', data.email || email);
+        localStorage.setItem('triton_is_logged_in', 'true');
+        location.reload();
+    } catch (err) {
+        alert('❌ ' + (err?.message || 'Σφάλμα σύνδεσης.'));
     }
-
-    localStorage.setItem('triton_user_email', email);
-    localStorage.setItem('triton_is_logged_in', 'true');
-    location.reload();
 };
 
 // ==========================================
@@ -1706,7 +1664,7 @@ window.completeLogin = async function() {
 window.refreshTritonDashboard = function() {
     const invoices = JSON.parse(localStorage.getItem('triton_invoices') || '[]');
     const products = JSON.parse(localStorage.getItem('triton_products') || '[]');
-
+    
     let income = 0, unpaid = 0;
     invoices.forEach(inv => {
         const val = parseFloat(inv.total || inv.totalAmount) || 0;
@@ -1716,18 +1674,18 @@ window.refreshTritonDashboard = function() {
 
     const updateUI = (id, val) => {
         const el = document.getElementById(id);
-        if (el) el.innerText = val.toLocaleString('el-GR', { minimumFractionDigits: 2 }) + " €";
+        if(el) el.innerText = val.toLocaleString('el-GR', {minimumFractionDigits:2}) + " €";
     };
 
     updateUI('monthlyIncome', income);
-    updateUI('vatDue', (income * 0.24 / 1.24));
+    updateUI('vatDue', (income * 0.24 / 1.24)); // ΦΠΑ 24%
     updateUI('unpaidAmount', unpaid);
 
     const lowStockList = document.getElementById('lowStockList');
     if (lowStockList) {
         const lowItems = Array.isArray(products) ? products.filter(p => parseFloat(p.stock) < 5) : [];
-        lowStockList.innerHTML = lowItems.length > 0
-            ? lowItems.map(p => `<li style="list-style:none; padding:8px; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between;"><span>${escapeTritonHtml(p.name || p.desc)}</span><b style="color:#ef4444;">${escapeTritonHtml(p.stock)}</b></li>`).join('')
+        lowStockList.innerHTML = lowItems.length > 0 
+            ? lowItems.map(p => `<li style="list-style:none; padding:8px; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between;"><span>${p.name || p.desc}</span><b style="color:#ef4444;">${p.stock}</b></li>`).join('')
             : '<li style="color:#10b981; font-weight:bold; padding:10px;">✅ Αποθέματα ΟΚ</li>';
     }
 };
@@ -1736,60 +1694,13 @@ window.refreshTritonDashboard = function() {
 // 🔱 4. WINDOW ENGINE (Η "ΜΗΧΑΝΗ" ΣΟΥ)
 // ==========================================
 function escapeTritonHtml(str) {
-    const s = str == null ? '' : String(str);
-    return s
-        .replace(/&/g, '&' + 'amp;')
-        .replace(/</g, '&' + 'lt;')
-        .replace(/>/g, '&' + 'gt;')
-        .replace(/"/g, '&' + 'quot;')
-        .replace(/'/g, '&' + '#' + '39;');
-}
-
-function hideTritonIframeAuthBar(iframe) {
-    if (!iframe) return;
-    const isAdmin = new URLSearchParams(location.search).get('admin') === '1';
-    if (isAdmin) return;
-
-    const applyHide = () => {
-        try {
-            const doc = iframe.contentDocument || iframe.contentWindow?.document;
-            if (!doc || !doc.body) return;
-
-            if (!doc.getElementById('tritonHideAuthStyle')) {
-                const style = doc.createElement('style');
-                style.id = 'tritonHideAuthStyle';
-                style.textContent = `
-                    #tritonAuthBar,
-                    #tritonBridgeBar,
-                    [id*="AuthBar"],
-                    [id*="BridgeBar"] {
-                        display: none !important;
-                    }
-                `;
-                (doc.head || doc.documentElement).appendChild(style);
-            }
-
-            const bar =
-                doc.getElementById('tritonBridgeTenant')?.closest('div') ||
-                Array.from(doc.querySelectorAll('div, section, header')).find((el) =>
-                    /Συνδεδεμένος:/i.test(el.textContent || '') &&
-                    el.querySelector('input[type="password"], select')
-                );
-
-            if (bar) {
-                bar.style.setProperty('display', 'none', 'important');
-                bar.setAttribute('aria-hidden', 'true');
-            }
-        } catch (e) {
-            // Αγνοείται αν κάποιο frame είναι εκτός origin
-        }
-    };
-
-    iframe.addEventListener('load', () => {
-        applyHide();
-        setTimeout(applyHide, 150);
-        setTimeout(applyHide, 600);
-    });
+    return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+        '&': '&',
+        '<': '<',
+        '>': '>',
+        '"': '"',
+        "'": '''
+    }[m]));
 }
 
 window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 850) {
@@ -1809,34 +1720,21 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
     win.style.cssText += `top:${top}px; left:${left}px; width:${winW}px; height:${winH}px;`;
 
     const safeTitle = escapeTritonHtml(title);
+    const safeTitleAttr = safeTitle.replace(/'/g, ''');
 
     win.innerHTML = `
         <div class="win-header">
             <span>🔱 ${safeTitle}</span>
             <div style="display:flex; gap:15px; align-items:center;">
-                <span class="win-reload" style="cursor:pointer;">🔄</span>
-                <span class="win-min" style="cursor:pointer;">_</span>
-                <span class="win-close" style="cursor:pointer; font-size:22px;">×</span>
+                <span onclick="const f = this.closest('.floating-window').querySelector('iframe'); f.src = f.src;" style="cursor:pointer;">🔄</span>
+                <span onclick="minimizeWindow('${winId}', '${safeTitleAttr}')" style="cursor:pointer;">_</span>
+                <span onclick="document.getElementById('${winId}').remove()" style="cursor:pointer; font-size:22px;">×</span>
             </div>
         </div>
         <iframe src="${escapeTritonHtml(url)}" style="flex:1; border:none; width:100%; height:100%; background:#f8fafc;"></iframe>
     `;
     document.body.appendChild(win);
-
-    const header = win.querySelector('.win-header');
-    header.querySelector('.win-reload').addEventListener('click', () => {
-        const f = win.querySelector('iframe');
-        if (f) f.src = f.src;
-    });
-    header.querySelector('.win-min').addEventListener('click', () => {
-        window.minimizeWindow(winId, title);
-    });
-    header.querySelector('.win-close').addEventListener('click', () => {
-        win.remove();
-    });
-
-    hideTritonIframeAuthBar(win.querySelector('iframe'));
-    makeDraggable(win, header);
+    makeDraggable(win, win.querySelector('.win-header'));
     bringToFront(win);
 };
 
@@ -1890,10 +1788,10 @@ window.downloadBackup = function() {
         settings: JSON.parse(localStorage.getItem('bizSettings')),
         date: new Date().toLocaleString()
     };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `TRITON_BACKUP_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `TRITON_BACKUP_${new Date().toISOString().slice(0,10)}.json`;
     a.click();
 };
 
@@ -1901,24 +1799,24 @@ window.downloadBackup = function() {
 // 🚀 6. STARTUP
 // ==========================================
 document.addEventListener('DOMContentLoaded', async () => {
-    const isLoggedIn = localStorage.getItem('triton_is_logged_in') === 'true';
     const savedTenantId = localStorage.getItem('triton_tenant_id');
-    const sb = typeof getTritonSupabase === 'function' ? getTritonSupabase() : null;
-
     if (savedTenantId) {
         window.currentTenantId = savedTenantId;
         window.activeTenantId = savedTenantId;
     }
 
-    let hasValidSession = isLoggedIn;
-    if (sb?.auth?.getSession) {
-        try {
-            const { data: { session } } = await sb.auth.getSession();
-            if (session?.user) hasValidSession = true;
-        } catch (_) {}
+    let hasValidSession = false;
+    let sessionTenantId = savedTenantId || '';
+    try {
+        const me = await tritonApi('/auth/session', { method: 'GET' });
+        hasValidSession = Boolean(me?.authenticated || me?.email || me?.user?.email);
+        sessionTenantId = me?.tenant_id || me?.activeTenantId || sessionTenantId;
+        if (sessionTenantId) setTritonTenantContext(sessionTenantId, me?.tenant_name || '');
+    } catch (_) {
+        hasValidSession = false;
     }
 
-    if (hasValidSession && savedTenantId) {
+    if (hasValidSession && sessionTenantId) {
         const overlay = document.getElementById('loginOverlay');
         if (overlay) overlay.style.display = 'none';
         if (typeof refreshTritonDashboard === 'function') {
@@ -1932,10 +1830,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (typeof backToMasterGate === 'function') {
         backToMasterGate();
     }
-
-    checkHubReminder();
 });
 
+// Έλεγχος για το Popup στο Hub
 function checkHubReminder() {
     const today = new Date();
     if (today.getDay() === 3) {
@@ -1956,6 +1853,7 @@ async function goToMetroAndRemind() {
     }
 }
 
+window.addEventListener('DOMContentLoaded', checkHubReminder);
 window.toggleTritonDropdown = function(event) {
     if (event) event.stopPropagation();
     const dropdown = document.getElementById('quickAddDropdown');
@@ -1968,9 +1866,7 @@ document.addEventListener('click', function() {
     const dropdown = document.getElementById('quickAddDropdown');
     if (dropdown) dropdown.style.display = 'none';
 });
-
 if (typeof initMainChart === "function") initMainChart();
-
 (function () {
     var draggedElements = new WeakSet();
 
@@ -2038,9 +1934,7 @@ if (typeof initMainChart === "function") initMainChart();
         });
     });
 
-    if (document.body) {
-        observer.observe(document.body, { childList: true, subtree: true });
-    }
+    observer.observe(document.body, { childList: true, subtree: true });
     document.addEventListener("click", function () {
         setTimeout(scanWindows, 100);
     }, true);
@@ -2839,107 +2733,5 @@ if (document.readyState === 'loading') {
   if (!stopped) cycleBanner();
 })();
 </script>
-
- <script>
-(() => {
-  const TRITON_ISSUER_STORAGE_KEY = "TRITON_ISSUER_HEADER";
-  const TRITON_TENANT_STORAGE_KEY = "triton_active_tenant_id";
-
-  window.buildInvoiceIssuerHeader = window.buildInvoiceIssuerHeader || function (tenant = {}) {
-    return {
-      company_name: tenant.company_name || "",
-      afm: tenant.afm || "",
-      doy: tenant.doy || "",
-      gemi: tenant.gemi || "",
-      address: tenant.address || "",
-      city: tenant.city || "",
-      postal_code: tenant.postal_code || "",
-      phone: tenant.phone || "",
-      mobile: tenant.mobile || "",
-      email: tenant.email || "",
-      website: tenant.website || "",
-      logo_url: tenant.logo_url || ""
-    };
-  };
-
-  window.loadTritonIssuer = async function (sb, tenantId) {
-    if (!sb || !tenantId) return null;
-
-    const { data, error } = await sb
-      .from("tenants")
-      .select(
-        "id, company_name, afm, doy, gemi, address, city, postal_code, phone, mobile, email, website, logo_url, onboarding_completed"
-      )
-      .eq("id", tenantId)
-      .single();
-
-    if (error || !data) return null;
-
-    window.TRITON_ACTIVE_TENANT = data;
-    window.TRITON_ISSUER_HEADER = window.buildInvoiceIssuerHeader(data);
-
-    try {
-      sessionStorage.setItem(TRITON_ISSUER_STORAGE_KEY, JSON.stringify(window.TRITON_ISSUER_HEADER));
-      localStorage.setItem(TRITON_TENANT_STORAGE_KEY, String(tenantId));
-      sessionStorage.setItem("TRITON_ACTIVE_TENANT", String(tenantId));
-    } catch (_) {}
-
-    return window.TRITON_ISSUER_HEADER;
-  };
-
-  window.getTritonIssuer = function () {
-    if (window.TRITON_ISSUER_HEADER) return window.TRITON_ISSUER_HEADER;
-    try {
-      const raw = sessionStorage.getItem(TRITON_ISSUER_STORAGE_KEY);
-      if (raw) {
-        window.TRITON_ISSUER_HEADER = JSON.parse(raw);
-        return window.TRITON_ISSUER_HEADER;
-      }
-    } catch (_) {}
-    return null;
-  };
-
-  window.openHubSection = function (url, tenantId) {
-    const activeId =
-      tenantId ||
-      window.TRITON_ACTIVE_TENANT?.id ||
-      new URLSearchParams(window.location.search).get("tenant") ||
-      sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
-      localStorage.getItem(TRITON_TENANT_STORAGE_KEY) ||
-      "";
-
-    const target = new URL(url, window.location.href);
-    if (activeId) target.searchParams.set("tenant", activeId);
-    window.location.href = target.toString();
-  };
-
-  window.sendIssuerToFrame = function (frameOrWindow, allowedOrigins = [window.location.origin]) {
-    const issuer = window.getTritonIssuer();
-    const targetWin = frameOrWindow?.contentWindow || frameOrWindow;
-    if (!issuer || !targetWin || typeof targetWin.postMessage !== "function") return;
-
-    for (const origin of allowedOrigins) {
-      targetWin.postMessage({ type: "TRITON_ISSUER_HEADER", payload: issuer }, origin);
-    }
-  };
-
-  window.addEventListener("DOMContentLoaded", async () => {
-    const sb = window.supabaseClient || window.sb || window.TRITON_DIRECT?.sb;
-    const params = new URLSearchParams(window.location.search);
-    const tenantId = (
-      params.get("tenant") ||
-      params.get("tenant_id") ||
-      sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
-      localStorage.getItem(TRITON_TENANT_STORAGE_KEY) ||
-      ""
-    ).trim();
-
-    if (sb && tenantId) {
-      await window.loadTritonIssuer(sb, tenantId);
-    }
-  });
-})();
-</script>   
-     
 </body>
 </html>

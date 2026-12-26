@@ -1058,7 +1058,40 @@ function closeSettings() {
     }
 }
 
- // Η συνάρτηση που καθοδηγεί τον χρήστη στο "ανθρωπάκι" (κλεισμένη σωστά)
+ <script>
+/**
+ * Ανοίγει την eortazontes.html μέσα στο εσωτερικό παράθυρο/πλαίσιο του hub.html
+ * ώστε να διατηρείται κανονικά η συνεδρία χωρίς ανακατεύθυνση εκτός εφαρμογής.
+ */
+function openTritonNamedayWindow(targetUrl, title = 'Εορτάζοντες') {
+    if (typeof openWindow === 'function') {
+        openWindow(title, targetUrl);
+        return;
+    }
+    if (typeof openModal === 'function') {
+        openModal(targetUrl, title);
+        return;
+    }
+
+    const frame =
+        document.getElementById('appFrame') ||
+        document.getElementById('mainFrame') ||
+        document.querySelector('iframe');
+
+    if (frame) {
+        frame.src = targetUrl;
+        const win = frame.closest('.modal, .window, .app-window, #appModal');
+        if (win) {
+            win.classList.add('is-open');
+            win.style.display = '';
+        }
+    }
+}
+
+/**
+ * Εμφανίζει το banner εορτολογίου κάτω δεξιά σε κάθε είσοδο με κύκλο εμφάνισης/απόκρυψης
+ * μέχρι να το πατήσει ο χρήστης, και συνδέει το modal (ευχές Email/SMS & εσωτερικό παράθυρο).
+ */
 function showTritonHint() {
     const EORTAZONTES_URL = 'eortazontes.html';
     const SHOW_MS = 10000;
@@ -1075,12 +1108,10 @@ function showTritonHint() {
         localStorage.getItem('active_tenant_id') ||
         'default';
     const tenantId = String(rawTenant).trim().toLowerCase() || 'default';
-
-    const seenKey = `triton_nameday_clicked_${tenantId}_${now.getFullYear()}-${mmdd}`;
     const dbKey = `triton_namedays_db_${tenantId}`;
 
-    if (localStorage.getItem(seenKey) === '1') return;
-    if (document.getElementById('tritonHintBanner')) return;
+    const oldBanner = document.getElementById('tritonHintBanner');
+    if (oldBanner) oldBanner.remove();
 
     const FALLBACK_FEASTS = {
         '01-01': { feast: 'Πρωτοχρονιά / Αγ. Βασιλείου', names: 'Βασίλειος, Βασιλική' },
@@ -1143,7 +1174,7 @@ function showTritonHint() {
     hint.id = 'tritonHintBanner';
     hint.style.cssText = `
         position: fixed;
-        top: 85px;
+        bottom: 20px;
         right: 20px;
         background: #002d5c;
         color: #ffffff;
@@ -1189,9 +1220,17 @@ function showTritonHint() {
     let stopped = false;
     let showTimer = null;
     let hideTimer = null;
+    let fadeTimer = null;
 
+    /**
+     * Εκτελεί έναν κύκλο εμφάνισης και απόκρυψης του banner μέχρι να το πατήσει ο χρήστης.
+     */
     function showCycle() {
         if (stopped || !hint.parentNode) return;
+        clearTimeout(showTimer);
+        clearTimeout(hideTimer);
+        clearTimeout(fadeTimer);
+
         hint.style.pointerEvents = 'auto';
         hint.style.opacity = '1';
         hint.style.transform = 'translateX(0)';
@@ -1200,8 +1239,8 @@ function showTritonHint() {
         hideTimer = setTimeout(() => {
             if (stopped || !hint.parentNode) return;
             hint.style.animation = 'slideOutRightTriton 0.45s cubic-bezier(0.4, 0, 0.2, 1) forwards';
-            setTimeout(() => {
-                if (!stopped) {
+            fadeTimer = setTimeout(() => {
+                if (!stopped && hint.parentNode) {
                     hint.style.opacity = '0';
                     hint.style.pointerEvents = 'none';
                 }
@@ -1210,14 +1249,25 @@ function showTritonHint() {
         }, SHOW_MS);
     }
 
-    function bindQuickWishes(feastLabel) {
+    /**
+     * Συνδέει τα κουμπιά του modal εορτολογίου (ευχές, Email/SMS, κλείσιμο και άνοιγμα εσωτερικού παραθύρου).
+     */
+    function bindQuickWishes(feastLabel, targetUrl) {
         const toggleBtn = document.getElementById('tritonQuickWishToggle');
         const box = document.getElementById('tritonQuickWishBox');
         const selectEl = document.getElementById('tritonQuickWishSelect');
         const emailBtn = document.getElementById('tritonSendEmailBtn');
         const smsBtn = document.getElementById('tritonSendSmsBtn');
         const closeBtn = document.getElementById('tritonNamedayClose');
+        const okBtn = document.getElementById('tritonNamedayOk');
+        const openPageBtn = document.getElementById('tritonOpenPageBtn');
         const modal = document.getElementById('tritonNamedayModal');
+
+        const closeModal = () => {
+            if (!modal) return;
+            modal.classList.remove('is-open');
+            modal.setAttribute('aria-hidden', 'true');
+        };
 
         if (toggleBtn && box && !toggleBtn.dataset.bound) {
             toggleBtn.dataset.bound = '1';
@@ -1240,56 +1290,66 @@ function showTritonHint() {
                 window.location.href = `sms:?&body=${body}`;
             });
         }
+        if (openPageBtn && !openPageBtn.dataset.bound) {
+            openPageBtn.dataset.bound = '1';
+            openPageBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                closeModal();
+                openTritonNamedayWindow(openPageBtn.dataset.targetUrl || targetUrl, 'Εορτάζοντες');
+            });
+        }
         if (closeBtn && modal && !closeBtn.dataset.bound) {
             closeBtn.dataset.bound = '1';
-            closeBtn.addEventListener('click', () => {
-                modal.classList.remove('is-open');
-                modal.setAttribute('aria-hidden', 'true');
-            });
+            closeBtn.addEventListener('click', closeModal);
+        }
+        if (okBtn && modal && !okBtn.dataset.bound) {
+            okBtn.dataset.bound = '1';
+            okBtn.addEventListener('click', closeModal);
         }
         if (modal && !modal.dataset.bound) {
             modal.dataset.bound = '1';
             modal.addEventListener('click', (e) => {
-                if (e.target === modal) {
-                    modal.classList.remove('is-open');
-                    modal.setAttribute('aria-hidden', 'true');
-                }
+                if (e.target === modal) closeModal();
             });
         }
     }
 
     hint.addEventListener('click', () => {
         stopped = true;
-        try { localStorage.setItem(seenKey, '1'); } catch (_) {}
         clearTimeout(showTimer);
         clearTimeout(hideTimer);
+        clearTimeout(fadeTimer);
         hint.remove();
 
+        const targetUrl = `${EORTAZONTES_URL}?tenant=${encodeURIComponent(tenantId)}`;
         const modal = document.getElementById('tritonNamedayModal');
         const modalTitle = document.getElementById('tritonNamedayModalTitle');
         const namesBox = document.getElementById('tritonNamedayNames');
         const openPageBtn = document.getElementById('tritonOpenPageBtn');
 
         if (openPageBtn) {
-            openPageBtn.href = `${EORTAZONTES_URL}?tenant=${encodeURIComponent(tenantId)}`;
+            openPageBtn.dataset.targetUrl = targetUrl;
+            openPageBtn.removeAttribute('href');
         }
 
         if (modal && namesBox) {
             if (modalTitle) modalTitle.textContent = `Εορτάζοντες — ${info.feast}`;
+            namesBox.style.whiteSpace = 'pre-line';
             namesBox.textContent = clients.length
                 ? `Ονόματα: ${info.names}\n\nΠελάτες (${clients.length}):\n• ${clients.join('\n• ')}`
                 : info.names;
-            bindQuickWishes(info.feast);
+            bindQuickWishes(info.feast, targetUrl);
             modal.classList.add('is-open');
             modal.setAttribute('aria-hidden', 'false');
         } else {
-            window.location.href = `${EORTAZONTES_URL}?tenant=${encodeURIComponent(tenantId)}`;
+            openTritonNamedayWindow(targetUrl, 'Εορτάζοντες');
         }
     });
 
     document.body.appendChild(hint);
     showCycle();
 }
+</script>
 // --- 3. ΔΙΑΧΕΙΡΙΣΗ ΤΙΜΟΛΟΓΙΟΥ ---
 function openInvoiceForm() {
     document.getElementById('invoiceModal').style.display = 'flex';

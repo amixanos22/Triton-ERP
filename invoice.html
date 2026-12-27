@@ -2127,221 +2127,10 @@ window.addEventListener("load", function () {
  <!-- Φόρτωση Supabase JS v2 για απευθείας σύνδεση του Blogger χωρίς iframe -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<!-- Μπάρα σύνδεσης και επιλογής tenant για τοπική δοκιμή στο Blogger -->
-<div id="tritonBloggerBridge" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#020617;color:#f8fafc;padding:10px 14px;border-radius:8px;border:1px solid #002d5c;margin:12px 0;font-family:system-ui,sans-serif;font-size:13px;">
-  <span id="tritonBridgeUser" style="color:#00b4d8;font-weight:600;">Αποσυνδεδεμένος</span>
-  <input id="tritonBridgeEmail" type="email" placeholder="Email" style="padding:6px 10px;border-radius:6px;border:1px solid #002d5c;background:#0f172a;color:#fff;">
-  <input id="tritonBridgePass" type="password" placeholder="Κωδικός" style="padding:6px 10px;border-radius:6px;border:1px solid #002d5c;background:#0f172a;color:#fff;">
-  <select id="tritonBridgeTenant" style="padding:6px 10px;border-radius:6px;border:1px solid #00b4d8;background:#0f172a;color:#fff;">
-    <option value="">Επιλογή ενοικιαστή...</option>
-  </select>
-  <button id="tritonBridgeLogin" type="button" style="background:#00b4d8;color:#020617;font-weight:700;border:0;padding:6px 12px;border-radius:6px;cursor:pointer;">Σύνδεση</button>
-  <button id="tritonBridgeLogout" type="button" style="background:#002d5c;color:#fff;border:1px solid #00b4d8;padding:6px 10px;border-radius:6px;cursor:pointer;">Έξοδος</button>
-</div>
  
     
     
-<script>
-// Γέφυρα Blogger -> Vercel API (χωρίς Supabase client στον browser) + αποστολή myDATA
-(function () {
-  if (window.__tritonBridgeInitialized) return;
-  window.__tritonBridgeInitialized = true;
-
-  const API_BASE = window.TRITON_API_BASE || "https://triton-erp.vercel.app/api";
-  const BRIDGE_STORAGE_KEY = "TRITON_ACTIVE_TENANT";
-
-  const userEl = document.getElementById("tritonBridgeUser");
-  const emailEl = document.getElementById("tritonBridgeEmail");
-  const passEl = document.getElementById("tritonBridgePass");
-  const tenantSel = document.getElementById("tritonBridgeTenant");
-  const loginBtn = document.getElementById("tritonBridgeLogin");
-  const logoutBtn = document.getElementById("tritonBridgeLogout");
-
-  let userMemberships = [];
-  let sessionUser = null;
-
-  async function api(path, options) {
-    const res = await fetch(API_BASE + path, Object.assign({
-      credentials: "include",
-      headers: { "Content-Type": "application/json" }
-    }, options || {}));
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error || data.message || ("HTTP " + res.status));
-    }
-    return data;
-  }
-
-  function getActiveTenantId() {
-    const val = tenantSel?.value || sessionStorage.getItem(BRIDGE_STORAGE_KEY) || "";
-    if (!val) return "";
-    if (userMemberships.length && !userMemberships.some(m => String(m.tenant_id) === String(val))) {
-      return "";
-    }
-    return val;
-  }
-
-  function getActiveRole() {
-    const tenantId = getActiveTenantId();
-    return userMemberships.find(m => String(m.tenant_id) === String(tenantId))?.role || null;
-  }
-
-  // Κλείδωμα/ξεκλείδωμα κουμπιών αποστολής myDATA μόνο για owner
-  function syncMyDataUiPermissions() {
-    const role = getActiveRole();
-    const isOwner = role === "owner";
-    document.querySelectorAll("[data-mydata-send], #btnSendMyData, .btn-mydata-send").forEach(btn => {
-      btn.disabled = !isOwner;
-      btn.title = isOwner
-        ? "Αποστολή στο myDATA"
-        : "Η διαβίβαση myDATA επιτρέπεται μόνο σε owner";
-    });
-  }
-
-  function setActiveTenantId(tenantId) {
-    const clean = tenantId || "";
-    window.currentTenantId = clean || null;
-    window.activeTenantId = clean || null;
-    if (clean) sessionStorage.setItem(BRIDGE_STORAGE_KEY, clean);
-    else sessionStorage.removeItem(BRIDGE_STORAGE_KEY);
-    syncMyDataUiPermissions();
-  }
-
-  function renderTenants(list, preferredId) {
-    userMemberships = Array.isArray(list) ? list : [];
-    if (!tenantSel) {
-      setActiveTenantId(preferredId || "");
-      return;
-    }
-
-    tenantSel.innerHTML = '<option value="">Επιλογή ενοικιαστή...</option>';
-    if (!userMemberships.length) {
-      setActiveTenantId("");
-      return;
-    }
-
-    const saved = preferredId || sessionStorage.getItem(BRIDGE_STORAGE_KEY) || "";
-    for (const row of userMemberships) {
-      const id = row.tenant_id || row.id;
-      const role = row.role || "member";
-      const opt = document.createElement("option");
-      opt.value = id;
-      opt.textContent = `${row.name || id} (${role})`;
-      if (saved && String(id) === String(saved)) opt.selected = true;
-      tenantSel.appendChild(opt);
-    }
-
-    if (!tenantSel.value && userMemberships.length === 1) {
-      tenantSel.value = userMemberships[0].tenant_id || userMemberships[0].id;
-    }
-
-    setActiveTenantId(tenantSel.value || "");
-  }
-
-  async function syncBridge() {
-    try {
-      const me = await api("/auth/session", { method: "GET" });
-      const email = me.email || me.user?.email || "";
-      sessionUser = (me.authenticated || email) ? (me.user || { email }) : null;
-
-      if (userEl) {
-        userEl.textContent = email ? `Συνδεδεμένος: ${email}` : "Αποσυνδεδεμένος";
-      }
-
-      const activeId = me.tenant_id || me.activeTenantId || sessionStorage.getItem(BRIDGE_STORAGE_KEY) || "";
-      renderTenants(me.tenants || [], activeId);
-    } catch (_) {
-      sessionUser = null;
-      if (userEl) userEl.textContent = "Αποσυνδεδεμένος";
-      renderTenants([], "");
-    }
-  }
-
-  async function sendInvoiceToMyData(invoiceId, xmlString, tenantIdOverride) {
-    const tenantId = tenantIdOverride || getActiveTenantId();
-    if (!sessionUser) {
-      alert("Πρέπει πρώτα να κάνεις login.");
-      return null;
-    }
-    if (!tenantId || !invoiceId || !xmlString) {
-      alert("Λείπει ενεργός tenant, παραστατικό ή XML.");
-      return null;
-    }
-
-    const membership = userMemberships.find(m => String(m.tenant_id) === String(tenantId));
-    if (membership && membership.role !== "owner") {
-      alert("Δεν έχεις δικαίωμα αποστολής myDATA (απαιτείται ρόλος owner).");
-      return null;
-    }
-
-    try {
-      return await api("/mydata/send", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-tenant-id": tenantId
-        },
-        body: JSON.stringify({
-          invoice_id: invoiceId,
-          tenant_id: tenantId,
-          xml: xmlString
-        })
-      });
-    } catch (err) {
-      alert("Σφάλμα myDATA: " + (err?.message || err));
-      return null;
-    }
-  }
-
-  if (loginBtn) {
-    loginBtn.onclick = async () => {
-      const email = emailEl?.value.trim() || "";
-      const password = passEl?.value || "";
-      if (!email || !password) return alert("Συμπλήρωσε email και κωδικό.");
-      try {
-        const data = await api("/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ email, password })
-        });
-        if (passEl) passEl.value = "";
-        const activeId = data.tenant_id || data.activeTenantId || sessionStorage.getItem(BRIDGE_STORAGE_KEY) || "";
-        if (activeId) sessionStorage.setItem(BRIDGE_STORAGE_KEY, activeId);
-        await syncBridge();
-        window.dispatchEvent(new CustomEvent("triton:auth", { detail: data }));
-      } catch (err) {
-        alert("Σφάλμα σύνδεσης: " + (err?.message || err));
-      }
-    };
-  }
-
-  if (logoutBtn) {
-    logoutBtn.onclick = async () => {
-      try { await api("/auth/logout", { method: "POST" }); } catch (_) {}
-      sessionUser = null;
-      setActiveTenantId("");
-      if (userEl) userEl.textContent = "Αποσυνδεδεμένος";
-      renderTenants([], "");
-      window.dispatchEvent(new CustomEvent("triton:logout"));
-    };
-  }
-
-  if (tenantSel) {
-    tenantSel.onchange = () => {
-      setActiveTenantId(tenantSel.value || "");
-      window.dispatchEvent(new CustomEvent("triton:tenant", { detail: { tenantId: tenantSel.value || "" } }));
-    };
-  }
-
-  window.TRITON_DIRECT = Object.assign({}, window.TRITON_DIRECT, {
-    getActiveTenantId,
-    getActiveRole,
-    sendInvoiceToMyData
-  });
-  window.__tritonBridgeReady = true;
-
-  syncBridge();
-})();
-</script>
+ 
   <script>
 (function () {
   const modal = document.getElementById("tritonLedgerModal");
@@ -5899,6 +5688,70 @@ document.addEventListener("DOMContentLoaded", () => {
     // ... ο υπάρχων κώδικας σου ...
     bindBranchModalAndSearch();
   }
+</script>
+   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  const SUPABASE_URL = window.supabaseUrl || "https://pizzmcznytsfqlxnttbv.supabase.co";
+  const SUPABASE_ANON_KEY = window.supabaseKey || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
+  const AUTH_STORAGE_KEY = "sb-pizzmcznytsfqlxnttbv-auth-token";
+
+  const sb =
+    window.supabaseClient ||
+    window.TRITON_DIRECT?.sb ||
+    window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storage: window.localStorage,
+        storageKey: AUTH_STORAGE_KEY
+      }
+    });
+
+  if (!sb) return;
+  window.supabaseClient = sb;
+
+  function cleanId(v) {
+    const s = String(v || "").trim();
+    return (!s || s === "null" || s === "undefined") ? "" : s;
+  }
+
+  function getActiveTenantId() {
+    const qs = new URLSearchParams(window.location.search);
+    return cleanId(
+      qs.get("tenant") ||
+      window.TRITON_TENANT_ID ||
+      window.__TRITON_TENANT_ID__ ||
+      window.currentTenantId ||
+      sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
+      sessionStorage.getItem("active_tenant_id") ||
+      localStorage.getItem("TRITON_TENANT_ID") ||
+      localStorage.getItem("active_tenant_id")
+    );
+  }
+
+  async function sendInvoiceToMyData(invoiceId, xmlString, tenantIdOverride) {
+    const tenantId = cleanId(tenantIdOverride) || getActiveTenantId();
+    const { data: sessionData } = await sb.auth.getSession();
+    if (!sessionData?.session || !tenantId || !invoiceId || !xmlString) return null;
+
+    const { data, error } = await sb.functions.invoke("send-mydata-invoice", {
+      body: { invoice_id: invoiceId, tenant_id: tenantId, xml: xmlString }
+    });
+    if (error) {
+      console.warn("Triton myDATA error:", error.message || error);
+      return null;
+    }
+    return data;
+  }
+
+  window.TRITON_DIRECT = {
+    sb,
+    getActiveTenantId,
+    sendInvoiceToMyData
+  };
+})();
 </script>
 </body>
 </html>

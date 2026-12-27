@@ -5466,6 +5466,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function fillBranchFields(branchId) {
     const branches = Array.isArray(window.__tritonBranches) ? window.__tritonBranches : [];
     const b = branches.find((item) => String(item.id) === String(branchId));
+    const deliveryEl = document.getElementById("deliveryPoint");
 
     if (!b) {
       setField("branchName", "");
@@ -5475,6 +5476,7 @@ document.addEventListener("DOMContentLoaded", () => {
       setField("branchPostal", "");
       setField("branchPhone", "");
       setField("branchEmail", "");
+      if (deliveryEl) deliveryEl.dataset.branchId = "";
       return;
     }
 
@@ -5485,6 +5487,84 @@ document.addEventListener("DOMContentLoaded", () => {
     setField("branchPostal", b.postal_code || b.zip || b.sub_postal || "");
     setField("branchPhone", b.phone || b.sub_phone || "");
     setField("branchEmail", b.email || b.sub_email || "");
+
+    if (deliveryEl) {
+      deliveryEl.value = formatBranchLabel(b);
+      deliveryEl.dataset.branchId = String(b.id || "");
+    }
+  }
+
+  function renderProductsDatalist(products) {
+    const list = Array.isArray(products) ? products : [];
+    let dl = document.getElementById("productsList");
+    if (!dl) {
+      dl = document.createElement("datalist");
+      dl.id = "productsList";
+      document.body.appendChild(dl);
+    }
+
+    dl.innerHTML = "";
+    for (const p of list) {
+      const label = cleanText(p.name || p.title || p.description || p.code);
+      if (!label) continue;
+      const opt = document.createElement("option");
+      opt.value = label;
+      if (p.id != null) opt.dataset.id = String(p.id);
+      if (p.code != null) opt.dataset.code = String(p.code);
+      dl.appendChild(opt);
+    }
+
+    const bindInputs = () => {
+      const inputs = [
+        ...document.querySelectorAll('input[placeholder*="Περιγραφ" i], input[id*="desc" i], input[id*="prod" i]')
+      ];
+      for (const inp of inputs) {
+        if (!inp.getAttribute("list")) {
+          inp.setAttribute("list", "productsList");
+        }
+        if (inp.dataset.tritonProdBound) continue;
+        inp.dataset.tritonProdBound = "1";
+
+        const applyMatch = () => {
+          const val = cleanText(inp.value).toLowerCase();
+          if (!val) return;
+          const match = list.find((p) => {
+            const n = cleanText(p.name || p.title || p.description).toLowerCase();
+            const c = cleanText(p.code).toLowerCase();
+            return n === val || (c && c === val);
+          });
+          if (!match) return;
+
+          const row = inp.closest("tr") || inp.parentElement?.parentElement;
+          if (!row) return;
+
+          const codeInput = row.querySelector('input[placeholder*="Κωδ" i], input[id*="code" i]');
+          if (codeInput && match.code != null && !codeInput.value) {
+            codeInput.value = String(match.code);
+            codeInput.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+
+          const priceInput = row.querySelector('input[type="number"], input[id*="price" i], input[id*="timi" i]');
+          const price = match.price ?? match.unit_price ?? match.wholesale_price;
+          if (priceInput && price != null && Number(priceInput.value || 0) === 0) {
+            priceInput.value = String(price);
+            priceInput.dispatchEvent(new Event("input", { bubbles: true }));
+            priceInput.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        };
+
+        inp.addEventListener("change", applyMatch);
+        inp.addEventListener("input", applyMatch);
+      }
+    };
+
+    bindInputs();
+
+    if (!document.body.dataset.tritonProdObserver) {
+      document.body.dataset.tritonProdObserver = "1";
+      const obs = new MutationObserver(() => bindInputs());
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   function renderBranchesForCustomer(customerId = "", searchQuery = "", silent = false) {
@@ -5601,6 +5681,20 @@ document.addEventListener("DOMContentLoaded", () => {
     bindBranchModalAndSearch();
   }
 
+  async function fetchProductsSafe(tenantId, headers) {
+    const urls = [
+      `${BASE_REST}/products?select=*&tenant_id=eq.${encodeURIComponent(tenantId)}&order=name.asc`,
+      `${BASE_REST}/products?select=*&tenant_id=eq.${encodeURIComponent(tenantId)}`
+    ];
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { headers });
+        if (res.ok) return await res.json();
+      } catch {}
+    }
+    return [];
+  }
+
   async function hydrateTritonLists(forcedTenantId = "") {
     const requestedTenant = (forcedTenantId || getTenantId() || "").trim();
     if (running) {
@@ -5622,9 +5716,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const headers = { apikey, Authorization: `Bearer ${token}` };
 
-      const [custRes, brRes] = await Promise.all([
+      const [custRes, brRes, products] = await Promise.all([
         fetch(`${BASE_REST}/customers?select=*&tenant_id=eq.${encodeURIComponent(tenantId)}&order=name.asc`, { headers }),
-        fetch(`${BASE_REST}/customer_branches?select=*&tenant_id=eq.${encodeURIComponent(tenantId)}&order=id.asc`, { headers })
+        fetch(`${BASE_REST}/customer_branches?select=*&tenant_id=eq.${encodeURIComponent(tenantId)}&order=id.asc`, { headers }),
+        fetchProductsSafe(tenantId, headers)
       ]);
 
       const customers = custRes.ok ? await custRes.json() : [];
@@ -5632,6 +5727,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
       window.__tritonCustomers = customers;
       window.__tritonBranches = branches;
+      window.__tritonProducts = products;
+
+      if (typeof window.registerProductOnce === "function") {
+        for (const p of products) {
+          try { window.registerProductOnce(p); } catch {}
+        }
+      }
+      renderProductsDatalist(products);
 
       const dl = document.getElementById("customersList");
       if (dl) {
@@ -5671,7 +5774,7 @@ document.addEventListener("DOMContentLoaded", () => {
       );
       bindCustomerInteractions();
 
-      window.dispatchEvent(new CustomEvent("triton:tenant-ready", { detail: { tenantId, customers, branches } }));
+      window.dispatchEvent(new CustomEvent("triton:tenant-ready", { detail: { tenantId, customers, branches, products } }));
     } finally {
       running = false;
       if (queuedTenantId) {
@@ -5699,6 +5802,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!ev.key || /tenant|auth/i.test(ev.key)) hydrateTritonLists();
   });
 })();
+ 
  
 
   // ... (εδώ έχεις fillCustomerFields, fillBranchFields, renderBranchesForCustomer)

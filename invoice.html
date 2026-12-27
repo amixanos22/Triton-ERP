@@ -5422,6 +5422,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (force || !el.value) el.value = String(value);
   };
 
+  const setField = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val == null ? "" : String(val);
+  };
+
   const formatBranchLabel = (b) => {
     const main = b.sub_name || b.branch_name || b.name || b.code || b.id;
     const area = b.sub_area ? ` — ${b.sub_area}` : "";
@@ -5440,21 +5445,52 @@ document.addEventListener("DOMContentLoaded", () => {
     setValIfEmptyOrMatch("custEmail", customer.email || "", force);
   }
 
-  function renderBranchesForCustomer(customerId = "") {
+  function fillBranchFields(branchId) {
+    const branches = Array.isArray(window.__tritonBranches) ? window.__tritonBranches : [];
+    const b = branches.find((item) => String(item.id) === String(branchId));
+
+    if (!b) {
+      setField("branchName", "");
+      setField("branchCode", "");
+      setField("branchAddress", "");
+      setField("branchCity", "");
+      setField("branchPostal", "");
+      setField("branchPhone", "");
+      setField("branchEmail", "");
+      return;
+    }
+
+    setField("branchName", b.sub_name || b.branch_name || b.name || "");
+    setField("branchCode", b.code || b.branch_code || "");
+    setField("branchAddress", b.address || b.sub_address || "");
+    setField("branchCity", b.city || b.sub_area || "");
+    setField("branchPostal", b.postal_code || b.zip || b.sub_postal || "");
+    setField("branchPhone", b.phone || b.sub_phone || "");
+    setField("branchEmail", b.email || b.sub_email || "");
+  }
+
+  function renderBranchesForCustomer(customerId = "", searchQuery = "", silent = false) {
     const tblBranchSel = document.getElementById("tblBranchSelect");
     if (!tblBranchSel) return;
 
     const allBranches = Array.isArray(window.__tritonBranches) ? window.__tritonBranches : [];
-    const filtered = customerId
+    const byCustomer = customerId
       ? allBranches.filter((b) => String(b.customer_id || "") === String(customerId))
       : allBranches;
+
+    const q = (searchQuery || "").trim().toLowerCase();
+    const filtered = q
+      ? byCustomer.filter((b) => formatBranchLabel(b).toLowerCase().includes(q))
+      : byCustomer;
 
     const prev = tblBranchSel.value;
     tblBranchSel.innerHTML = "";
 
     const ph = document.createElement("option");
     ph.value = "";
-    ph.textContent = "Όλα τα υποκαταστήματα";
+    ph.textContent = customerId && byCustomer.length === 0
+      ? "Δεν υπάρχουν υποκαταστήματα"
+      : "Όλα τα υποκαταστήματα";
     tblBranchSel.appendChild(ph);
 
     for (const b of filtered) {
@@ -5470,13 +5506,40 @@ document.addEventListener("DOMContentLoaded", () => {
       tblBranchSel.value = "";
     }
 
-    tblBranchSel.dispatchEvent(new Event("change", { bubbles: true }));
+    fillBranchFields(tblBranchSel.value);
+
+    if (!silent) {
+      tblBranchSel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+
+  function bindBranchModalAndSearch() {
+    const tblBranchSel = document.getElementById("tblBranchSelect");
+    if (tblBranchSel && !tblBranchSel.dataset.tritonBranchBound) {
+      tblBranchSel.dataset.tritonBranchBound = "1";
+      tblBranchSel.addEventListener("change", () => {
+        fillBranchFields(tblBranchSel.value);
+      });
+    }
+
+    const searchInput = document.getElementById("tblBranchSearch");
+    if (searchInput && !searchInput.dataset.tritonSearchBound) {
+      searchInput.dataset.tritonSearchBound = "1";
+      searchInput.addEventListener("input", () => {
+        const customerId =
+          document.getElementById("branchCustomerSelect")?.value ||
+          window.__tritonSelectedCustomerId ||
+          "";
+        renderBranchesForCustomer(customerId, searchInput.value, true);
+      });
+    }
   }
 
   function bindCustomerInteractions() {
     const custInput = document.getElementById("custName");
     const dl = document.getElementById("customersList");
     const branchCustSel = document.getElementById("branchCustomerSelect");
+    const searchInput = document.getElementById("tblBranchSearch");
 
     if (custInput && dl && !custInput.getAttribute("list")) {
       custInput.setAttribute("list", "customersList");
@@ -5496,7 +5559,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (branchCustSel && String(branchCustSel.value) !== String(matched.id)) {
           branchCustSel.value = matched.id;
         }
-        renderBranchesForCustomer(matched.id);
+        renderBranchesForCustomer(matched.id, searchInput?.value || "");
       };
       custInput.addEventListener("change", onCustChange);
       custInput.addEventListener("input", onCustChange);
@@ -5513,9 +5576,11 @@ document.addEventListener("DOMContentLoaded", () => {
           custInput.value = matched.name || "";
           fillCustomerFields(matched, true);
         }
-        renderBranchesForCustomer(selectedId);
+        renderBranchesForCustomer(selectedId, searchInput?.value || "");
       });
     }
+
+    bindBranchModalAndSearch();
   }
 
   async function hydrateTritonLists(forcedTenantId = "") {
@@ -5580,7 +5645,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      renderBranchesForCustomer(branchCustSel?.value || window.__tritonSelectedCustomerId || "");
+      const searchVal = document.getElementById("tblBranchSearch")?.value || "";
+      renderBranchesForCustomer(
+        branchCustSel?.value || window.__tritonSelectedCustomerId || "",
+        searchVal,
+        true
+      );
       bindCustomerInteractions();
 
       window.dispatchEvent(new CustomEvent("triton:tenant-ready", { detail: { tenantId, customers, branches } }));
@@ -5611,6 +5681,35 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!ev.key || /tenant|auth/i.test(ev.key)) hydrateTritonLists();
   });
 })();
+
+  // ... (εδώ έχεις fillCustomerFields, fillBranchFields, renderBranchesForCustomer)
+
+  function bindBranchModalAndSearch() {
+    const tblBranchSel = document.getElementById("tblBranchSelect");
+    if (tblBranchSel && !tblBranchSel.dataset.tritonBranchBound) {
+      tblBranchSel.dataset.tritonBranchBound = "1";
+      tblBranchSel.addEventListener("change", () => {
+        fillBranchFields(tblBranchSel.value);
+      });
+    }
+
+    const searchInput = document.getElementById("tblBranchSearch");
+    if (searchInput && !searchInput.dataset.tritonSearchBound) {
+      searchInput.dataset.tritonSearchBound = "1";
+      searchInput.addEventListener("input", () => {
+        const customerId =
+          document.getElementById("branchCustomerSelect")?.value ||
+          window.__tritonSelectedCustomerId ||
+          "";
+        renderBranchesForCustomer(customerId, searchInput.value, true);
+      });
+    }
+  }
+
+  function bindCustomerInteractions() {
+    // ... ο υπάρχων κώδικας σου ...
+    bindBranchModalAndSearch();
+  }
 </script>
 </body>
 </html>

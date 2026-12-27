@@ -5416,6 +5416,13 @@ document.addEventListener("DOMContentLoaded", () => {
     window.supabaseClient?.auth?.headers?.apikey ||
     "";
 
+  const getAuthHeaders = () => {
+    const token = getToken();
+    const apikey = getApikey();
+    if (!token || !apikey) return null;
+    return { apikey, Authorization: `Bearer ${token}` };
+  };
+
   const setValIfEmptyOrMatch = (id, value, force = false) => {
     const el = document.getElementById(id);
     if (!el || value == null) return;
@@ -5432,7 +5439,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const formatBranchLabel = (b) => {
     const code = cleanText(b.code || b.branch_code || b.sub_code);
     const name = cleanText(b.sub_name || b.branch_name || b.name);
-    const addr = cleanText(b.address || b.sub_address || b.sub_area || b.city);
+    const addr = cleanText(b.address || b.sub_address || b.area || b.sub_area || b.city);
 
     const parts = [];
     if (code) parts.push(code);
@@ -5463,34 +5470,81 @@ document.addEventListener("DOMContentLoaded", () => {
     setValIfEmptyOrMatch("custEmail", customer.email || "", force);
   }
 
+  function clearBranchAndDeliveryFields() {
+    setField("branchName", "");
+    setField("branchCode", "");
+    setField("branchAddress", "");
+    setField("branchCity", "");
+    setField("branchPostal", "");
+    setField("branchPhone", "");
+    setField("branchEmail", "");
+    setField("branchManager", "");
+
+    const deliveryEl = document.getElementById("deliveryPoint");
+    if (deliveryEl) {
+      deliveryEl.value = "";
+      deliveryEl.dataset.branchId = "";
+    }
+  }
+
   function fillBranchFields(branchId) {
     const branches = Array.isArray(window.__tritonBranches) ? window.__tritonBranches : [];
     const b = branches.find((item) => String(item.id) === String(branchId));
     const deliveryEl = document.getElementById("deliveryPoint");
 
     if (!b) {
-      setField("branchName", "");
-      setField("branchCode", "");
-      setField("branchAddress", "");
-      setField("branchCity", "");
-      setField("branchPostal", "");
-      setField("branchPhone", "");
-      setField("branchEmail", "");
-      if (deliveryEl) deliveryEl.dataset.branchId = "";
+      clearBranchAndDeliveryFields();
       return;
     }
 
     setField("branchName", b.sub_name || b.branch_name || b.name || "");
     setField("branchCode", b.code || b.branch_code || "");
     setField("branchAddress", b.address || b.sub_address || "");
-    setField("branchCity", b.city || b.sub_area || "");
+    setField("branchCity", b.city || b.area || b.sub_area || "");
     setField("branchPostal", b.postal_code || b.zip || b.sub_postal || "");
     setField("branchPhone", b.phone || b.sub_phone || "");
     setField("branchEmail", b.email || b.sub_email || "");
+    setField("branchManager", b.manager_name || b.manager || "");
 
     if (deliveryEl) {
       deliveryEl.value = formatBranchLabel(b);
       deliveryEl.dataset.branchId = String(b.id || "");
+      deliveryEl.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+
+  async function fetchBranchMovementsForCustomer(customerId, tenantId, headers) {
+    if (!customerId || !tenantId || !headers) {
+      window.__tritonBranchTotals = {};
+      return {};
+    }
+
+    const url =
+      `${BASE_REST}/branch_movements?select=branch_id,movement_type,amount` +
+      `&tenant_id=eq.${encodeURIComponent(tenantId)}` +
+      `&customer_id=eq.${encodeURIComponent(customerId)}`;
+
+    try {
+      const res = await fetch(url, { headers });
+      if (!res.ok) return window.__tritonBranchTotals || {};
+      const rows = await res.json();
+
+      const totals = {};
+      for (const m of rows || []) {
+        const bId = String(m.branch_id ?? "");
+        if (!bId) continue;
+        if (!totals[bId]) totals[bId] = { sales: 0, returns: 0, net: 0 };
+        const amt = Number(m.amount) || 0;
+        if (m.movement_type === "sale") totals[bId].sales += amt;
+        else if (m.movement_type === "return") totals[bId].returns += amt;
+        totals[bId].net = totals[bId].sales - totals[bId].returns;
+      }
+
+      window.__tritonBranchTotals = totals;
+      window.dispatchEvent(new CustomEvent("triton:branch-movements-ready", { detail: { customerId, totals } }));
+      return totals;
+    } catch {
+      return window.__tritonBranchTotals || {};
     }
   }
 
@@ -5604,7 +5658,11 @@ document.addEventListener("DOMContentLoaded", () => {
       tblBranchSel.value = "";
     }
 
-    fillBranchFields(tblBranchSel.value);
+    if (customerId && byCustomer.length === 0) {
+      clearBranchAndDeliveryFields();
+    } else {
+      fillBranchFields(tblBranchSel.value);
+    }
 
     if (!silent) {
       tblBranchSel.dispatchEvent(new Event("change", { bubbles: true }));
@@ -5658,6 +5716,11 @@ document.addEventListener("DOMContentLoaded", () => {
           branchCustSel.value = matched.id;
         }
         renderBranchesForCustomer(matched.id, searchInput?.value || "");
+        fetchBranchMovementsForCustomer(
+          matched.id,
+          window.currentTenantId || getTenantId(),
+          getAuthHeaders()
+        );
       };
       custInput.addEventListener("change", onCustChange);
       custInput.addEventListener("input", onCustChange);
@@ -5675,6 +5738,11 @@ document.addEventListener("DOMContentLoaded", () => {
           fillCustomerFields(matched, true);
         }
         renderBranchesForCustomer(selectedId, searchInput?.value || "");
+        fetchBranchMovementsForCustomer(
+          selectedId,
+          window.currentTenantId || getTenantId(),
+          getAuthHeaders()
+        );
       });
     }
 
@@ -5705,16 +5773,13 @@ document.addEventListener("DOMContentLoaded", () => {
     running = true;
     try {
       const tenantId = requestedTenant;
-      const token = getToken();
-      const apikey = getApikey();
-      if (!tenantId || !token || !apikey) return;
+      const headers = getAuthHeaders();
+      if (!tenantId || !headers) return;
 
       window.currentTenantId = tenantId;
       window.activeTenantId = tenantId;
       window.TRITON_TENANT_ID = tenantId;
       sessionStorage.setItem("active_tenant_id", tenantId);
-
-      const headers = { apikey, Authorization: `Bearer ${token}` };
 
       const [custRes, brRes, products] = await Promise.all([
         fetch(`${BASE_REST}/customers?select=*&tenant_id=eq.${encodeURIComponent(tenantId)}&order=name.asc`, { headers }),
@@ -5766,12 +5831,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
+      const activeCustomerId = branchCustSel?.value || window.__tritonSelectedCustomerId || "";
       const searchVal = document.getElementById("tblBranchSearch")?.value || "";
-      renderBranchesForCustomer(
-        branchCustSel?.value || window.__tritonSelectedCustomerId || "",
-        searchVal,
-        true
-      );
+      renderBranchesForCustomer(activeCustomerId, searchVal, true);
+      if (activeCustomerId) {
+        fetchBranchMovementsForCustomer(activeCustomerId, tenantId, headers);
+      }
       bindCustomerInteractions();
 
       window.dispatchEvent(new CustomEvent("triton:tenant-ready", { detail: { tenantId, customers, branches, products } }));
@@ -5802,6 +5867,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!ev.key || /tenant|auth/i.test(ev.key)) hydrateTritonLists();
   });
 })();
+ 
  
  
 

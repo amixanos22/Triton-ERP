@@ -1988,12 +1988,57 @@ window.backToMasterGate = function() {
 };
 
 // Επικυρώνει τον κωδικό πρόσκλησης/ενοικίασης μέσω API και ανοίγει onboarding ή login gate.
- window.unlockTriton = async function () {
-    const code = (document.getElementById('masterKey')?.value || '').trim();
+ const MAX_KEY_ATTEMPTS = 3;
+const LOCK_MS = 10 * 60 * 1000; // 10 λεπτά
+const ATTEMPTS_KEY = 'triton_key_attempts_v1';
+
+function readAttemptState() {
+    try {
+        const raw = sessionStorage.getItem(ATTEMPTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (!parsed || typeof parsed !== 'object') return { count: 0, lockUntil: 0 };
+        return {
+            count: Number(parsed.count) || 0,
+            lockUntil: Number(parsed.lockUntil) || 0
+        };
+    } catch (_) {
+        return { count: 0, lockUntil: 0 };
+    }
+}
+
+function writeAttemptState(state) {
+    try {
+        sessionStorage.setItem(ATTEMPTS_KEY, JSON.stringify(state));
+    } catch (_) {}
+}
+
+function clearAttemptState() {
+    try {
+        sessionStorage.removeItem(ATTEMPTS_KEY);
+    } catch (_) {}
+}
+
+window.unlockTriton = async function () {
+    const inputEl = document.getElementById('masterKey');
+    const code = (inputEl?.value || '').trim();
     const errEl = document.getElementById('unlockError');
     const masterGate = document.getElementById('masterGate');
     const onbGate = document.getElementById('tenantOnboardingGate');
     const authGate = document.getElementById('authGate');
+
+    const now = Date.now();
+    const state = readAttemptState();
+    if (state.lockUntil && now < state.lockUntil) {
+        const minsLeft = Math.ceil((state.lockUntil - now) / 60000);
+        const lockedMsg = `Κλειδώθηκε για ${minsLeft} λεπτά (3/3 αποτυχημένες προσπάθειες).`;
+        if (inputEl) inputEl.disabled = true;
+        if (errEl) {
+            errEl.textContent = '❌ ' + lockedMsg;
+            errEl.style.display = 'block';
+        }
+        alert('🔱 ' + lockedMsg);
+        return;
+    }
 
     if (!code) {
         if (errEl) {
@@ -2013,6 +2058,9 @@ window.backToMasterGate = function() {
         if (!row || row.valid === false) {
             throw new Error(row?.message || 'Μη έγκυρο κλειδί πρόσβασης.');
         }
+
+        clearAttemptState();
+        if (inputEl) inputEl.disabled = false;
 
         const tenantId = String(row.tenant_id || row.tenantId || '').trim();
         const tenantName = String(row.tenant_name || row.company_name || '').trim();
@@ -2058,11 +2106,42 @@ window.backToMasterGate = function() {
             if (authGate) authGate.style.display = 'block';
         }
     } catch (err) {
-        if (errEl) {
-            errEl.textContent = '❌ ' + (err?.message || 'Μη έγκυρο κλειδί πρόσβασης.');
-            errEl.style.display = 'block';
+        const msg = err?.message || 'Μη έγκυρο κλειδί πρόσβασης.';
+        const isQuotaExhausted = /όριο χρήσεων|limit|exhausted|max.?uses/i.test(msg);
+
+        if (isQuotaExhausted) {
+            if (errEl) {
+                errEl.textContent = '❌ ' + msg;
+                errEl.style.display = 'block';
+            }
+            alert('🔱 ' + msg);
+            return;
         }
-        alert('🔱 Λάθος Master Key.');
+
+        const current = readAttemptState();
+        const errTime = Date.now();
+        const nextCount = (current.lockUntil && errTime > current.lockUntil ? 0 : current.count) + 1;
+        const remaining = Math.max(0, MAX_KEY_ATTEMPTS - nextCount);
+
+        if (remaining === 0) {
+            const lockUntil = errTime + LOCK_MS;
+            writeAttemptState({ count: nextCount, lockUntil });
+            const lockedMsg = 'Κλειδώθηκε για 10 λεπτά (3/3 αποτυχημένες προσπάθειες).';
+            if (inputEl) inputEl.disabled = true;
+            if (errEl) {
+                errEl.textContent = '❌ ' + lockedMsg;
+                errEl.style.display = 'block';
+            }
+            alert('🔱 ' + lockedMsg);
+        } else {
+            writeAttemptState({ count: nextCount, lockUntil: 0 });
+            const attemptMsg = `${msg} (Απομένουν ${remaining} προσπάθειες)`;
+            if (errEl) {
+                errEl.textContent = '❌ ' + attemptMsg;
+                errEl.style.display = 'block';
+            }
+            alert('🔱 ' + attemptMsg);
+        }
     }
 };
 // Αποθηκεύει τα στοιχεία onboarding του νέου tenant στο API, ενημερώνει το context και περνάει στο login gate.

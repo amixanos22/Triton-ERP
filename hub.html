@@ -3534,8 +3534,8 @@ async function uploadTenantLogoNow() {
 }
   </script>
   <script>
-// Τίτλος: Αποθήκευση όλων των στοιχείων εταιρείας
-// Τι κάνει: Διαβάζει τα πεδία της φόρμας, ενημερώνει το tenants στη Supabase και συγχρονίζει το iframe τιμολογίου.
+ // Τίτλος: Αποθήκευση φόρμας tenant με τις πραγματικές στήλες
+// Τι κάνει: Συλλέγει μόνο τα πεδία που υπάρχουν στη φόρμα, συγχρονίζει διπλά πεδία (ΑΦΜ/ΔΟΥ) και ενημερώνει το tenants.
 async function saveTenantFormSettings() {
   const statusEl = document.getElementById('tenantProfileStatus');
   const client =
@@ -3549,15 +3549,39 @@ async function saveTenantFormSettings() {
     document.getElementById('tenantIdInput')?.value?.trim() ||
     '634af0f9-30c1-4052-9429-ec136fe98bf0';
 
-  const payload = {
-    name: document.getElementById('tenantNameInput')?.value?.trim() || '',
-    afm: document.getElementById('tenantAfmInput')?.value?.trim() || '',
-    address: document.getElementById('tenantAddressInput')?.value?.trim() || '',
-    phone: document.getElementById('tenantPhoneInput')?.value?.trim() || '',
-    email: document.getElementById('tenantEmailInput')?.value?.trim() || '',
-    logo_url: document.getElementById('tenantLogoUrl')?.value?.trim() || '',
-    updated_at: new Date().toISOString()
-  };
+  const fieldMap = [
+    ['name', ['tenantNameInput', 'bizName']],
+    ['company_name', ['tenantCompanyNameInput', 'tenantNameInput', 'bizName']],
+    ['activity', ['tenantActivityInput']],
+    ['job', ['tenantJobInput']],
+    ['afm', ['tenantAfmInput', 'bizAfm']],
+    ['vat_number', ['tenantVatInput', 'tenantAfmInput', 'bizAfm']],
+    ['doy', ['tenantDoyInput', 'bizDoy']],
+    ['tax_office', ['tenantTaxOfficeInput', 'tenantDoyInput', 'bizDoy']],
+    ['gemi', ['tenantGemiInput']],
+    ['address', ['tenantAddressInput', 'bizAddress']],
+    ['city', ['tenantCityInput']],
+    ['zip', ['tenantZipInput']],
+    ['phone', ['tenantPhoneInput', 'bizPhone']],
+    ['mobile', ['tenantMobileInput']],
+    ['email', ['tenantEmailInput', 'bizEmail']],
+    ['website', ['tenantWebsiteInput']],
+    ['accountant_name', ['tenantAccountantNameInput']],
+    ['accountant_email', ['tenantAccountantEmailInput']],
+    ['logo_url', ['tenantLogoUrl']]
+  ];
+
+  const payload = { updated_at: new Date().toISOString() };
+
+  for (const [col, ids] of fieldMap) {
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el && typeof el.value === 'string') {
+        payload[col] = el.value.trim();
+        break;
+      }
+    }
+  }
 
   try {
     localStorage.setItem('triton_tenant_settings', JSON.stringify({ id: tenantId, ...payload }));
@@ -3586,7 +3610,6 @@ async function saveTenantFormSettings() {
 
   if (statusEl) statusEl.textContent = 'Αποθηκεύτηκαν όλα τα στοιχεία.';
 }
-
             </script>
 </body>
 </html>

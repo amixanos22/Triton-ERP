@@ -2062,17 +2062,18 @@ window.unlockTriton = async function () {
 // ==========================================
 // 🔱 1. CONFIGURATION & CSS
 // ==========================================
-window.TRITON_API_BASE = window.TRITON_API_BASE || 'https://triton-erp.vercel.app/api';
+ window.TRITON_API_BASE = window.TRITON_API_BASE || 'https://triton-erp.vercel.app/api';
 
 // Εκτελεί κλήσεις στο API του Triton ERP στο Vercel και επιστρέφει το JSON ή πετάει σφάλμα.
 async function tritonApi(path, options = {}) {
-    const baseUrl = window.TRITON_API_BASE || 'https://triton-erp.vercel.app/api';
+    const baseUrl = String(window.TRITON_API_BASE || 'https://triton-erp.vercel.app/api').replace(/\/+$/, '');
+    const cleanPath = String(path || '').startsWith('/') ? path : '/' + path;
     const headers = Object.assign(
         { 'Content-Type': 'application/json' },
         options.headers || {}
     );
 
-    const res = await fetch(baseUrl + path, Object.assign(
+    const res = await fetch(baseUrl + cleanPath, Object.assign(
         { credentials: 'include' },
         options,
         { headers }
@@ -2084,7 +2085,6 @@ async function tritonApi(path, options = {}) {
     }
     return data;
 }
-
 // Εγγράφει μία φορά το CSS για τα αιωρούμενα παράθυρα και το taskbar του ERP.
 (() => {
     if (document.getElementById('triton-window-engine-style')) return;
@@ -2713,7 +2713,7 @@ function scanWindows() {
 })();
 </script>
   <script>
-(function() {
+ (function() {
     const TRITON_LANG_KEY = 'triton_lang';
 
     function setTritonLanguage(lang) {
@@ -2750,6 +2750,13 @@ function scanWindows() {
         const nextLang = txt === 'EN' ? 'en' : 'el';
         setTritonLanguage(nextLang);
     }, true);
+
+    try {
+        setTritonLanguage(localStorage.getItem(TRITON_LANG_KEY) || 'el');
+    } catch (err) {
+        setTritonLanguage('el');
+    }
+})();
 
     // Εφαρμογή αποθηκευμένης γλώσσας μόλις φορτώσει το DOM
     function initLang() {

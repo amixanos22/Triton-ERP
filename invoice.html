@@ -5350,7 +5350,31 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 })();
 </script>  
-  
+  <script>
+  function setCurrentDateTimeIfEmpty() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+
+    const dateEl = document.getElementById('invoiceDate');
+    if (dateEl && !dateEl.value) {
+      dateEl.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      dateEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    const timeEl = document.getElementById('invoiceTime');
+    if (timeEl && !timeEl.value) {
+      timeEl.value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      timeEl.dispatchEvent(new Event('input', { bubbles: true }));
+      timeEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setCurrentDateTimeIfEmpty);
+  } else {
+    setCurrentDateTimeIfEmpty();
+  }
+</script>
 </body>
 </html>
 

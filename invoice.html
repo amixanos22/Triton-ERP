@@ -5427,10 +5427,28 @@ document.addEventListener("DOMContentLoaded", () => {
     if (el) el.value = val == null ? "" : String(val);
   };
 
+  const cleanText = (v) => String(v ?? "").trim();
+
   const formatBranchLabel = (b) => {
-    const main = b.sub_name || b.branch_name || b.name || b.code || b.id;
-    const area = b.sub_area ? ` — ${b.sub_area}` : "";
-    return `${main}${area}`;
+    const code = cleanText(b.code || b.branch_code || b.sub_code);
+    const name = cleanText(b.sub_name || b.branch_name || b.name);
+    const addr = cleanText(b.address || b.sub_address || b.sub_area || b.city);
+
+    const parts = [];
+    if (code) parts.push(code);
+
+    if (name && !parts.some((p) => p.toLowerCase() === name.toLowerCase())) {
+      parts.push(name);
+    }
+
+    if (addr) {
+      const joinedSoFar = parts.join(" ").toLowerCase();
+      if (!joinedSoFar.includes(addr.toLowerCase())) {
+        parts.push(addr);
+      }
+    }
+
+    return parts.length ? parts.join(" - ") : String(b.id);
   };
 
   function fillCustomerFields(customer, force = false) {
@@ -5681,6 +5699,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!ev.key || /tenant|auth/i.test(ev.key)) hydrateTritonLists();
   });
 })();
+ 
 
   // ... (εδώ έχεις fillCustomerFields, fillBranchFields, renderBranchesForCustomer)
 

@@ -5753,6 +5753,39 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 })();
 </script>
+   <script>
+(function () {
+  function cleanId(v) {
+    const s = String(v || "").trim();
+    return (!s || s === "null" || s === "undefined") ? "" : s;
+  }
+
+  function resolveTenantId() {
+    const qs = new URLSearchParams(window.location.search);
+    return cleanId(
+      qs.get("tenant") ||
+      window.TRITON_TENANT_ID ||
+      window.__TRITON_TENANT_ID__ ||
+      window.currentTenantId ||
+      sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
+      sessionStorage.getItem("active_tenant_id") ||
+      localStorage.getItem("TRITON_TENANT_ID") ||
+      localStorage.getItem("active_tenant_id")
+    );
+  }
+
+  const sb = window.TRITON_DIRECT?.sb || window.supabaseClient;
+  const prevDirect = window.TRITON_DIRECT || {};
+
+  window.TRITON_DIRECT = Object.assign({}, prevDirect, {
+    sb,
+    getActiveTenantId: function () {
+      const fromPrev = cleanId(prevDirect.getActiveTenantId?.());
+      return fromPrev || resolveTenantId();
+    }
+  });
+})();
+</script>
 </body>
 </html>
 

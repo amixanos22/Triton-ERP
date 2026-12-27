@@ -1205,13 +1205,24 @@ const BIZ_SETTINGS_KEY = 'bizSettings';
 
 // Διαβάζει με ασφάλεια τις αποθηκευμένες ρυθμίσεις επιχείρησης ως αντικείμενο.
 function getSavedBizSettings() {
-    const raw = localStorage.getItem(BIZ_SETTINGS_KEY) || localStorage.getItem('triton_settings') || '{}';
-    try {
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch (_) {
-        return {};
+    const tid = localStorage.getItem('triton_active_tenant_id') || '';
+    const candidates = [
+        tid ? `triton_biz_settings_${tid}` : '',
+        tid ? `triton_tenant_profile_${tid}` : '',
+        'triton_tenant_profile',
+        'bizSettings',
+        'triton_settings'
+    ].filter(Boolean);
+
+    for (const key of candidates) {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        try {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') return parsed;
+        } catch (_) {}
     }
+    return {};
 }
 
 async function openSettings() {

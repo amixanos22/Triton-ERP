@@ -1977,7 +1977,7 @@ window.backToMasterGate = function() {
     if (masterGate) masterGate.style.display = 'block';
 };
 
-const EXTERNAL_ONBOARDING_URL = 'https://logintriton.blogspot.com/';
+const INTERNAL_ONBOARDING_PATH = './login.html'; // ή './hub.html' / './invoice.html' αν θέλεις απευθείας εκεί
 const MAX_KEY_ATTEMPTS = 3;
 const LOCK_MS = 10 * 60 * 1000;
 const ATTEMPTS_KEY = 'triton_key_attempts_v1';
@@ -2014,13 +2014,13 @@ window.unlockTriton = async function () {
     const code = (inputEl?.value || '').trim();
     const errEl = document.getElementById('unlockError');
     const masterGate = document.getElementById('masterGate');
+    const onbGate = document.getElementById('tenantOnboardingGate');
     const authGate = document.getElementById('authGate');
 
     const now = Date.now();
     const state = readAttemptState();
     if (state.lockUntil && now < state.lockUntil) {
-        const minsLeft = Math.ceil((state.lockUntil - now) / 60000);
-        const lockedMsg = `Κλειδώθηκε για 10 λεπτά (3/3 αποτυχημένες προσπάθειες).`;
+        const lockedMsg = 'Κλειδώθηκε για 10 λεπτά (3/3 αποτυχημένες προσπάθειες).';
         if (inputEl) inputEl.disabled = true;
         if (errEl) {
             errEl.textContent = '❌ ' + lockedMsg;
@@ -2083,10 +2083,14 @@ window.unlockTriton = async function () {
 
         if (!isCompletedTenant) {
             if (authGate) authGate.style.setProperty('display', 'none', 'important');
-            const url = new URL(EXTERNAL_ONBOARDING_URL);
+            if (onbGate) {
+                onbGate.style.setProperty('display', 'block', 'important');
+                return;
+            }
+            const url = new URL(INTERNAL_ONBOARDING_PATH, window.location.origin);
             if (tenantId) url.searchParams.set('tenant_id', tenantId);
             url.searchParams.set('code', code);
-            window.location.href = url.toString();
+            window.location.replace(url.toString());
             return;
         }
 

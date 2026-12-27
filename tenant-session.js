@@ -1,14 +1,81 @@
+ const TRITON_DEFAULT_SUPABASE_URL = "https://pizzmcznytsfqlxnttbv.supabase.co";
+const TRITON_DEFAULT_SUPABASE_ANON_KEY =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpenptY3pueXRzZnFseG50dGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0ODE0NzksImV4cCI6MjA4ODA1NzQ3OX0.Dl9PiyYJJ0mYarO11PyXBlH0GN014FfPVh8g_luhKwI";
+
+// Τίτλος: Εύρεση ή δημιουργία Supabase client
+// Τι κάνει: Ελέγχει γνωστά aliases σε window/parent, καλεί getSbClient() αν υπάρχει και δημιουργεί client από το SDK ως έσχατη λύση.
 function getSupabaseClient() {
-    return (
+    const isClient = (c) => Boolean(c && typeof c.from === "function" && c.auth);
+
+    const direct =
         window.client ||
         window.supabaseClient ||
         window.sb ||
         window.supabase_client ||
-        null
-    );
+        window.tritonSupabase ||
+        window._supabase ||
+        null;
+
+    if (isClient(direct)) {
+        window.client = direct;
+        window.supabaseClient = direct;
+        window.sb = direct;
+        return direct;
+    }
+
+    for (const getter of [window.getSbClient, window.parent?.getSbClient]) {
+        if (typeof getter === "function") {
+            try {
+                const resolved = getter();
+                if (isClient(resolved)) {
+                    window.client = resolved;
+                    window.supabaseClient = resolved;
+                    window.sb = resolved;
+                    return resolved;
+                }
+            } catch (_) {}
+        }
+    }
+
+    const parentClient =
+        window.parent?.client ||
+        window.parent?.supabaseClient ||
+        window.parent?.sb ||
+        null;
+
+    if (isClient(parentClient)) {
+        window.client = parentClient;
+        window.supabaseClient = parentClient;
+        window.sb = parentClient;
+        return parentClient;
+    }
+
+    const sdk = window.supabase || window.parent?.supabase || null;
+    if (sdk && typeof sdk.createClient === "function") {
+        const url =
+            window.TRITON_SUPABASE_URL ||
+            window.parent?.TRITON_SUPABASE_URL ||
+            TRITON_DEFAULT_SUPABASE_URL;
+        const key =
+            window.TRITON_SUPABASE_ANON_KEY ||
+            window.parent?.TRITON_SUPABASE_ANON_KEY ||
+            TRITON_DEFAULT_SUPABASE_ANON_KEY;
+
+        const created = sdk.createClient(url, key, {
+            auth: { persistSession: true, autoRefreshToken: true }
+        });
+        window.client = created;
+        window.supabaseClient = created;
+        window.sb = created;
+        return created;
+    }
+
+    return null;
 }
 
-async function waitForSupabaseClient(timeoutMs = 4000) {
+// Τίτλος: Αναμονή Supabase client
+// Τι κάνει: Περιμένει μέχρι να γίνει διαθέσιμος ο client (ή να λήξει το timeout) και τον αποθηκεύει στο window.client.
+async function waitForSupabaseClient(timeoutMs = 5000) {
     let client = getSupabaseClient();
     const start = Date.now();
     while (!client && Date.now() - start < timeoutMs) {
@@ -19,6 +86,8 @@ async function waitForSupabaseClient(timeoutMs = 4000) {
     return client;
 }
 
+// Τίτλος: Καθαρισμός κατάστασης tenant
+// Τι κάνει: Μηδενίζει το session, τον χρήστη, το tenant_id, το προφίλ και τη λίστα πελατών στο window.
 function clearTenantState() {
     window.activeSession = null;
     window.activeUserId = null;
@@ -27,6 +96,8 @@ function clearTenantState() {
     window.allCustomers = [];
 }
 
+// Τίτλος: Επίλυση ενεργού session
+// Τι κάνει: Διαβάζει το session από το Supabase Auth και εξάγει userId και tenantId.
 async function resolveActiveSession(client) {
     if (!client?.auth?.getSession) return null;
 
@@ -52,6 +123,8 @@ async function resolveActiveSession(client) {
     return { session, user, tenantId };
 }
 
+// Τίτλος: Ανάκτηση προφίλ tenant
+// Τι κάνει: Φέρνει την εγγραφή προφίλ από το Supabase είτε με id χρήστη είτε με tenant_id.
 async function fetchTenantProfile(client, ctx) {
     const queries = [
         () => client.from("profiles").select("*").eq("id", ctx.user.id).limit(1),
@@ -65,6 +138,8 @@ async function fetchTenantProfile(client, ctx) {
     return null;
 }
 
+// Τίτλος: Φόρτωση πελατών tenant
+// Τι κάνει: Επιστρέφει ταξινομημένη τη λίστα πελατών που ανήκουν στο ενεργό tenant_id.
 async function loadTenantCustomers(client, tenantId) {
     const { data, error } = await client
         .from("customers")
@@ -79,6 +154,8 @@ async function loadTenantCustomers(client, tenantId) {
     return data || [];
 }
 
+// Τίτλος: Αρχικοποίηση session tenant
+// Τι κάνει: Συντονίζει auth έλεγχο, φόρτωση προφίλ/UI, πελάτες και listener αλλαγής κατάστασης σύνδεσης.
 async function initTenantSession(options = {}) {
     if (window.__tritonInitPromise) {
         return window.__tritonInitPromise;
@@ -148,6 +225,8 @@ async function initTenantSession(options = {}) {
     }
 }
 
+// Τίτλος: Αυτόματη εκκίνηση session ανά σελίδα
+// Τι κάνει: Επιλέγει παραμέτρους ανά σελίδα (π.χ. φόρτωση πελατών σε invoice.html) και καλεί initTenantSession.
 (function autoInitTenantSession() {
     const page = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
 
@@ -176,4 +255,4 @@ async function initTenantSession(options = {}) {
     } else {
         initTenantSession(options);
     }
-})(); 
+})();

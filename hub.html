@@ -2659,21 +2659,24 @@ function scanWindows() {
 })();
 </script>
  <script>
-//<![CDATA[
+ //<![CDATA[
 (function () {
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-    // Ελέγχει αν ένα αναγνωριστικό tenant έχει έγκυρη μορφή UUID.
+    // Τίτλος: Έλεγχος UUID
+    // Τι κάνει: Ελέγχει αν ένα αναγνωριστικό tenant έχει έγκυρη μορφή UUID.
     function isUuid(v) {
         return UUID_RE.test(String(v || "").trim());
     }
 
-    // Καθαρίζει πολλαπλά κενά και επιστρέφει κανονικοποιημένο string.
+    // Τίτλος: Καθαρισμός κειμένου
+    // Τι κάνει: Καθαρίζει πολλαπλά κενά και επιστρέφει κανονικοποιημένο string.
     function clean(v) {
         return String(v || "").replace(/\s+/g, " ").trim();
     }
 
-    // Εντοπίζει ή δημιουργεί μία φορά τον Supabase client και συγχρονίζει τα aliases του στο window.
+    // Τίτλος: Εύρεση ή δημιουργία Supabase client
+    // Τι κάνει: Εντοπίζει ή δημιουργεί μία φορά τον client, συγχρονίζει τα aliases και ειδοποιεί όσους περιμένουν.
     window.getSbClient = function getSbClient() {
         const existing =
             (window.supabaseClient && typeof window.supabaseClient.from === "function" && window.supabaseClient) ||
@@ -2688,6 +2691,7 @@ function scanWindows() {
             window.tritonSupabase = existing;
             window.sb = existing;
             window.client = existing;
+            window._supabase = existing;
             return existing;
         }
 
@@ -2704,13 +2708,18 @@ function scanWindows() {
             window.tritonSupabase = created;
             window.sb = created;
             window.client = created;
+            window._supabase = created;
+            try {
+                window.dispatchEvent(new CustomEvent("triton:sb-ready", { detail: { client: created } }));
+            } catch (_) {}
             return created;
         }
 
         return null;
     };
 
-    // Διαβάζει το ενεργό tenant_id από URL query, window ή storage.
+    // Τίτλος: Επίλυση ενεργού tenant_id
+    // Τι κάνει: Διαβάζει το ενεργό tenant_id από URL query, window ή storage.
     function resolveHubTenantId() {
         try {
             const p = new URLSearchParams(window.location.search || "");
@@ -2730,7 +2739,8 @@ function scanWindows() {
         );
     }
 
-    // Αποθηκεύει το tenant_id σε localStorage, sessionStorage και globals του window.
+    // Τίτλος: Αποθήκευση tenant_id
+    // Τι κάνει: Αποθηκεύει το tenant_id σε localStorage, sessionStorage και globals του window.
     function storeHubTenantId(tid) {
         const c = clean(tid);
         if (!c) return "";
@@ -2747,7 +2757,8 @@ function scanWindows() {
         return c;
     }
 
-    // Εφαρμόζει επωνυμία, badge και logo του tenant στα στοιχεία UI του hub.
+    // Τίτλος: Εφαρμογή branding στο hub
+    // Τι κάνει: Εφαρμόζει επωνυμία, badge και logo του tenant στα στοιχεία UI του hub.
     function applyHubProfileUi(profile, tid) {
         const p = profile && typeof profile === "object" ? profile : {};
         const name = clean(p.company_name || p.business_name || p.name || "");
@@ -2774,7 +2785,8 @@ function scanWindows() {
         }
     }
 
-    // Φορτώνει το προφίλ tenant από cache/Supabase, ενημερώνει το UI και συγχρονίζει τα links/iframe.
+    // Τίτλος: Αρχικοποίηση tenant στο hub
+    // Τι κάνει: Φορτώνει το προφίλ από cache/Supabase, ενημερώνει UI και συγχρονίζει links/iframe.
     async function initHubTenant() {
         const tid = storeHubTenantId(resolveHubTenantId());
         if (!tid) return "";
@@ -2790,7 +2802,7 @@ function scanWindows() {
             applyHubProfileUi(window.currentTenantProfile, tid);
         }
 
-        const sb = getSbClient();
+        const sb = window.getSbClient();
         if (sb && typeof sb.from === "function" && isUuid(tid)) {
             try {
                 let res = await sb.from("tenants").select("*").eq("id", tid).limit(1).maybeSingle();
@@ -2804,7 +2816,15 @@ function scanWindows() {
                     } catch (_) {}
                     applyHubProfileUi(window.currentTenantProfile, tid);
                 }
-            } catch (_) {}
+            } catch (err) {
+                console.warn("⚠️ Triton: Αποτυχία ανάκτησης προφίλ από Supabase:", err);
+            }
+        } else {
+            setTimeout(function () {
+                if (!window.sb && typeof window.getSbClient === "function") {
+                    window.getSbClient();
+                }
+            }, 400);
         }
 
         document.querySelectorAll("a[href]").forEach(function (a) {
@@ -2828,7 +2848,8 @@ function scanWindows() {
         return tid;
     }
 
-    // Επιστρέφει και αποθηκεύει το τρέχον tenant_id του hub.
+    // Τίτλος: Λήψη ενεργού tenant_id
+    // Τι κάνει: Επιστρέφει και αποθηκεύει το τρέχον tenant_id του hub.
     window.getHubTenantId = function () {
         return storeHubTenantId(resolveHubTenantId());
     };

@@ -2021,126 +2021,57 @@ window.backToMasterGate = function() {
         }
     }
 };
-        // Υπάρχων / ολοκληρωμένος ενοικιαστής -> φόρμα Email + Κωδικός
-        if (authGate) authGate.style.setProperty('display', 'block', 'important');
-    } catch (err) {
-        const msg = err?.message || 'Μη έγκυρο κλειδί πρόσβασης.';
-        const isQuotaExhausted = /όριο χρήσεων|limit|exhausted|max.?uses/i.test(msg);
-
-        if (isQuotaExhausted) {
-            if (errEl) {
-                errEl.textContent = '❌ ' + msg;
-                errEl.style.display = 'block';
-            }
-            alert('🔱 ' + msg);
-            return;
-        }
-
-        const current = readAttemptState();
-        const errTime = Date.now();
-        const nextCount = (current.lockUntil && errTime > current.lockUntil ? 0 : current.count) + 1;
-        const remaining = Math.max(0, MAX_KEY_ATTEMPTS - nextCount);
-
-        if (remaining === 0) {
-            const lockUntil = errTime + LOCK_MS;
-            writeAttemptState({ count: nextCount, lockUntil });
-            const lockedMsg = 'Κλειδώθηκε για 10 λεπτά (3/3 αποτυχημένες προσπάθειες).';
-            if (inputEl) inputEl.disabled = true;
-            if (errEl) {
-                errEl.textContent = '❌ ' + lockedMsg;
-                errEl.style.display = 'block';
-            }
-            alert('🔱 ' + lockedMsg);
-        } else {
-            writeAttemptState({ count: nextCount, lockUntil: 0 });
-            const attemptMsg = `${msg} (Απομένουν ${remaining} προσπάθειες)`;
-            if (errEl) {
-                errEl.textContent = '❌ ' + attemptMsg;
-                errEl.style.display = 'block';
-            }
-            alert('🔱 ' + attemptMsg);
-        }
-    }
-};
 // Αποθηκεύει τα στοιχεία onboarding του νέου tenant στο API, ενημερώνει το context και περνάει στο login gate.
-window.saveTenantOnboarding = async function() {
-    const errEl = document.getElementById('onbError');
-    const btn = document.getElementById('onbSaveBtn');
-
+ window.saveTenantOnboarding = async function (savedTenant = null) {
     const tenantIdKey = window.TRITON_TENANT_ID_KEY || 'triton_tenant_id';
-    const inviteKey = window.TRITON_INVITE_CODE_KEY || 'triton_invite_code';
+    const tenantId =
+        savedTenant?.id ||
+        savedTenant?.tenant_id ||
+        localStorage.getItem(tenantIdKey) ||
+        window.currentTenantId ||
+        '';
+    const tenantName =
+        savedTenant?.name ||
+        savedTenant?.company_name ||
+        localStorage.getItem('triton_tenant_name') ||
+        '';
 
-    const tenantId = localStorage.getItem(tenantIdKey) || window.currentTenantId;
-    const companyName = (document.getElementById('onbCompanyName')?.value || '').trim();
-    const afm = (document.getElementById('onbAfm')?.value || '').trim();
-    const phone = (document.getElementById('onbPhone')?.value || '').trim();
-    const address = (document.getElementById('onbAddress')?.value || '').trim();
-    const city = (document.getElementById('onbCity')?.value || '').trim();
-    const zip = (document.getElementById('onbZip')?.value || '').trim();
-    const email = (document.getElementById('onbEmail')?.value || '').trim();
-
-    const showErr = (m) => {
-        if (errEl) {
-            errEl.textContent = m;
-            errEl.style.display = 'block';
-        } else {
-            alert(m);
-        }
-    };
-
-    if (!tenantId) { showErr('❌ Λείπει το tenant_id από τον κωδικό ενοικίασης.'); return; }
-    if (!companyName) { showErr('⚠️ Συμπληρώστε Επωνυμία Επιχείρησης.'); return; }
-    if (!email || !email.includes('@')) { showErr('⚠️ Εισάγετε έγκυρο Email.'); return; }
-
-    if (errEl) errEl.style.display = 'none';
-    if (btn) btn.disabled = true;
-
-    try {
-        const inviteCode = sessionStorage.getItem(inviteKey) || '';
-        const updated = await tritonApi('/auth/onboarding', {
-            method: 'POST',
-            body: JSON.stringify({
-                tenant_id: tenantId,
-                invite_code: inviteCode,
-                name: companyName,
-                company_name: companyName,
-                afm: afm || null,
-                phone: phone || null,
-                address: address || null,
-                city: city || null,
-                zip: zip || null,
-                email
-            })
-        });
-
-        const resolvedId = updated?.id || tenantId;
-        const resolvedName = updated?.name || companyName;
-
-        window.currentTenantProfile = Object.assign({}, window.currentTenantProfile || {}, {
-            id: resolvedId,
-            name: resolvedName,
-            afm: afm || null,
-            phone: phone || null,
-            address: address || null,
-            city: city || null,
-            zip: zip || null,
-            email
-        });
-
-        setTritonTenantContext(resolvedId, resolvedName);
-
-        const emailInput = document.getElementById('userEmail');
-        if (emailInput) emailInput.value = email;
-
-        const onbGate = document.getElementById('tenantOnboardingGate');
-        const authGate = document.getElementById('authGate');
-        if (onbGate) onbGate.style.display = 'none';
-        if (authGate) authGate.style.display = 'block';
-    } catch (err) {
-        showErr('❌ ' + (err?.message || 'Σφάλμα αποθήκευσης.'));
-    } finally {
-        if (btn) btn.disabled = false;
+    // Αν δεν έχει ολοκληρωθεί ακόμα, πήγαινε στην εξωτερική φόρμα
+    if (!savedTenant?.completed) {
+        const baseUrl =
+            typeof EXTERNAL_ONBOARDING_URL !== 'undefined'
+                ? EXTERNAL_ONBOARDING_URL
+                : 'https://logintriton.blogspot.com/';
+        const url = new URL(baseUrl);
+        if (tenantId) url.searchParams.set('tenant_id', tenantId);
+        window.location.href = url.toString();
+        return;
     }
+
+    // Αν κληθεί με επιβεβαίωση ολοκλήρωσης -> κλείσε pending flag και άνοιξε είσοδο
+    try {
+        localStorage.removeItem('triton_pending_onboarding');
+        if (tenantId) {
+            localStorage.setItem(tenantIdKey, tenantId);
+            localStorage.setItem('triton_active_tenant_id', tenantId);
+            localStorage.setItem('active_tenant_id', tenantId);
+        }
+        if (tenantName) {
+            localStorage.setItem('triton_tenant_name', tenantName);
+        }
+    } catch (_) {}
+
+    if (typeof setTritonTenantContext === 'function' && tenantId) {
+        setTritonTenantContext(tenantId, tenantName);
+    }
+
+    const emailInput = document.getElementById('userEmail');
+    if (emailInput && savedTenant?.email) {
+        emailInput.value = savedTenant.email;
+    }
+
+    const authGate = document.getElementById('authGate');
+    if (authGate) authGate.style.setProperty('display', 'block', 'important');
 };
 // Συνδέει τον χρήστη μέσω API, ενημερώνει το tenant/session context και κάνει επαναφόρτωση του hub.
 window.completeLogin = async function() {

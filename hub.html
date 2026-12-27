@@ -1224,8 +1224,14 @@ function buildLogoUrl(rawLogo, supabaseUrl) {
 
 // Τίτλος: Ανάγνωση & ένωση ρυθμίσεων tenant
 // Τι κάνει: Συγχωνεύει τα τοπικά κλειδιά ρυθμίσεων και κανονικοποιεί τα πεδία εταιρείας και λογοτύπου.
+ const TRITON_SUPABASE_URL_FALLBACK = 'https://pizzmcznytsfqlxnttbv.supabase.co';
+
 function getSavedBizSettings() {
-    const tid = localStorage.getItem('triton_active_tenant_id') || '';
+    const tid =
+        localStorage.getItem('triton_active_tenant_id') ||
+        sessionStorage.getItem('TRITON_ACTIVE_TENANT') ||
+        '';
+
     const candidates = [
         'bizSettings',
         'triton_settings',
@@ -1246,13 +1252,22 @@ function getSavedBizSettings() {
         } catch (_) {}
     }
 
-    const sbUrl = window.__SUPABASE_URL__ || '';
+    const sbUrl =
+        window.__SUPABASE_URL__ ||
+        window.TRITON_SUPABASE_URL ||
+        TRITON_SUPABASE_URL_FALLBACK;
+
     const rawLogo = merged.logo_url || merged.rawLogo || merged.logo || '';
     merged.logo_url = buildLogoUrl(rawLogo, sbUrl);
 
-    if (!merged.company_name && merged.companyName) merged.company_name = merged.companyName;
-    if (!merged.vat_number && merged.afm) merged.vat_number = merged.afm;
-    if (!merged.tax_office && merged.doy) merged.tax_office = merged.doy;
+    merged.company_name = merged.company_name || merged.companyName || merged.name || '';
+    merged.name = merged.company_name;
+
+    merged.vat_number = merged.vat_number || merged.afm || '';
+    merged.afm = merged.vat_number;
+
+    merged.tax_office = merged.tax_office || merged.doy || '';
+    merged.doy = merged.tax_office;
 
     return merged;
 }

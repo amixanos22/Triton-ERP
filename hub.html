@@ -3435,84 +3435,159 @@ function closeSettings() {
   <script> 
    <!-- Μπάνερ ανθρωπάκι -->
     
-  function switchSettingsTab(tabName) {
-  document.querySelectorAll('[data-tab-panel]').forEach(el => {
-    el.style.display = el.getAttribute('data-tab-panel') === tabName ? 'block' : 'none';
-  });
-  document.querySelectorAll('.triton-tab-btn').forEach(btn => {
-    const active = btn.getAttribute('data-tab') === tabName;
-    btn.style.background = active ? '#ffffff' : '#e2e8f0';
-  });
-}
-
-function openPlanPopup() {
-  const m = document.getElementById('planPopupModal');
-  if (m) m.style.display = 'flex';
-}
-
-function openCancelSubscriptionPopup() {
-  const m = document.getElementById('cancelSubModal');
-  if (m) m.style.display = 'flex';
-}
-
-function openMyDataPopup() {
-  const m = document.getElementById('mydataPopupModal');
-  if (m) m.style.display = 'flex';
-}
-
-function closeSubPopup(id) {
-  const m = document.getElementById(id);
-  if (m) m.style.display = 'none';
-}
-
-function selectPlan(planName) {
-  const el = document.getElementById('currentPlanLabel');
-  if (el) el.textContent = planName;
-  localStorage.setItem('triton_plan', planName);
-  closeSubPopup('planPopupModal');
-}
-
-function confirmCancelSubscription() {
-  const statusEl = document.getElementById('tenantProfileStatus');
-  if (statusEl) statusEl.textContent = 'Καταχωρήθηκε αίτημα ακύρωσης συνδρομής.';
-  closeSubPopup('cancelSubModal');
-}
-
-function saveMyDataCredentials() {
-  const u = document.getElementById('mydataUserInput')?.value.trim() || '';
-  const k = document.getElementById('mydataKeyInput')?.value.trim() || '';
-  localStorage.setItem('triton_mydata_user', u);
-  if (k) localStorage.setItem('triton_mydata_key_hint', k.slice(-4));
-  const summary = document.getElementById('mydataSummaryText');
-  if (summary) summary.textContent = u ? `Χρήστης: ${u} · Κλειδάριθμος: ••••${k.slice(-4)}` : 'Μη ρυθμισμένο';
-  closeSubPopup('mydataPopupModal');
-}
-
-function openPaymentMethodPopup() {
-  const statusEl = document.getElementById('tenantProfileStatus');
-  if (statusEl) statusEl.textContent = 'Ανοίξτε τη διαχείριση κάρτας/τρόπου πληρωμής από το billing portal.';
-}
-
+  // Τίτλος: Ανέβασμα λογοτύπου tenant στο Supabase Storage
+// Τι κάνει: Ανεβάζει το αρχείο στο bucket tenant-logos, ενημερώνει το tenants.logo_url και στέλνει το νέο URL στο invoice iframe.
 async function uploadTenantLogoNow() {
-  const file = document.getElementById('tenantLogoInput')?.files?.[0];
+  const input = document.getElementById('tenantLogoInput');
+  const file = input?.files?.[0];
   const urlInput = document.getElementById('tenantLogoUrl');
   const preview = document.getElementById('tenantLogoPreview');
+  const statusEl = document.getElementById('tenantProfileStatus');
   if (!file) return;
 
-  const reader = new FileReader();
-  reader.onload = () => {
+  // Άμεση τοπική προεπισκόπηση όσο ανεβαίνει
+  const localReader = new FileReader();
+  localReader.onload = () => {
     if (preview) {
-      preview.src = reader.result;
+      preview.src = localReader.result;
       preview.style.display = 'block';
     }
-    if (urlInput && !urlInput.value) {
-      urlInput.value = `storage://logos/${file.name}`;
-    }
   };
-  reader.readAsDataURL(file);
+  localReader.readAsDataURL(file);
+
+  const client =
+    window.sb ||
+    window.supabaseClient ||
+    window.client ||
+    (typeof getSbClient === 'function' ? getSbClient() : null);
+
+  if (!client?.storage) {
+    if (statusEl) statusEl.textContent = 'Δεν βρέθηκε Supabase Storage client.';
+    return;
+  }
+
+  const tenantId =
+    window.activeTenantId ||
+    document.getElementById('tenantIdInput')?.value?.trim() ||
+    '634af0f9-30c1-4052-9429-ec136fe98bf0';
+
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const filePath = `${tenantId}/logo_${Date.now()}.${ext || 'jpg'}`;
+
+  if (statusEl) statusEl.textContent = 'Ανέβασμα λογοτύπου...';
+
+  const { error: uploadError } = await client.storage
+    .from('tenant-logos')
+    .upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: true,
+      contentType: file.type || 'image/jpeg'
+    });
+
+  if (uploadError) {
+    console.error('Upload error:', uploadError);
+    if (statusEl) statusEl.textContent = `Σφάλμα ανεβάσματος: ${uploadError.message}`;
+    return;
+  }
+
+  const { data: pubData } = client.storage
+    .from('tenant-logos')
+    .getPublicUrl(filePath);
+
+  const baseUrl = pubData?.publicUrl || '';
+  const bustedUrl = baseUrl ? `${baseUrl}?v=${Date.now()}` : '';
+
+  if (urlInput) urlInput.value = baseUrl;
+  if (preview && bustedUrl) {
+    preview.src = bustedUrl;
+    preview.style.display = 'block';
+  }
+
+  // Ενημέρωση πίνακα tenants (κρατάμε το baseUrl χωρίς ?v= στη βάση)
+  if (baseUrl && client.from) {
+    const { error: dbError } = await client
+      .from('tenants')
+      .update({ logo_url: baseUrl, updated_at: new Date().toISOString() })
+      .eq('id', tenantId);
+
+    if (dbError) {
+      console.error('DB update error:', dbError);
+      if (statusEl) statusEl.textContent = `Ανέβηκε, αλλά απέτυχε το update στη βάση: ${dbError.message}`;
+      return;
+    }
+  }
+
+  try {
+    localStorage.setItem('triton_tenant_logo_url', bustedUrl);
+  } catch (_) {}
+
+  // Άμεση ενημέρωση του iframe τιμολογίου αν υπάρχει
+  const iframe = document.querySelector('iframe[src*="invoice"]');
+  if (iframe?.contentWindow && bustedUrl) {
+    iframe.contentWindow.postMessage(
+      { type: 'TRITON_TENANT_UPDATE', tenant: { id: tenantId, logo_url: bustedUrl } },
+      '*'
+    );
+  }
+
+  if (statusEl) statusEl.textContent = 'Το λογότυπο ανέβηκε και αποθηκεύτηκε.';
 }
-  
   </script>
+  <script>
+// Τίτλος: Αποθήκευση όλων των στοιχείων εταιρείας
+// Τι κάνει: Διαβάζει τα πεδία της φόρμας, ενημερώνει το tenants στη Supabase και συγχρονίζει το iframe τιμολογίου.
+async function saveTenantFormSettings() {
+  const statusEl = document.getElementById('tenantProfileStatus');
+  const client =
+    window.sb ||
+    window.supabaseClient ||
+    window.client ||
+    (typeof getSbClient === 'function' ? getSbClient() : null);
+
+  const tenantId =
+    window.activeTenantId ||
+    document.getElementById('tenantIdInput')?.value?.trim() ||
+    '634af0f9-30c1-4052-9429-ec136fe98bf0';
+
+  const payload = {
+    name: document.getElementById('tenantNameInput')?.value?.trim() || '',
+    afm: document.getElementById('tenantAfmInput')?.value?.trim() || '',
+    address: document.getElementById('tenantAddressInput')?.value?.trim() || '',
+    phone: document.getElementById('tenantPhoneInput')?.value?.trim() || '',
+    email: document.getElementById('tenantEmailInput')?.value?.trim() || '',
+    logo_url: document.getElementById('tenantLogoUrl')?.value?.trim() || '',
+    updated_at: new Date().toISOString()
+  };
+
+  try {
+    localStorage.setItem('triton_tenant_settings', JSON.stringify({ id: tenantId, ...payload }));
+  } catch (_) {}
+
+  if (client?.from) {
+    const { error } = await client
+      .from('tenants')
+      .update(payload)
+      .eq('id', tenantId);
+
+    if (error) {
+      console.error('Save settings error:', error);
+      if (statusEl) statusEl.textContent = `Σφάλμα αποθήκευσης: ${error.message}`;
+      return;
+    }
+  }
+
+  const iframe = document.querySelector('iframe[src*="invoice"]');
+  if (iframe?.contentWindow) {
+    iframe.contentWindow.postMessage(
+      { type: 'TRITON_TENANT_UPDATE', tenant: { id: tenantId, ...payload } },
+      '*'
+    );
+  }
+
+  if (statusEl) statusEl.textContent = 'Αποθηκεύτηκαν όλα τα στοιχεία.';
+}
+
+            </script>
 </body>
 </html>
 

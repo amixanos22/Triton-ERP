@@ -5378,7 +5378,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
    <!-- πελατες -  υποκαταστηματα -->
 
-  <script>
+ <script>
 (() => {
   if (window.__tritonFormHydratorBound) return;
   window.__tritonFormHydratorBound = true;
@@ -5422,6 +5422,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (force || !el.value) el.value = String(value);
   };
 
+  const formatBranchLabel = (b) => {
+    const main = b.sub_name || b.branch_name || b.name || b.code || b.id;
+    const area = b.sub_area ? ` — ${b.sub_area}` : "";
+    return `${main}${area}`;
+  };
+
   function fillCustomerFields(customer, force = false) {
     if (!customer) return;
     setValIfEmptyOrMatch("custAfm", customer.afm || customer.vat || customer.tax_id || "", force);
@@ -5454,18 +5460,24 @@ document.addEventListener("DOMContentLoaded", () => {
     for (const b of filtered) {
       const opt = document.createElement("option");
       opt.value = b.id;
-      opt.textContent = b.name || b.branch_name || b.code || b.id;
+      opt.textContent = formatBranchLabel(b);
       tblBranchSel.appendChild(opt);
     }
 
     if (prev && [...tblBranchSel.options].some((o) => o.value === prev)) {
       tblBranchSel.value = prev;
+    } else {
+      tblBranchSel.value = "";
     }
+
+    tblBranchSel.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
   function bindCustomerInteractions() {
     const custInput = document.getElementById("custName");
     const dl = document.getElementById("customersList");
+    const branchCustSel = document.getElementById("branchCustomerSelect");
+
     if (custInput && dl && !custInput.getAttribute("list")) {
       custInput.setAttribute("list", "customersList");
     }
@@ -5476,21 +5488,32 @@ document.addEventListener("DOMContentLoaded", () => {
         const val = (custInput.value || "").trim().toLowerCase();
         const customers = Array.isArray(window.__tritonCustomers) ? window.__tritonCustomers : [];
         const matched = customers.find((c) => (c.name || "").trim().toLowerCase() === val);
-        if (matched) {
-          window.__tritonSelectedCustomerId = matched.id;
-          fillCustomerFields(matched, true);
-          renderBranchesForCustomer(matched.id);
+        if (!matched) return;
+
+        window.__tritonSelectedCustomerId = matched.id;
+        fillCustomerFields(matched, true);
+
+        if (branchCustSel && String(branchCustSel.value) !== String(matched.id)) {
+          branchCustSel.value = matched.id;
         }
+        renderBranchesForCustomer(matched.id);
       };
       custInput.addEventListener("change", onCustChange);
       custInput.addEventListener("input", onCustChange);
     }
 
-    const branchCustSel = document.getElementById("branchCustomerSelect");
     if (branchCustSel && !branchCustSel.dataset.tritonBound) {
       branchCustSel.dataset.tritonBound = "1";
       branchCustSel.addEventListener("change", () => {
-        renderBranchesForCustomer(branchCustSel.value);
+        const selectedId = branchCustSel.value;
+        window.__tritonSelectedCustomerId = selectedId || "";
+        const customers = Array.isArray(window.__tritonCustomers) ? window.__tritonCustomers : [];
+        const matched = customers.find((c) => String(c.id) === String(selectedId));
+        if (matched && custInput) {
+          custInput.value = matched.name || "";
+          fillCustomerFields(matched, true);
+        }
+        renderBranchesForCustomer(selectedId);
       });
     }
   }
@@ -5518,7 +5541,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const [custRes, brRes] = await Promise.all([
         fetch(`${BASE_REST}/customers?select=*&tenant_id=eq.${encodeURIComponent(tenantId)}&order=name.asc`, { headers }),
-        fetch(`${BASE_REST}/customer_branches?select=*&order=id.asc`, { headers })
+        fetch(`${BASE_REST}/customer_branches?select=*&tenant_id=eq.${encodeURIComponent(tenantId)}&order=id.asc`, { headers })
       ]);
 
       const customers = custRes.ok ? await custRes.json() : [];

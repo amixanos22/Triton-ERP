@@ -1987,38 +1987,7 @@ window.backToMasterGate = function() {
     if (masterGate) masterGate.style.display = 'block';
 };
 
-// Επικυρώνει τον κωδικό πρόσκλησης/ενοικίασης μέσω API και ανοίγει onboarding ή login gate.
- const MAX_KEY_ATTEMPTS = 3;
-const LOCK_MS = 10 * 60 * 1000; // 10 λεπτά
-const ATTEMPTS_KEY = 'triton_key_attempts_v1';
-
-function readAttemptState() {
-    try {
-        const raw = sessionStorage.getItem(ATTEMPTS_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        if (!parsed || typeof parsed !== 'object') return { count: 0, lockUntil: 0 };
-        return {
-            count: Number(parsed.count) || 0,
-            lockUntil: Number(parsed.lockUntil) || 0
-        };
-    } catch (_) {
-        return { count: 0, lockUntil: 0 };
-    }
-}
-
-function writeAttemptState(state) {
-    try {
-        sessionStorage.setItem(ATTEMPTS_KEY, JSON.stringify(state));
-    } catch (_) {}
-}
-
-function clearAttemptState() {
-    try {
-        sessionStorage.removeItem(ATTEMPTS_KEY);
-    } catch (_) {}
-}
-
-window.unlockTriton = async function () {
+ window.unlockTriton = async function () {
     const inputEl = document.getElementById('masterKey');
     const code = (inputEl?.value || '').trim();
     const errEl = document.getElementById('unlockError');
@@ -2065,19 +2034,21 @@ window.unlockTriton = async function () {
         const tenantId = String(row.tenant_id || row.tenantId || '').trim();
         const tenantName = String(row.tenant_name || row.company_name || '').trim();
 
+        // Αν το API δεν επιστρέφει ρητά onboarding_completed === true,
+        // αντιμετώπισέ το ως νέο tenant που χρειάζεται φόρμα στοιχείων.
+        const isAlreadyCompleted = row.onboarding_completed === true && Boolean(tenantId);
+        const isNewTenant =
+            !isAlreadyCompleted ||
+            Boolean(row.needs_onboarding) ||
+            !tenantId ||
+            tenantName.toUpperCase() === 'ΝΕΟΣ ΕΝΟΙΚΙΑΣΤΗΣ';
+
         if (errEl) errEl.style.display = 'none';
         if (masterGate) masterGate.style.display = 'none';
 
         try {
             sessionStorage.setItem(TRITON_INVITE_CODE_KEY, code);
-        } catch (_) {}
-
-        if (typeof setTritonTenantContext === 'function') {
-            setTritonTenantContext(tenantId, tenantName);
-        }
-
-        if (tenantId) {
-            try {
+            if (tenantId) {
                 sessionStorage.setItem('TRITON_ACTIVE_TENANT', tenantId);
                 localStorage.setItem('triton_tenant_id', tenantId);
                 localStorage.setItem('triton_active_tenant_id', tenantId);
@@ -2085,14 +2056,17 @@ window.unlockTriton = async function () {
                 if (tenantName) {
                     localStorage.setItem('triton_tenant_name', tenantName);
                 }
-            } catch (_) {}
-        }
+            }
+            if (isNewTenant) {
+                localStorage.setItem('triton_pending_onboarding', '1');
+            } else {
+                localStorage.removeItem('triton_pending_onboarding');
+            }
+        } catch (_) {}
 
-        const isNewTenant =
-            Boolean(row.needs_onboarding) ||
-            row.onboarding_completed === false ||
-            !tenantId ||
-            tenantName.toUpperCase() === 'ΝΕΟΣ ΕΝΟΙΚΙΑΣΤΗΣ';
+        if (typeof setTritonTenantContext === 'function') {
+            setTritonTenantContext(tenantId, tenantName);
+        }
 
         if (isNewTenant && onbGate) {
             if (authGate) authGate.style.display = 'none';

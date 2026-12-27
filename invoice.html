@@ -5378,14 +5378,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
    <!-- πελατες -  υποκαταστηματα -->
 
-   <script>
+  <script>
 (() => {
   if (window.__tritonFormHydratorBound) return;
   window.__tritonFormHydratorBound = true;
 
   const SUPABASE_URL = "https://pizzmcznytsfqlxnttbv.supabase.co";
   const BASE_REST = `${SUPABASE_URL}/rest/v1`;
+
   let running = false;
+  let queuedTenantId = null;
 
   const getToken = () => {
     try {
@@ -5414,11 +5416,95 @@ document.addEventListener("DOMContentLoaded", () => {
     window.supabaseClient?.auth?.headers?.apikey ||
     "";
 
+  const setValIfEmptyOrMatch = (id, value, force = false) => {
+    const el = document.getElementById(id);
+    if (!el || value == null) return;
+    if (force || !el.value) el.value = String(value);
+  };
+
+  function fillCustomerFields(customer, force = false) {
+    if (!customer) return;
+    setValIfEmptyOrMatch("custAfm", customer.afm || customer.vat || customer.tax_id || "", force);
+    setValIfEmptyOrMatch("custDoy", customer.doy || customer.tax_office || "", force);
+    setValIfEmptyOrMatch("custJob", customer.job || customer.profession || "", force);
+    setValIfEmptyOrMatch("custAddress", customer.address || "", force);
+    setValIfEmptyOrMatch("custCity", customer.city || "", force);
+    setValIfEmptyOrMatch("custZip", customer.postal_code || customer.zip || "", force);
+    setValIfEmptyOrMatch("custPhone", customer.phone || "", force);
+    setValIfEmptyOrMatch("custEmail", customer.email || "", force);
+  }
+
+  function renderBranchesForCustomer(customerId = "") {
+    const tblBranchSel = document.getElementById("tblBranchSelect");
+    if (!tblBranchSel) return;
+
+    const allBranches = Array.isArray(window.__tritonBranches) ? window.__tritonBranches : [];
+    const filtered = customerId
+      ? allBranches.filter((b) => String(b.customer_id || "") === String(customerId))
+      : allBranches;
+
+    const prev = tblBranchSel.value;
+    tblBranchSel.innerHTML = "";
+
+    const ph = document.createElement("option");
+    ph.value = "";
+    ph.textContent = "Όλα τα υποκαταστήματα";
+    tblBranchSel.appendChild(ph);
+
+    for (const b of filtered) {
+      const opt = document.createElement("option");
+      opt.value = b.id;
+      opt.textContent = b.name || b.branch_name || b.code || b.id;
+      tblBranchSel.appendChild(opt);
+    }
+
+    if (prev && [...tblBranchSel.options].some((o) => o.value === prev)) {
+      tblBranchSel.value = prev;
+    }
+  }
+
+  function bindCustomerInteractions() {
+    const custInput = document.getElementById("custName");
+    const dl = document.getElementById("customersList");
+    if (custInput && dl && !custInput.getAttribute("list")) {
+      custInput.setAttribute("list", "customersList");
+    }
+
+    if (custInput && !custInput.dataset.tritonBound) {
+      custInput.dataset.tritonBound = "1";
+      const onCustChange = () => {
+        const val = (custInput.value || "").trim().toLowerCase();
+        const customers = Array.isArray(window.__tritonCustomers) ? window.__tritonCustomers : [];
+        const matched = customers.find((c) => (c.name || "").trim().toLowerCase() === val);
+        if (matched) {
+          window.__tritonSelectedCustomerId = matched.id;
+          fillCustomerFields(matched, true);
+          renderBranchesForCustomer(matched.id);
+        }
+      };
+      custInput.addEventListener("change", onCustChange);
+      custInput.addEventListener("input", onCustChange);
+    }
+
+    const branchCustSel = document.getElementById("branchCustomerSelect");
+    if (branchCustSel && !branchCustSel.dataset.tritonBound) {
+      branchCustSel.dataset.tritonBound = "1";
+      branchCustSel.addEventListener("change", () => {
+        renderBranchesForCustomer(branchCustSel.value);
+      });
+    }
+  }
+
   async function hydrateTritonLists(forcedTenantId = "") {
-    if (running) return;
+    const requestedTenant = (forcedTenantId || getTenantId() || "").trim();
+    if (running) {
+      if (requestedTenant) queuedTenantId = requestedTenant;
+      return;
+    }
+
     running = true;
     try {
-      const tenantId = (forcedTenantId || getTenantId() || "").trim();
+      const tenantId = requestedTenant;
       const token = getToken();
       const apikey = getApikey();
       if (!tenantId || !token || !apikey) return;
@@ -5466,29 +5552,22 @@ document.addEventListener("DOMContentLoaded", () => {
           opt.textContent = c.name || c.id;
           branchCustSel.appendChild(opt);
         }
-        if (prev) branchCustSel.value = prev;
+        if (prev && [...branchCustSel.options].some((o) => o.value === prev)) {
+          branchCustSel.value = prev;
+        }
       }
 
-      const tblBranchSel = document.getElementById("tblBranchSelect");
-      if (tblBranchSel) {
-        const prev = tblBranchSel.value;
-        tblBranchSel.innerHTML = "";
-        const ph = document.createElement("option");
-        ph.value = "";
-        ph.textContent = "Όλα τα υποκαταστήματα";
-        tblBranchSel.appendChild(ph);
-        for (const b of branches) {
-          const opt = document.createElement("option");
-          opt.value = b.id;
-          opt.textContent = b.name || b.branch_name || b.code || b.id;
-          tblBranchSel.appendChild(opt);
-        }
-        if (prev) tblBranchSel.value = prev;
-      }
+      renderBranchesForCustomer(branchCustSel?.value || window.__tritonSelectedCustomerId || "");
+      bindCustomerInteractions();
 
       window.dispatchEvent(new CustomEvent("triton:tenant-ready", { detail: { tenantId, customers, branches } }));
     } finally {
       running = false;
+      if (queuedTenantId) {
+        const next = queuedTenantId;
+        queuedTenantId = null;
+        hydrateTritonLists(next);
+      }
     }
   }
 

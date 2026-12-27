@@ -1863,53 +1863,50 @@ function initMainChart() {
     });
 }
 </script>
-    <script>
- function saveSettings() {
-    // 1. Συλλογή των στοιχείων από το Modal
-    const bizData = {
-        name: document.getElementById('setName').value.trim().toUpperCase(),
-        job: document.getElementById('setJob').value,
-        afm: document.getElementById('setAfm').value,
-        doy: document.getElementById('setDoy').value,
-        address: document.getElementById('setAddress').value,
-        city: document.getElementById('setCity').value,
-        tk: document.getElementById('setTk').value,
-        phone: document.getElementById('setPhone').value,
-        gemi: document.getElementById('setGemi').value,
-        mu: document.getElementById('setMyDataUser').value, // myDATA User
-        mk: document.getElementById('setMyDataKey').value,  // myDATA Key
-        logo: document.getElementById('imgPreview').src
-    };
+  <script>
+function saveSettings() {
+  const getVal = (id) => (document.getElementById(id)?.value ?? '').trim();
 
-    // Έλεγχος απαραίτητων
-    if(!bizData.afm || !bizData.name) {
-        alert("⚠️ Το ΑΦΜ και η Επωνυμία είναι υποχρεωτικά!");
-        return;
-    }
+  const bizData = {
+    name: getVal('setName').toUpperCase(),
+    job: getVal('setJob'),
+    afm: getVal('setAfm'),
+    doy: getVal('setDoy'),
+    address: getVal('setAddress'),
+    city: getVal('setCity'),
+    tk: getVal('setTk'),
+    phone: getVal('setPhone'),
+    gemi: getVal('setGemi'),
+    mu: getVal('setMyDataUser'),
+    mk: getVal('setMyDataKey'),
+    logo: document.getElementById('imgPreview')?.src || ''
+  };
 
-    // 2. Αποθήκευση για το Προφίλ (Backup & Index)
-    localStorage.setItem('bizSettings', JSON.stringify(bizData));
+  if (!bizData.afm || !bizData.name) {
+    alert('⚠️ Το ΑΦΜ και η Επωνυμία είναι υποχρεωτικά!');
+    return;
+  }
 
-    // 3. Αποθήκευση για Φόρμες & myDATA (Η Γέφυρα)
-    const bridgeSettings = {
-        companyName: bizData.name,
-        activity:    bizData.job,
-        taxId:       bizData.afm,
-        taxOffice:   bizData.doy,
-        address:     bizData.address + " " + bizData.city,
-        phone:       bizData.phone,
-        logoBase64:  bizData.logo,
-        aadeUser:    bizData.mu, // Εδώ μπαίνουν οι κωδικοί myDATA
-        aadeToken:   bizData.mk
-    };
-    localStorage.setItem('triton_settings', JSON.stringify(bridgeSettings));
+  localStorage.setItem('bizSettings', JSON.stringify(bizData));
 
-    alert("🔱 Triton OS: Επιτυχής αποθήκευση! Οι φόρμες και το myDATA ενεργοποιήθηκαν.");
-    
-    if(typeof closeSettings === "function") closeSettings();
-    location.reload(); // Ανανέωση για να "ακουστούν" οι αλλαγές
+  const bridgeSettings = {
+    companyName: bizData.name,
+    activity: bizData.job,
+    taxId: bizData.afm,
+    taxOffice: bizData.doy,
+    address: [bizData.address, bizData.city].filter(Boolean).join(' '),
+    phone: bizData.phone,
+    logoBase64: bizData.logo,
+    aadeUser: bizData.mu,
+    aadeToken: bizData.mk
+  };
+  localStorage.setItem('triton_settings', JSON.stringify(bridgeSettings));
+
+  alert('🔱 Triton OS: Επιτυχής αποθήκευση! Οι φόρμες και το myDATA ενεργοποιήθηκαν.');
+  if (typeof closeSettings === 'function') closeSettings();
+  location.reload();
 }
-    </script>      
+</script>    
  
 
 <script>

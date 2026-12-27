@@ -898,7 +898,7 @@ async function checkTritonContractStatus() {
 
 
  
-<div id="loginOverlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #020617; z-index: 999999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(15px);">
+ <div id="loginOverlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #020617; z-index: 999999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(15px);">
     
     <div id="masterGate" style="background: #0f172a; padding: 40px; border-radius: 24px; width: 90%; max-width: 380px; text-align: center; border: 1px solid #1e293b; box-shadow: 0 25px 50px rgba(0,0,0,0.5);">
         <h2 style="color: #7dd3fc; margin-bottom: 10px;">🔱 TRITON ERP</h2>
@@ -909,52 +909,42 @@ async function checkTritonContractStatus() {
                placeholder="Κωδικός Ενοικίασης" 
                style="width: 100%; padding: 14px; border-radius: 10px; background: #1e293b; color: white; border: 1px solid #334155; text-align: center; font-size: 1.1rem; outline: none;">
         
-        <button onclick="unlockTriton()" style="width: 100%; padding: 14px; background: #0ea5e9; color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 15px;">ΕΞΟΥΣΙΟΔΟΤΗΣΗ</button>
+        <button type="button" onclick="unlockTriton()" style="width: 100%; padding: 14px; background: #0ea5e9; color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 15px;">ΕΞΟΥΣΙΟΔΟΤΗΣΗ</button>
         <p id="unlockError" style="color: #ef4444; font-size: 0.8rem; margin-top: 15px; display: none; font-weight: bold;">❌ Μη έγκυρο κλειδί πρόσβασης.</p>
     </div>
 
-    <!-- ΝΕΟ ΒΗΜΑ: ONBOARDING ΕΝΟΙΚΙΑΣΤΗ (ΙΔΙΟ ΣΚΟΥΡΟ ΣΤΥΛ, ΚΡΥΦΟ ΑΡΧΙΚΑ) -->
-    <div id="tenantOnboardingGate" style="display: none; background: #0f172a; padding: 36px; border-radius: 24px; width: 92%; max-width: 460px; text-align: left; border: 1px solid #1e293b; box-shadow: 0 25px 50px rgba(0,0,0,0.5);">
-        <h2 style="color: #7dd3fc; margin-bottom: 8px; text-align: center;">🏢 Στοιχεία Επιχείρησης</h2>
-        <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 20px; text-align: center;">Πρώτη εγγραφή ενοικιαστή & λήψη ID</p>
+    <div id="authGate" style="display: none; background: #0f172a; padding: 40px; border-radius: 24px; width: 90%; max-width: 400px; text-align: center; border: 1px solid #1e293b; box-shadow: 0 25px 50px rgba(0,0,0,0.5);">
+        <h2 style="color: #7dd3fc; margin-bottom: 10px;">🚀 Είσοδος</h2>
+        <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 25px;">Συνδεθείτε στον λογαριασμό σας</p>
 
-        <input type="text" id="onbCompanyName" placeholder="Επωνυμία Επιχείρησης *"
-               style="width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: white; outline: none;">
+        <input type="email" id="userEmail" placeholder="Email Επιχείρησης" 
+               style="width: 100%; padding: 14px; margin-bottom: 12px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: white; outline: none;">
+        
+        <input type="password" id="userPass" 
+               onkeypress="if(event.key === 'Enter') completeLogin()"
+               placeholder="Ο Κωδικός σας" 
+               style="width: 100%; padding: 14px; margin-bottom: 20px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: white; outline: none;">
+        
+        <button type="button" onclick="completeLogin()" style="width: 100%; padding: 14px; background: #0ea5e9; color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer;">ΕΚΚΙΝΗΣΗ</button>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-            <input type="text" id="onbAfm" placeholder="ΑΦΜ"
-                   style="width: 100%; padding: 12px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: white; outline: none;">
-            <input type="tel" id="onbPhone" placeholder="Τηλέφωνο"
-                   style="width: 100%; padding: 12px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: white; outline: none;">
+        <div style="margin: 20px 0; color: #475569; font-size: 0.8rem; position: relative;">
+            <span style="background: #0f172a; padding: 0 10px; position: relative; z-index: 1;">ή συνέχεια με</span>
+            <hr style="position: absolute; top: 50%; left: 0; width: 100%; border: 0; border-top: 1px solid #1e293b;">
         </div>
 
-        <input type="text" id="onbAddress" placeholder="Διεύθυνση Έδρας"
-               style="width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: white; outline: none;">
-
-        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-bottom: 10px;">
-            <input type="text" id="onbCity" placeholder="Περιοχή / Πόλη"
-                   style="width: 100%; padding: 12px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: white; outline: none;">
-            <input type="text" id="onbZip" placeholder="Τ.Κ."
-                   style="width: 100%; padding: 12px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: white; outline: none;">
-        </div>
-
-        <input type="email" id="onbEmail" placeholder="Email Επιχείρησης *"
-               style="width: 100%; padding: 12px; margin-bottom: 14px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: white; outline: none;">
-
-        <button type="button" id="onbSaveBtn" onclick="saveTenantOnboarding()"
-                style="width: 100%; padding: 14px; background: #0ea5e9; color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer;">
-            ΑΠΟΘΗΚΕΥΣΗ & ΛΗΨΗ ID
+        <button type="button" onclick="loginWithGoogle()" style="width: 100%; padding: 12px; background: white; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 10px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;">
+            <img src="https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png" width="18"> 
+            Σύνδεση με Google
         </button>
 
-        <p id="onbError" style="color: #ef4444; font-size: 0.8rem; margin-top: 12px; display: none; text-align: center; font-weight: bold;"></p>
-
-        <div style="margin-top: 14px; text-align: center;">
+        <div style="margin-top: 16px;">
             <button type="button" onclick="backToMasterGate()"
                     style="background: none; border: none; color: #7dd3fc; font-size: 0.8rem; cursor: pointer; text-decoration: underline;">
-                ← Αλλαγή κωδικού ενοικίασης
-            </button>
+                Νέος κωδικός ενοικίασης / Αλλαγή επιχείρησης
+           </button>
         </div>
     </div>
+</div>
 
     <div id="authGate" style="display: none; background: #0f172a; padding: 40px; border-radius: 24px; width: 90%; max-width: 400px; text-align: center; border: 1px solid #1e293b; box-shadow: 0 25px 50px rgba(0,0,0,0.5);">
         <h2 style="color: #7dd3fc; margin-bottom: 10px;">🚀 Είσοδος</h2>
@@ -1987,12 +1977,13 @@ window.backToMasterGate = function() {
     if (masterGate) masterGate.style.display = 'block';
 };
 
- window.unlockTriton = async function () {
+ const EXTERNAL_ONBOARDING_URL = 'https://logintriton.blogspot.com/';
+
+window.unlockTriton = async function () {
     const inputEl = document.getElementById('masterKey');
     const code = (inputEl?.value || '').trim();
     const errEl = document.getElementById('unlockError');
     const masterGate = document.getElementById('masterGate');
-    const onbGate = document.getElementById('tenantOnboardingGate');
     const authGate = document.getElementById('authGate');
 
     const now = Date.now();
@@ -2034,20 +2025,18 @@ window.backToMasterGate = function() {
         const tenantId = String(row.tenant_id || row.tenantId || '').trim();
         const tenantName = String(row.tenant_name || row.company_name || '').trim();
 
-        // Αν το API δεν επιστρέφει ρητά onboarding_completed === true,
-        // αντιμετώπισέ το ως νέο tenant που χρειάζεται φόρμα στοιχείων.
-        const isAlreadyCompleted = row.onboarding_completed === true && Boolean(tenantId);
-        const isNewTenant =
-            !isAlreadyCompleted ||
-            Boolean(row.needs_onboarding) ||
-            !tenantId ||
-            tenantName.toUpperCase() === 'ΝΕΟΣ ΕΝΟΙΚΙΑΣΤΗΣ';
+        const completedRaw = row.onboarding_completed;
+        const isCompletedTenant =
+            (completedRaw === true || completedRaw === 1 || String(completedRaw).toLowerCase() === 'true') &&
+            Boolean(tenantId);
 
         if (errEl) errEl.style.display = 'none';
-        if (masterGate) masterGate.style.display = 'none';
+        if (masterGate) masterGate.style.setProperty('display', 'none', 'important');
 
         try {
-            sessionStorage.setItem(TRITON_INVITE_CODE_KEY, code);
+            if (typeof TRITON_INVITE_CODE_KEY !== 'undefined') {
+                sessionStorage.setItem(TRITON_INVITE_CODE_KEY, code);
+            }
             if (tenantId) {
                 sessionStorage.setItem('TRITON_ACTIVE_TENANT', tenantId);
                 localStorage.setItem('triton_tenant_id', tenantId);
@@ -2057,28 +2046,24 @@ window.backToMasterGate = function() {
                     localStorage.setItem('triton_tenant_name', tenantName);
                 }
             }
-            if (isNewTenant) {
+            if (!isCompletedTenant) {
                 localStorage.setItem('triton_pending_onboarding', '1');
             } else {
                 localStorage.removeItem('triton_pending_onboarding');
             }
         } catch (_) {}
 
-        if (typeof setTritonTenantContext === 'function') {
-            setTritonTenantContext(tenantId, tenantName);
+        if (!isCompletedTenant) {
+            if (authGate) authGate.style.setProperty('display', 'none', 'important');
+            const url = new URL(EXTERNAL_ONBOARDING_URL);
+            if (tenantId) url.searchParams.set('tenant_id', tenantId);
+            url.searchParams.set('code', code);
+            window.location.href = url.toString();
+            return;
         }
 
-        if (isNewTenant && onbGate) {
-            if (authGate) authGate.style.display = 'none';
-            const nameEl = document.getElementById('onbCompanyName');
-            if (nameEl && tenantName && tenantName.toUpperCase() !== 'ΝΕΟΣ ΕΝΟΙΚΙΑΣΤΗΣ') {
-                nameEl.value = tenantName;
-            }
-            onbGate.style.display = 'block';
-        } else {
-            if (onbGate) onbGate.style.display = 'none';
-            if (authGate) authGate.style.display = 'block';
-        }
+        // Υπάρχων / ολοκληρωμένος ενοικιαστής -> φόρμα Email + Κωδικός
+        if (authGate) authGate.style.setProperty('display', 'block', 'important');
     } catch (err) {
         const msg = err?.message || 'Μη έγκυρο κλειδί πρόσβασης.';
         const isQuotaExhausted = /όριο χρήσεων|limit|exhausted|max.?uses/i.test(msg);

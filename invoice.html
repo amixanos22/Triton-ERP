@@ -5375,6 +5375,141 @@ document.addEventListener("DOMContentLoaded", () => {
     setCurrentDateTimeIfEmpty();
   }
 </script>
+
+   <!-- πελατες -  υποκαταστηματα -->
+
+   <script>
+(() => {
+  if (window.__tritonFormHydratorBound) return;
+  window.__tritonFormHydratorBound = true;
+
+  const SUPABASE_URL = "https://pizzmcznytsfqlxnttbv.supabase.co";
+  const BASE_REST = `${SUPABASE_URL}/rest/v1`;
+  let running = false;
+
+  const getToken = () => {
+    try {
+      const raw = localStorage.getItem("sb-pizzmcznytsfqlxnttbv-auth-token");
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed?.access_token || parsed?.currentSession?.access_token || "";
+    } catch {
+      return "";
+    }
+  };
+
+  const getTenantId = () =>
+    (
+      window.TRITON_DIRECT?.getActiveTenantId?.() ||
+      sessionStorage.getItem("active_tenant_id") ||
+      sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
+      localStorage.getItem("triton_active_tenant_id") ||
+      localStorage.getItem("active_tenant_id") ||
+      localStorage.getItem("triton_tenant_id") ||
+      ""
+    ).trim();
+
+  const getApikey = () =>
+    window.SUPABASE_ANON_KEY ||
+    window.supabaseClient?.supabaseKey ||
+    window.supabaseClient?.auth?.headers?.apikey ||
+    "";
+
+  async function hydrateTritonLists(forcedTenantId = "") {
+    if (running) return;
+    running = true;
+    try {
+      const tenantId = (forcedTenantId || getTenantId() || "").trim();
+      const token = getToken();
+      const apikey = getApikey();
+      if (!tenantId || !token || !apikey) return;
+
+      window.currentTenantId = tenantId;
+      window.activeTenantId = tenantId;
+      window.TRITON_TENANT_ID = tenantId;
+      sessionStorage.setItem("active_tenant_id", tenantId);
+
+      const headers = { apikey, Authorization: `Bearer ${token}` };
+
+      const [custRes, brRes] = await Promise.all([
+        fetch(`${BASE_REST}/customers?select=*&tenant_id=eq.${encodeURIComponent(tenantId)}&order=name.asc`, { headers }),
+        fetch(`${BASE_REST}/customer_branches?select=*&order=id.asc`, { headers })
+      ]);
+
+      const customers = custRes.ok ? await custRes.json() : [];
+      const branches = brRes.ok ? await brRes.json() : [];
+
+      window.__tritonCustomers = customers;
+      window.__tritonBranches = branches;
+
+      const dl = document.getElementById("customersList");
+      if (dl) {
+        dl.innerHTML = "";
+        for (const c of customers) {
+          const opt = document.createElement("option");
+          opt.value = c.name || "";
+          opt.dataset.id = c.id;
+          dl.appendChild(opt);
+        }
+      }
+
+      const branchCustSel = document.getElementById("branchCustomerSelect");
+      if (branchCustSel) {
+        const prev = branchCustSel.value;
+        branchCustSel.innerHTML = "";
+        const ph = document.createElement("option");
+        ph.value = "";
+        ph.textContent = "Επιλέξτε πελάτη...";
+        branchCustSel.appendChild(ph);
+        for (const c of customers) {
+          const opt = document.createElement("option");
+          opt.value = c.id;
+          opt.textContent = c.name || c.id;
+          branchCustSel.appendChild(opt);
+        }
+        if (prev) branchCustSel.value = prev;
+      }
+
+      const tblBranchSel = document.getElementById("tblBranchSelect");
+      if (tblBranchSel) {
+        const prev = tblBranchSel.value;
+        tblBranchSel.innerHTML = "";
+        const ph = document.createElement("option");
+        ph.value = "";
+        ph.textContent = "Όλα τα υποκαταστήματα";
+        tblBranchSel.appendChild(ph);
+        for (const b of branches) {
+          const opt = document.createElement("option");
+          opt.value = b.id;
+          opt.textContent = b.name || b.branch_name || b.code || b.id;
+          tblBranchSel.appendChild(opt);
+        }
+        if (prev) tblBranchSel.value = prev;
+      }
+
+      window.dispatchEvent(new CustomEvent("triton:tenant-ready", { detail: { tenantId, customers, branches } }));
+    } finally {
+      running = false;
+    }
+  }
+
+  window.hydrateTritonLists = hydrateTritonLists;
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => hydrateTritonLists(), { once: true });
+  } else {
+    hydrateTritonLists();
+  }
+
+  window.addEventListener("message", (ev) => {
+    const t = ev?.data?.tenant_id || ev?.data?.tenantId;
+    if (t) hydrateTritonLists(String(t));
+  });
+
+  window.addEventListener("storage", (ev) => {
+    if (!ev.key || /tenant|auth/i.test(ev.key)) hydrateTritonLists();
+  });
+})();
+</script>
 </body>
 </html>
 

@@ -1974,12 +1974,14 @@ window.unlockTriton = async function () {
         clearAttemptState();
         if (inputEl) inputEl.disabled = false;
 
-        const tenantId = String(row.tenant_id || row.tenantId || '').trim();
+       const tenantId = String(row.tenant_id || row.tenantId || '').trim();
         const tenantName = String(row.tenant_name || row.company_name || '').trim();
 
         const completedRaw = row.onboarding_completed;
         const isCompletedTenant =
-            (completedRaw === true || completedRaw === 1 || String(completedRaw).toLowerCase() === 'true') &&
+            (completedRaw === true ||
+                completedRaw === 1 ||
+                String(completedRaw).toLowerCase() === 'true') &&
             Boolean(tenantId);
 
         if (errEl) errEl.style.display = 'none';

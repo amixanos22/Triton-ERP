@@ -2138,7 +2138,119 @@ window.backToMasterGate = function() {
 
  const EXTERNAL_ONBOARDING_URL = 'https://logintriton.blogspot.com/';
 
- // Υπάρχων / ολοκληρωμένος ενοικιαστής -> φόρμα Email + Κωδικός
+  const EXTERNAL_ONBOARDING_URL = 'https://logintriton.blogspot.com/';
+const MAX_KEY_ATTEMPTS = 3;
+const LOCK_MS = 10 * 60 * 1000;
+const ATTEMPTS_KEY = 'triton_key_attempts_v1';
+const INVITE_CODE_KEY = window.TRITON_INVITE_CODE_KEY || 'triton_invite_code';
+
+function readAttemptState() {
+    try {
+        const raw = sessionStorage.getItem(ATTEMPTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (!parsed || typeof parsed !== 'object') return { count: 0, lockUntil: 0 };
+        return {
+            count: Number(parsed.count) || 0,
+            lockUntil: Number(parsed.lockUntil) || 0
+        };
+    } catch (_) {
+        return { count: 0, lockUntil: 0 };
+    }
+}
+
+function writeAttemptState(state) {
+    try {
+        sessionStorage.setItem(ATTEMPTS_KEY, JSON.stringify(state));
+    } catch (_) {}
+}
+
+function clearAttemptState() {
+    try {
+        sessionStorage.removeItem(ATTEMPTS_KEY);
+    } catch (_) {}
+}
+
+window.unlockTriton = async function () {
+    const inputEl = document.getElementById('masterKey');
+    const code = (inputEl?.value || '').trim();
+    const errEl = document.getElementById('unlockError');
+    const masterGate = document.getElementById('masterGate');
+    const authGate = document.getElementById('authGate');
+
+    const now = Date.now();
+    const state = readAttemptState();
+    if (state.lockUntil && now < state.lockUntil) {
+        const minsLeft = Math.ceil((state.lockUntil - now) / 60000);
+        const lockedMsg = `Κλειδώθηκε για 10 λεπτά (3/3 αποτυχημένες προσπάθειες).`;
+        if (inputEl) inputEl.disabled = true;
+        if (errEl) {
+            errEl.textContent = '❌ ' + lockedMsg;
+            errEl.style.display = 'block';
+        }
+        alert('🔱 ' + lockedMsg);
+        return;
+    }
+
+    if (!code) {
+        if (errEl) {
+            errEl.textContent = '❌ Εισάγετε κωδικό ενοικίασης.';
+            errEl.style.display = 'block';
+        }
+        return;
+    }
+
+    try {
+        const data = await tritonApi('/auth/invite/redeem', {
+            method: 'POST',
+            body: JSON.stringify({ code })
+        });
+        const row = Array.isArray(data) ? data[0] : (data?.data || data);
+
+        if (!row || row.valid === false) {
+            throw new Error(row?.message || 'Μη έγκυρο κλειδί πρόσβασης.');
+        }
+
+        clearAttemptState();
+        if (inputEl) inputEl.disabled = false;
+
+        const tenantId = String(row.tenant_id || row.tenantId || '').trim();
+        const tenantName = String(row.tenant_name || row.company_name || '').trim();
+
+        const completedRaw = row.onboarding_completed;
+        const isCompletedTenant =
+            (completedRaw === true || completedRaw === 1 || String(completedRaw).toLowerCase() === 'true') &&
+            Boolean(tenantId);
+
+        if (errEl) errEl.style.display = 'none';
+        if (masterGate) masterGate.style.setProperty('display', 'none', 'important');
+
+        try {
+            sessionStorage.setItem(INVITE_CODE_KEY, code);
+            if (tenantId) {
+                sessionStorage.setItem('TRITON_ACTIVE_TENANT', tenantId);
+                localStorage.setItem('triton_tenant_id', tenantId);
+                localStorage.setItem('triton_active_tenant_id', tenantId);
+                localStorage.setItem('active_tenant_id', tenantId);
+                if (tenantName) {
+                    localStorage.setItem('triton_tenant_name', tenantName);
+                }
+            }
+            if (!isCompletedTenant) {
+                localStorage.setItem('triton_pending_onboarding', '1');
+            } else {
+                localStorage.removeItem('triton_pending_onboarding');
+            }
+        } catch (_) {}
+
+        if (!isCompletedTenant) {
+            if (authGate) authGate.style.setProperty('display', 'none', 'important');
+            const url = new URL(EXTERNAL_ONBOARDING_URL);
+            if (tenantId) url.searchParams.set('tenant_id', tenantId);
+            url.searchParams.set('code', code);
+            window.location.href = url.toString();
+            return;
+        }
+
         if (authGate) authGate.style.setProperty('display', 'block', 'important');
     } catch (err) {
         console.error('[unlockTriton]', err);

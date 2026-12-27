@@ -1988,7 +1988,7 @@ window.backToMasterGate = function() {
 };
 
 // Επικυρώνει τον κωδικό πρόσκλησης/ενοικίασης μέσω API και ανοίγει onboarding ή login gate.
-window.unlockTriton = async function() {
+ window.unlockTriton = async function () {
     const code = (document.getElementById('masterKey')?.value || '').trim();
     const errEl = document.getElementById('unlockError');
     const masterGate = document.getElementById('masterGate');
@@ -2014,17 +2014,43 @@ window.unlockTriton = async function() {
             throw new Error(row?.message || 'Μη έγκυρο κλειδί πρόσβασης.');
         }
 
+        const tenantId = String(row.tenant_id || row.tenantId || '').trim();
+        const tenantName = String(row.tenant_name || row.company_name || '').trim();
+
         if (errEl) errEl.style.display = 'none';
         if (masterGate) masterGate.style.display = 'none';
 
-        sessionStorage.setItem(window.TRITON_INVITE_CODE_KEY, code);
-        setTritonTenantContext(row.tenant_id, row.tenant_name || '');
+        try {
+            sessionStorage.setItem(TRITON_INVITE_CODE_KEY, code);
+        } catch (_) {}
 
-        if (row.needs_onboarding && onbGate) {
+        if (typeof setTritonTenantContext === 'function') {
+            setTritonTenantContext(tenantId, tenantName);
+        }
+
+        if (tenantId) {
+            try {
+                sessionStorage.setItem('TRITON_ACTIVE_TENANT', tenantId);
+                localStorage.setItem('triton_tenant_id', tenantId);
+                localStorage.setItem('triton_active_tenant_id', tenantId);
+                localStorage.setItem('active_tenant_id', tenantId);
+                if (tenantName) {
+                    localStorage.setItem('triton_tenant_name', tenantName);
+                }
+            } catch (_) {}
+        }
+
+        const isNewTenant =
+            Boolean(row.needs_onboarding) ||
+            row.onboarding_completed === false ||
+            !tenantId ||
+            tenantName.toUpperCase() === 'ΝΕΟΣ ΕΝΟΙΚΙΑΣΤΗΣ';
+
+        if (isNewTenant && onbGate) {
             if (authGate) authGate.style.display = 'none';
             const nameEl = document.getElementById('onbCompanyName');
-            if (nameEl && row.tenant_name && row.tenant_name !== 'ΝΕΟΣ ΕΝΟΙΚΙΑΣΤΗΣ') {
-                nameEl.value = row.tenant_name;
+            if (nameEl && tenantName && tenantName.toUpperCase() !== 'ΝΕΟΣ ΕΝΟΙΚΙΑΣΤΗΣ') {
+                nameEl.value = tenantName;
             }
             onbGate.style.display = 'block';
         } else {
@@ -2036,6 +2062,7 @@ window.unlockTriton = async function() {
             errEl.textContent = '❌ ' + (err?.message || 'Μη έγκυρο κλειδί πρόσβασης.');
             errEl.style.display = 'block';
         }
+        alert('🔱 Λάθος Master Key.');
     }
 };
 // Αποθηκεύει τα στοιχεία onboarding του νέου tenant στο API, ενημερώνει το context και περνάει στο login gate.

@@ -1204,27 +1204,84 @@ async function checkTritonContractStatus() {
 const BIZ_SETTINGS_KEY = 'bizSettings';
 
 // Διαβάζει με ασφάλεια τις αποθηκευμένες ρυθμίσεις επιχείρησης ως αντικείμενο.
+const INVOICE_ORIGIN = 'https://triton-erp.vercel.app';
+const LOGO_BUCKET = 'logos'; // Άλλαξέ το αν το bucket σου στο Supabase Storage έχει άλλο όνομα.
+
+// Τίτλος: Ασφαλής εύρεση Supabase client
+// Τι κάνει: Επιστρέφει τον ενεργό client του Supabase χωρίς να σκάει αν δεν έχει φορτωθεί ακόμα.
+function getSupabaseClientSafe() {
+    return window.sb || (typeof window.getSbClient === 'function' ? window.getSbClient() : null);
+}
+
+// Τίτλος: Κατασκευή URL λογοτύπου
+// Τι κάνει: Μετατρέπει το rawLogo (path αποθήκευσης, base64 ή URL) σε πλήρες URL εικόνας για το <img>.
+function buildLogoUrl(rawLogo, supabaseUrl) {
+    if (!rawLogo) return '';
+    const val = String(rawLogo).trim();
+    if (/^(https?:|data:|blob:)/i.test(val)) return val;
+
+    const sb = getSupabaseClientSafe();
+    const cleanPath = val.replace(/^\/+/, '');
+    if (sb?.storage?.from) {
+        const { data } = sb.storage.from(LOGO_BUCKET).getPublicUrl(cleanPath);
+        if (data?.publicUrl) return data.publicUrl;
+    }
+    if (supabaseUrl) {
+        return `${String(supabaseUrl).replace(/\/+$/, '')}/storage/v1/object/public/${LOGO_BUCKET}/${cleanPath}`;
+    }
+    return '';
+}
+
+// Τίτλος: Ανάγνωση & ένωση ρυθμίσεων tenant
+// Τι κάνει: Συγχωνεύει τα τοπικά κλειδιά ρυθμίσεων και κανονικοποιεί τα πεδία εταιρείας και λογοτύπου.
 function getSavedBizSettings() {
     const tid = localStorage.getItem('triton_active_tenant_id') || '';
     const candidates = [
-        tid ? `triton_biz_settings_${tid}` : '',
-        tid ? `triton_tenant_profile_${tid}` : '',
-        'triton_tenant_profile',
         'bizSettings',
-        'triton_settings'
+        'triton_settings',
+        'triton_tenant_profile',
+        tid ? `triton_tenant_profile_${tid}` : '',
+        tid ? `triton_biz_settings_${tid}` : ''
     ].filter(Boolean);
 
+    const merged = {};
     for (const key of candidates) {
         const raw = localStorage.getItem(key);
         if (!raw) continue;
         try {
             const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') return parsed;
+            if (parsed && typeof parsed === 'object') {
+                Object.assign(merged, parsed);
+            }
         } catch (_) {}
     }
-    return {};
+
+    const sbUrl = window.__SUPABASE_URL__ || '';
+    const rawLogo = merged.logo_url || merged.rawLogo || merged.logo || '';
+    merged.logo_url = buildLogoUrl(rawLogo, sbUrl);
+
+    if (!merged.company_name && merged.companyName) merged.company_name = merged.companyName;
+    if (!merged.vat_number && merged.afm) merged.vat_number = merged.afm;
+    if (!merged.tax_office && merged.doy) merged.tax_office = merged.doy;
+
+    return merged;
 }
 
+// Τίτλος: Αποστολή branding στο iframe τιμολογίου
+// Τι κάνει: Στέλνει τα στοιχεία εταιρείας και το logo_url στο cross-origin invoice.html μέσω postMessage.
+function pushTenantToInvoiceIframe(iframeEl) {
+    const iframe = iframeEl || document.querySelector('iframe[src*="invoice"]');
+    if (!iframe?.contentWindow) return;
+
+    const tenant = getSavedBizSettings();
+    iframe.contentWindow.postMessage(
+        { type: 'TRITON_TENANT_UPDATE', tenant },
+        INVOICE_ORIGIN
+    );
+}
+
+// Τίτλος: Άνοιγμα modal ρυθμίσεων
+// Τι κάνει: Εμφανίζει το #settingsModal στην κορυφή και γεμίζει τα πεδία του tenant αν υπάρχει ο loader.
 async function openSettings() {
     const modal = document.getElementById('settingsModal');
     if (!modal) {
@@ -1243,6 +1300,8 @@ async function openSettings() {
 
 window.openTenantProfileModal = openSettings;
 
+// Τίτλος: Κλείσιμο modal & συγχρονισμός iframe
+// Τι κάνει: Κλείνει το modal και, αν έγιναν αλλαγές, κάνει reload και ξαναστέλνει branding στο ανοιχτό iframe.
 function closeSettings() {
     const modal = document.getElementById('settingsModal');
     if (modal) {
@@ -1252,6 +1311,12 @@ function closeSettings() {
 
     const activeIframe = document.querySelector('iframe[src]');
     if (activeIframe && window.__TRITON_TENANT_UPDATED__ === true) {
+        const onLoaded = () => {
+            activeIframe.removeEventListener('load', onLoaded);
+            pushTenantToInvoiceIframe(activeIframe);
+        };
+        activeIframe.addEventListener('load', onLoaded);
+
         try {
             activeIframe.contentWindow.location.reload();
         } catch (_) {

@@ -1,4 +1,4 @@
-          <!DOCTYPE html>
+            <!DOCTYPE html>
 <html lang="el">
 <head>
   
@@ -2332,14 +2332,14 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
    const safeTitleAttr = safeTitle.replace(/'/g, '&#39;');
 
     win.innerHTML = `
-        <div class="win-header">
-            <span>🔱 ${safeTitle}</span>
-            <div style="display:flex; gap:15px; align-items:center;">
-                <span class="win-refresh-btn" style="cursor:pointer;">🔄</span>
-                <span onclick="minimizeWindow('${winId}', '${safeTitleAttr}')" style="cursor:pointer;">_</span>
-                <span onclick="document.getElementById('${winId}').remove()" style="cursor:pointer; font-size:22px;">×</span>
-            </div>
-        </div>
+       <div class="win-header">
+    <span>${safeTitle}</span>
+    <div style="display:flex; gap:15px; align-items:center;">
+        <span onclick="const f = this.closest('.floating-window').querySelector('iframe'); f.src = f.src;" style="cursor:pointer;">🔄</span>
+        <span onclick="minimizeWindow('${winId}', '${safeTitleAttr}')" style="cursor:pointer;">_</span>
+        <span onclick="document.getElementById('${winId}').remove()" style="cursor:pointer; font-size:22px;">×</span>
+    </div>
+</div>
         <iframe src="${escapeTritonHtml(url)}" style="flex:1; border:none; width:100%; height:100%; background:#f8fafc;"></iframe>
     `;
 
@@ -2407,7 +2407,7 @@ window.minimizeWindow = function(winId, title) {
         win.style.display = 'none';
         const tab = document.createElement('div');
         tab.className = 'taskbar-tab';
-        tab.innerHTML = `💠 ${escapeTritonHtml(title)}`;
+        tab.textContent = String(title || '');
         tab.onclick = () => {
             win.style.display = 'flex';
             bringToFront(win);

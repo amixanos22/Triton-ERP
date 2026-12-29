@@ -2296,17 +2296,17 @@ window.refreshTritonDashboard = function() {
             : '<li style="color:#10b981; font-weight:bold; padding:10px;">✅ Αποθέματα ΟΚ</li>';
     }
 };
-// ==========================================
-// 🔱 4. WINDOW ENGINE (Η "ΜΗΧΑΝΗ" ΣΟΥ)
+ // ==========================================
+// 4. WINDOW ENGINE (Η "ΜΗΧΑΝΗ" ΣΟΥ)
 // ==========================================
 // Μετατρέπει ειδικούς χαρακτήρες HTML ώστε τίτλοι και URLs να μπαίνουν με ασφάλεια στο DOM.
 function escapeTritonHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, (m) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
+        '&': '&',
+        '<': '<',
+        '>': '>',
+        '"': '"',
+        "'": '''
     }[m]));
 }
 
@@ -2323,7 +2323,7 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
     win.className = 'floating-window';
     win.id = winId;
 
-   const winW = Math.min(w, window.innerWidth - 32);
+    const winW = Math.min(w, window.innerWidth - 32);
     const winH = Math.min(h, window.innerHeight - 32);
     const left = Math.max(16, (window.innerWidth - winW) / 2);
     const top = Math.max(16, (window.innerHeight - winH) / 2);
@@ -2410,9 +2410,13 @@ window.minimizeWindow = function(winId, title) {
     const win = document.getElementById(winId);
     if (win) {
         win.style.display = 'none';
+        const cleanTitle = String(title || '')
+            .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
         const tab = document.createElement('div');
         tab.className = 'taskbar-tab';
-        tab.textContent = String(title || '');
+        tab.textContent = cleanTitle;
         tab.onclick = () => {
             win.style.display = 'flex';
             bringToFront(win);

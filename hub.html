@@ -1003,10 +1003,8 @@ async function checkTritonContractStatus() {
         <a href="javascript:void(0)" onclick="createNewWindow('pliromi.html', '💸 Απόδειξη Πληρωμής', 600, 500)" class="submenu-item translate" data-el="Πληρωμή" data-en="Payment">Πληρωμή</a>
     </div>
 </div>
-      
-
-    <a href="javascript:void(0)" onclick="createNewWindow('customers.html', 'Πελάτες', 1000, 700)" class="nav-item">
-               
+         
+        <a href="javascript:void(0)" onclick="createNewWindow('customers.html', 'Πελάτες', 1000, 700)" class="nav-item">         
     <span class="triton-nav-badge"><img src="assets/triton-logo-badge.png" alt="TRITON"></span>
     <span class="translate" data-el="Πελάτες" data-en="Customers">Πελάτες</span>
 </a>
@@ -2325,24 +2323,28 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
     win.className = 'floating-window';
     win.id = winId;
 
-    const winW = Math.min(w, window.innerWidth - 32);
+   const winW = Math.min(w, window.innerWidth - 32);
     const winH = Math.min(h, window.innerHeight - 32);
     const left = Math.max(16, (window.innerWidth - winW) / 2);
     const top = Math.max(16, (window.innerHeight - winH) / 2);
     win.style.cssText += `top:${top}px; left:${left}px; width:${winW}px; height:${winH}px;`;
 
-    const safeTitle = escapeTritonHtml(title);
-   const safeTitleAttr = safeTitle.replace(/'/g, '&#39;');
+    const cleanTitle = String(title || '')
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim() || 'Triton Module';
+    const safeTitle = escapeTritonHtml(cleanTitle);
+    const safeTitleAttr = safeTitle.replace(/'/g, ''');
 
     win.innerHTML = `
-       <div class="win-header">
-    <span>${safeTitle}</span>
-    <div style="display:flex; gap:15px; align-items:center;">
-        <span onclick="const f = this.closest('.floating-window').querySelector('iframe'); f.src = f.src;" style="cursor:pointer;">🔄</span>
-        <span onclick="minimizeWindow('${winId}', '${safeTitleAttr}')" style="cursor:pointer;">_</span>
-        <span onclick="document.getElementById('${winId}').remove()" style="cursor:pointer; font-size:22px;">×</span>
-    </div>
-</div>
+        <div class="win-header">
+            <span>${safeTitle}</span>
+            <div style="display:flex; gap:15px; align-items:center;">
+                <span class="win-refresh-btn" onclick="const f = this.closest('.floating-window').querySelector('iframe'); f.src = f.src;" style="cursor:pointer;" title="Ανανέωση">🔄</span>
+                <span onclick="minimizeWindow('${winId}', '${safeTitleAttr}')" style="cursor:pointer;" title="Ελαχιστοποίηση">_</span>
+                <span onclick="document.getElementById('${winId}').remove()" style="cursor:pointer; font-size:22px;" title="Κλείσιμο">×</span>
+            </div>
+        </div>
         <iframe src="${escapeTritonHtml(url)}" style="flex:1; border:none; width:100%; height:100%; background:#f8fafc;"></iframe>
     `;
 

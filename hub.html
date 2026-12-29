@@ -2331,15 +2331,15 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
     const safeTitle = escapeTritonHtml(title);
    const safeTitleAttr = safeTitle.replace(/'/g, '&#39;');
 
-    win.innerHTML = `
-       <div class="win-header">
-    <span>${safeTitle}</span>
-    <div style="display:flex; gap:15px; align-items:center;">
-        <span onclick="const f = this.closest('.floating-window').querySelector('iframe'); f.src = f.src;" style="cursor:pointer;">🔄</span>
-        <span onclick="minimizeWindow('${winId}', '${safeTitleAttr}')" style="cursor:pointer;">_</span>
-        <span onclick="document.getElementById('${winId}').remove()" style="cursor:pointer; font-size:22px;">×</span>
-    </div>
-</div>
+  win.innerHTML = `
+        <div class="win-header">
+            <span></span>
+            <div style="display:flex; gap:15px; align-items:center; margin-left:auto;">
+                <span onclick="const f = this.closest('.floating-window').querySelector('iframe'); f.src = f.src;" style="cursor:pointer;" title="Ανανέωση">🔄</span>
+                <span onclick="minimizeWindow('${winId}', '${safeTitleAttr}')" style="cursor:pointer;" title="Ελαχιστοποίηση">_</span>
+                <span onclick="document.getElementById('${winId}').remove()" style="cursor:pointer; font-size:22px;" title="Κλείσιμο">×</span>
+            </div>
+        </div>
         <iframe src="${escapeTritonHtml(url)}" style="flex:1; border:none; width:100%; height:100%; background:#f8fafc;"></iframe>
     `;
 

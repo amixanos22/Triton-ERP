@@ -1004,20 +1004,18 @@ async function checkTritonContractStatus() {
     </div>
 </div>
          
-        <a href="javascript:void(0)" onclick="createNewWindow('customers.html', 'Πελάτες', 1000, 700)" class="nav-item">         
-    <span class="triton-nav-badge"><img src="assets/triton-logo-badge.png" alt="TRITON"></span>
-    <span class="translate" data-el="Πελάτες" data-en="Customers">Πελάτες</span>
-</a>
-
-<a href="javascript:void(0)" onclick="createNewWindow('suppliers.html', 'Προμηθευτές', 1000, 700)" class="nav-item">
-    <span class="triton-nav-badge"><img src="assets/triton-logo-badge.png" alt="TRITON"></span>
+       <a href="javascript:void(0)" onclick="createNewWindow('customers.html', '🛸 Πελάτες', 1000, 700)" class="nav-item">
+            <span>🛸</span> 
+            <span class="translate" data-el="Πελάτες" data-en="Customers">Πελάτες</span>
+        </a>
+      <a href="javascript:void(0)" onclick="createNewWindow('suppliers.html', '🏛️ Προμηθευτές', 1000, 700)" class="nav-item">
+    <span>🏛️</span> 
     <span class="translate" data-el="Προμηθευτές" data-en="Suppliers">Προμηθευτές</span>
 </a>
-
-<a href="javascript:void(0)" onclick="createNewWindow('Inventory.html', 'Αποθήκη Cloud', 1200, 800)" class="nav-item" style="position: relative;">
-    <span class="triton-nav-badge"><img src="assets/triton-logo-badge.png" alt="TRITON"></span>
+<a href="javascript:void(0)" onclick="createNewWindow('Inventory.html', '📦 Αποθήκη Cloud', 1200, 800)" class="nav-item" style="position: relative;">
+    <span>📦</span> 
     <span class="translate" data-el="Αποθήκη" data-en="Inventory">Αποθήκη</span>
-
+    
     <span id="lowStockBadge" style="display: none; position: absolute; top: 5px; right: 5px; background: #ef4444; color: white; border-radius: 50%; padding: 2px 6px; font-size: 10px; font-weight: bold; border: 2px solid white;">
         0
     </span>
@@ -2334,7 +2332,7 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
         .replace(/\s{2,}/g, ' ')
         .trim() || 'Triton Module';
     const safeTitle = escapeTritonHtml(cleanTitle);
-    const safeTitleAttr = safeTitle.replace(/'/g, ''');
+ const safeTitleAttr = safeTitle.replace(/'/g, '&#39;');
 
     win.innerHTML = `
         <div class="win-header">

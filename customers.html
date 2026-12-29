@@ -24,19 +24,25 @@
         }
 
         .header {
-            background: var(--triton-dark);
-            color: white;
-            padding: 15px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            flex-wrap: wrap;
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-            border-bottom: 4px solid var(--triton-blue);
-        }
+    background: var(--triton-dark);
+    color: white;
+    padding: 15px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    border-bottom: 4px solid var(--triton-blue);
+}
+
+.header h1 {
+    margin: 0;
+    font-family: 'Arsenica Trial', 'Arsenica', Georgia, 'Times New Roman', serif;
+    letter-spacing: 0.06em;
+}
 
         .container {
             padding: 20px;
@@ -250,8 +256,14 @@
 </head>
 <body>
 
-<div class="header">
-    <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+<div class="header" style="position:relative;">
+    <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <img
+            id="tritonHeaderLogo"
+            src="https://i.postimg.cc/vBbsbW5n/Untitled-2.jpg"
+            alt="TRITON"
+            style="height:72px; width:auto; object-fit:contain; display:block;"
+        >
         <h1 style="margin:0;">
             <span style="color:white;">TRI</span><span style="color:#00b4d8;">TON</span>
             <span style="font-weight:100; color:#cbd5e1;">ERP</span>
@@ -260,7 +272,12 @@
             <small>ΣΥΝΟΛΟ:</small> <span id="grandTotal" style="font-weight:900;">0,00 €</span>
         </div>
     </div>
-    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+
+    <span id="pageTitle" style="position:absolute; left:50%; transform:translateX(-50%); color:white; font-size:1.25rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; white-space:nowrap; pointer-events:none;">
+        ΦΟΡΜΑ ΠΕΛΑΤΩΝ
+    </span>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
         <input type="text" id="custSearch" onkeyup="window.filter()" placeholder="🔍 Αναζήτηση..." style="width:260px; border:none; padding:10px; border-radius:8px;">
         <button type="button" class="btn btn-success" onclick="window.openAddCustomerModal()">+ ΝΕΟΣ ΠΕΛΑΤΗΣ</button>
     </div>

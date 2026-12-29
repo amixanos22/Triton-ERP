@@ -1003,8 +1003,9 @@ async function checkTritonContractStatus() {
         <a href="javascript:void(0)" onclick="createNewWindow('pliromi.html', '💸 Απόδειξη Πληρωμής', 600, 500)" class="submenu-item translate" data-el="Πληρωμή" data-en="Payment">Πληρωμή</a>
     </div>
 </div>
-         
-       <a href="javascript:void(0)" onclick="createNewWindow('customers.html', '🛸 Πελάτες', 1000, 700)" class="nav-item">
+      
+
+        <a href="javascript:void(0)" onclick="createNewWindow('customers.html', '🛸 Πελάτες', 1000, 700)" class="nav-item">
             <span>🛸</span> 
             <span class="translate" data-el="Πελάτες" data-en="Customers">Πελάτες</span>
         </a>
@@ -2294,11 +2295,11 @@ window.refreshTritonDashboard = function() {
             : '<li style="color:#10b981; font-weight:bold; padding:10px;">✅ Αποθέματα ΟΚ</li>';
     }
 };
- // ==========================================
-// 4. WINDOW ENGINE (Η "ΜΗΧΑΝΗ" ΣΟΥ)
+// ==========================================
+// 🔱 4. WINDOW ENGINE (Η "ΜΗΧΑΝΗ" ΣΟΥ)
 // ==========================================
 // Μετατρέπει ειδικούς χαρακτήρες HTML ώστε τίτλοι και URLs να μπαίνουν με ασφάλεια στο DOM.
- function escapeTritonHtml(str) {
+function escapeTritonHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, (m) => ({
         '&': '&amp;',
         '<': '&lt;',
@@ -2327,22 +2328,18 @@ window.createNewWindow = function(url, title = 'Triton Module', w = 1300, h = 85
     const top = Math.max(16, (window.innerHeight - winH) / 2);
     win.style.cssText += `top:${top}px; left:${left}px; width:${winW}px; height:${winH}px;`;
 
-    const cleanTitle = String(title || '')
-        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
-        .replace(/\s{2,}/g, ' ')
-        .trim() || 'Triton Module';
-    const safeTitle = escapeTritonHtml(cleanTitle);
- const safeTitleAttr = safeTitle.replace(/'/g, '&#39;');
+    const safeTitle = escapeTritonHtml(title);
+   const safeTitleAttr = safeTitle.replace(/'/g, '&#39;');
 
     win.innerHTML = `
-        <div class="win-header">
-            <span>${safeTitle}</span>
-            <div style="display:flex; gap:15px; align-items:center;">
-                <span class="win-refresh-btn" onclick="const f = this.closest('.floating-window').querySelector('iframe'); f.src = f.src;" style="cursor:pointer;" title="Ανανέωση">🔄</span>
-                <span onclick="minimizeWindow('${winId}', '${safeTitleAttr}')" style="cursor:pointer;" title="Ελαχιστοποίηση">_</span>
-                <span onclick="document.getElementById('${winId}').remove()" style="cursor:pointer; font-size:22px;" title="Κλείσιμο">×</span>
-            </div>
-        </div>
+       <div class="win-header">
+    <span>${safeTitle}</span>
+    <div style="display:flex; gap:15px; align-items:center;">
+        <span onclick="const f = this.closest('.floating-window').querySelector('iframe'); f.src = f.src;" style="cursor:pointer;">🔄</span>
+        <span onclick="minimizeWindow('${winId}', '${safeTitleAttr}')" style="cursor:pointer;">_</span>
+        <span onclick="document.getElementById('${winId}').remove()" style="cursor:pointer; font-size:22px;">×</span>
+    </div>
+</div>
         <iframe src="${escapeTritonHtml(url)}" style="flex:1; border:none; width:100%; height:100%; background:#f8fafc;"></iframe>
     `;
 
@@ -2408,13 +2405,9 @@ window.minimizeWindow = function(winId, title) {
     const win = document.getElementById(winId);
     if (win) {
         win.style.display = 'none';
-        const cleanTitle = String(title || '')
-            .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
-            .replace(/\s{2,}/g, ' ')
-            .trim();
         const tab = document.createElement('div');
         tab.className = 'taskbar-tab';
-        tab.textContent = cleanTitle;
+        tab.textContent = String(title || '');
         tab.onclick = () => {
             win.style.display = 'flex';
             bringToFront(win);
@@ -2435,7 +2428,8 @@ function bringToFront(el) {
     el.style.zIndex = '10015';
 }
 // ==========================================
-// 🛸 5. NAVIGATION & BACKUP
+// ==========================================
+// 5. NAVIGATION & BACKUP
 // ==========================================
 window.openInvoiceModal   = () => createNewWindow('invoice.html', 'Έκδοση Τιμολογίου', 1350, 900);
 window.openCustomerModal  = () => createNewWindow('customers.html', 'Πελάτες', 1200, 800);

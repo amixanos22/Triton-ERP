@@ -1,4 +1,4 @@
-     <!DOCTYPE html>
+       <!DOCTYPE html>
 <html lang="el">
 <head>
     <meta charset="UTF-8">
@@ -4806,6 +4806,45 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 })();
 </script>
+  <script>
   
+  window.TRITON_OPEN_BRANCH_LEDGER = async function (e, explicitCustomerId, explicitTenantId) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+
+  const custId =
+    explicitCustomerId ||
+    e?.currentTarget?.dataset?.customerId ||
+    e?.target?.closest?.('[data-customer-id]')?.dataset?.customerId ||
+    undefined;
+
+  const tId =
+    explicitTenantId ||
+    e?.currentTarget?.dataset?.tenantId ||
+    undefined;
+
+  if (typeof window.openTritonLedgerModal === 'function') {
+    await window.openTritonLedgerModal(custId, tId);
+  } else if (typeof window.TRITON_OPEN_CUSTOMER_LEDGER === 'function') {
+    return window.TRITON_OPEN_CUSTOMER_LEDGER();
+  }
+
+  // Μετά το άνοιγμα, εστίασε / άνοιξε το φίλτρο υποκαταστήματος αν υπάρχει
+  setTimeout(() => {
+    const sel = document.getElementById('tlBranchFilter');
+    if (sel) {
+      sel.focus();
+      if (typeof window.TRITON_SYNC_BRANCH_FILTERS === 'function' && window.__tritonCurrentLedgerCustomer) {
+        window.TRITON_SYNC_BRANCH_FILTERS(window.__tritonCurrentLedgerCustomer);
+      }
+    }
+  }, 120);
+};
+ </script> 
+    
+    
+    
+    
+    
 </body>
 </html>

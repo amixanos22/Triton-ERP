@@ -1,4 +1,4 @@
-            <!DOCTYPE html>
+              <!DOCTYPE html>
 <html lang="el">
 <head>
   
@@ -2453,10 +2453,11 @@ window.downloadBackup = function() {
     a.click();
 };
 
- // ==========================================
+<script>
+// ==========================================
 // 🚀 6. STARTUP
 // ==========================================
-// Ελέγχει το session του tenant κατά το DOMContentLoaded, ρυθμίζει το login overlay και συγχρονίζει dashboard/iframe.
+// Ελέγχει τη συνεδρία του tenant κατά το DOMContentLoaded, ρυθμίζει το login overlay και συγχρονίζει dashboard/iframe.
 document.addEventListener('DOMContentLoaded', async () => {
     const savedTenantId =
         localStorage.getItem('triton_tenant_id') ||
@@ -2469,35 +2470,35 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.activeTenantId = savedTenantId;
     }
 
-    let hasValidSession = false;
-    let sessionTenantId = savedTenantId;
-    let sessionTenantName = localStorage.getItem('triton_tenant_name') || '';
+    const sessionTenantId = savedTenantId;
+    const sessionTenantName = localStorage.getItem('triton_tenant_name') || '';
 
+    const hasLocalFlag =
+        localStorage.getItem('triton_is_logged_in') === 'true' ||
+        localStorage.getItem('isLoggedIn') === 'true';
+
+    let hasSbSession = false;
     try {
-        const me = await tritonApi('/auth/session', { method: 'GET' });
-        hasValidSession = Boolean(me?.authenticated || me?.email || me?.user?.email);
-        sessionTenantId = me?.tenant_id || me?.activeTenantId || sessionTenantId;
-        sessionTenantName = me?.tenant_name || sessionTenantName;
+        const sb =
+            window.TRITON_DIRECT?.sb ||
+            window.TRITON_SUPABASE ||
+            window.supabaseClient ||
+            window.sb ||
+            null;
+        if (sb?.auth?.getSession) {
+            const { data } = await sb.auth.getSession();
+            hasSbSession = Boolean(data?.session);
+        }
+    } catch (_) {}
 
-        if (me?.logo_url) {
-            window.currentTenantLogoUrl = me.logo_url;
-        }
-        if (me?.profile && typeof me.profile === 'object') {
-            window.currentTenantProfile = Object.assign({}, window.currentTenantProfile || {}, me.profile);
-        }
+    const hasSbToken = Object.keys(localStorage).some(
+        (k) => k.startsWith('sb-') && k.endsWith('-auth-token') && localStorage.getItem(k)
+    );
 
-        if (sessionTenantId && typeof setTritonTenantContext === 'function') {
-            setTritonTenantContext(sessionTenantId, sessionTenantName);
-        }
-    } catch (err) {
-        console.warn('Session check fallback:', err);
-        const hasLocalFlag =
-            localStorage.getItem('triton_is_logged_in') === 'true' ||
-            localStorage.getItem('isLoggedIn') === 'true';
-        const hasSbToken = Object.keys(localStorage).some(
-            (k) => k.startsWith('sb-') && k.endsWith('-auth-token') && localStorage.getItem(k)
-        );
-        hasValidSession = Boolean(hasLocalFlag && hasSbToken && savedTenantId);
+    const hasValidSession = Boolean(hasLocalFlag && (hasSbSession || hasSbToken) && sessionTenantId);
+
+    if (sessionTenantId && typeof setTritonTenantContext === 'function') {
+        setTritonTenantContext(sessionTenantId, sessionTenantName);
     }
 
     const overlay = document.getElementById('loginOverlay');
@@ -2530,6 +2531,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         backToMasterGate();
     }
 });
+
 // Έλεγχος για το Popup στο Hub
 function checkHubReminder() {
     const today = new Date();
@@ -2552,6 +2554,7 @@ async function goToMetroAndRemind() {
 }
 
 window.addEventListener('DOMContentLoaded', checkHubReminder);
+
 window.toggleTritonDropdown = function(event) {
     if (event) event.stopPropagation();
     const dropdown = document.getElementById('quickAddDropdown');
@@ -2564,7 +2567,9 @@ document.addEventListener('click', function() {
     const dropdown = document.getElementById('quickAddDropdown');
     if (dropdown) dropdown.style.display = 'none';
 });
+
 if (typeof initMainChart === "function") initMainChart();
+
 // Καταγράφει ποια παράθυρα έχει σύρει ή πατήσει ο χρήστης ώστε να μη μετακινούνται ξανά αυτόματα.
 (function () {
     const draggedElements = new WeakSet();
@@ -2577,6 +2582,7 @@ if (typeof initMainChart === "function") initMainChart();
         }
     }, true);
 })();
+
 window.syncInvoiceIframe = function syncInvoiceIframe() {
     const frame = Array.from(document.querySelectorAll("iframe"))
         .find((f) => f.src && f.src.includes("invoice.html"));

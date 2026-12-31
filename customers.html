@@ -878,18 +878,55 @@
   function getTenantId() {
     var q = new URLSearchParams(window.location.search || "");
     var appEl = document.getElementById("triton-app");
+    var ledgerModal = document.getElementById("tritonLedgerModal");
+    var card = document.getElementById("tenantCompanyCard");
+    var sb = getSb();
+
     return cleanId(
       q.get("tenant") ||
       q.get("tenant_id") ||
       (window.TRITON_DIRECT && window.TRITON_DIRECT.getActiveTenantId && window.TRITON_DIRECT.getActiveTenantId()) ||
+      (window.TRITON_DIRECT && (window.TRITON_DIRECT.tenantId || window.TRITON_DIRECT.activeTenantId)) ||
       modal.dataset.tenantId ||
-      (appEl && appEl.dataset.tenantId) ||
+      (ledgerModal && ledgerModal.dataset && ledgerModal.dataset.tenantId) ||
+      (card && card.dataset && (card.dataset.tenantId || card.dataset.issuerId)) ||
+      (appEl && appEl.dataset && appEl.dataset.tenantId) ||
       window.TRITON_TENANT_ID ||
+      (sb && sb.tenantId) ||
       sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
       sessionStorage.getItem("active_tenant_id") ||
       localStorage.getItem("TRITON_TENANT_ID") ||
       localStorage.getItem("active_tenant_id")
     );
+  }
+
+  function resolveTenantIdAsync(cust) {
+    var direct = getTenantId();
+    if (direct) return Promise.resolve(direct);
+
+    if (typeof window.getTenantId === "function") {
+      try {
+        var g = cleanId(window.getTenantId());
+        if (g) return Promise.resolve(g);
+      } catch (_) {}
+    }
+
+    var cachedCust = (cust && cust.id && Array.isArray(window.allCustomersCache))
+      ? window.allCustomersCache.find(function (c) { return String(c.id) === String(cust.id); })
+      : null;
+
+    var fromCust = cleanId((cust && (cust.tenant_id || cust.tenantId)) || (cachedCust && cachedCust.tenant_id));
+    if (fromCust) return Promise.resolve(fromCust);
+
+    var sb = getSb();
+    if (!sb) return Promise.resolve("");
+
+    return sb.from("tenants").select("id").limit(1)
+      .then(function (res) {
+        var row = (!res.error && Array.isArray(res.data) && res.data[0]) || null;
+        return cleanId(row && row.id);
+      })
+      .catch(function () { return ""; });
   }
 
   function getGmailEndpoint(tenantId) {
@@ -937,8 +974,11 @@
   }
 
   function getActiveCustomerFallback() {
-    var selCust = window.TRITON_SELECTED_CUSTOMER || {};
-    var selRow = document.querySelector("#custBody tr.triton-selected, #custBody tr.selected, #custBody tr.active");
+    var rawSel = window.TRITON_SELECTED_CUSTOMER || window.__tritonCurrentLedgerCustomer || null;
+    var selCust = (rawSel && typeof rawSel === "object") ? rawSel : {};
+    var selIdFromGlobal = (typeof rawSel === "string") ? rawSel : (selCust.id || "");
+
+    var selRow = document.querySelector("#custBody tr.is-selected, #custBody tr.triton-selected, #custBody tr.selected, #custBody tr.active");
     var rowBtn = selRow ? selRow.querySelector("[data-customer-id], [data-id]") : null;
     var rowId = cleanId(
       (selRow && (selRow.dataset.customerId || selRow.dataset.id || selRow.getAttribute("data-customer-id"))) ||
@@ -947,20 +987,33 @@
     var custNameEl = document.getElementById("custName");
     var custAfmEl = document.getElementById("custAfm");
     var custEmailEl = document.getElementById("custEmail");
-    var barBtn = document.getElementById("btnBarBranchLedger");
+    var barCustBtn = document.getElementById("btnBarCustomerLedger");
+    var barBranchBtn = document.getElementById("btnBarBranchLedger");
+    var ledgerModal = document.getElementById("tritonLedgerModal");
+
+    var id = cleanId(
+      selIdFromGlobal ||
+      window.__tritonSelectedCustomerId ||
+      window.selectedCustomerId ||
+      rowId ||
+      (barCustBtn && barCustBtn.dataset.customerId) ||
+      (barBranchBtn && barBranchBtn.dataset.customerId) ||
+      (ledgerModal && ledgerModal.dataset && ledgerModal.dataset.customerId)
+    );
+
+    var cached = (id && Array.isArray(window.allCustomersCache))
+      ? window.allCustomersCache.find(function (c) { return String(c.id) === String(id); })
+      : null;
+
+    var base = cached || selCust || {};
 
     return {
-      id: cleanId(
-        selCust.id ||
-        window.__tritonSelectedCustomerId ||
-        window.selectedCustomerId ||
-        rowId ||
-        (barBtn && barBtn.dataset.customerId)
-      ),
-      name: selCust.name || (custNameEl && custNameEl.value.trim()) || (selRow && selRow.cells && selRow.cells[0] && selRow.cells[0].textContent.trim()) || "",
-      afm: selCust.afm || (custAfmEl && custAfmEl.value.trim()) || (selRow && selRow.cells && selRow.cells[1] && selRow.cells[1].textContent.trim()) || "",
-      email: selCust.email || (custEmailEl && custEmailEl.value.trim()) || "",
-      branches: Array.isArray(selCust.branches) ? selCust.branches : []
+      id: id,
+      tenant_id: cleanId(base.tenant_id || base.tenantId),
+      name: base.name || (custNameEl && custNameEl.value.trim()) || (selRow && selRow.cells && selRow.cells[0] && selRow.cells[0].textContent.trim()) || "",
+      afm: base.afm || (custAfmEl && custAfmEl.value.trim()) || (selRow && selRow.cells && selRow.cells[1] && selRow.cells[1].textContent.trim()) || "",
+      email: base.email || (custEmailEl && custEmailEl.value.trim()) || "",
+      branches: Array.isArray(base.branches) ? base.branches : []
     };
   }
 
@@ -1221,9 +1274,9 @@
     return q.then(function (res) {
       var data = (!res.error && Array.isArray(res.data)) ? res.data : [];
       var byCustomer = data.filter(function (inv) {
-        if (currentCustomer.id && inv.customer_id && currentCustomer.afm && inv.customer_afm) {
-          return String(inv.customer_id) === String(currentCustomer.id) || String(inv.customer_afm) === String(currentCustomer.afm);
-        }
+        var matchId = currentCustomer.id && inv.customer_id && String(inv.customer_id) === String(currentCustomer.id);
+        var matchAfm = currentCustomer.afm && inv.customer_afm && String(inv.customer_afm) === String(currentCustomer.afm);
+        if (currentCustomer.id || currentCustomer.afm) return Boolean(matchId || matchAfm);
         return true;
       });
       var filtered = byCustomer.filter(function (inv) { return matchesInvoiceBranch(inv, selectedBranch); });
@@ -1297,44 +1350,47 @@
   }
 
   function openBranchLedger() {
-    var tenantId = getTenantId();
-    if (!tenantId) return alert("Επιλέξτε πρώτα ενοικιαστή.");
     var cust = getActiveCustomerFallback();
     if (!cust.name && !cust.afm && !cust.id) return alert("Επιλέξτε πρώτα πελάτη.");
 
-    modal.dataset.tenantId = tenantId;
-    modal.dataset.customerId = cust.id || "";
-    currentCustomer = cust;
+    return resolveTenantIdAsync(cust).then(function (tenantId) {
+      if (!tenantId) return alert("Επιλέξτε πρώτα ενοικιαστή.");
 
-    return fetchBranchesFallback(cust, tenantId).then(function (dbBranches) {
-      currentBranches = mergeBranches(cust.branches, dbBranches);
-      var candidateBranch = window.TRITON_SELECTED_BRANCH || null;
-      if (candidateBranch && currentBranches.length) {
-        var cm = branchMeta(candidateBranch);
-        selectedBranch = currentBranches.find(function (b) {
-          var bm = branchMeta(b);
-          return (cm.id && bm.id && cm.id === bm.id) || (cm.code && bm.code && cm.code === bm.code) || bm.key === cm.key;
-        }) || candidateBranch;
-      } else {
-        selectedBranch = null;
-      }
-      selectedDoc = null;
+      modal.dataset.tenantId = tenantId;
+      modal.dataset.customerId = cust.id || "";
+      window.TRITON_TENANT_ID = tenantId;
+      currentCustomer = cust;
 
-      var docBox = document.getElementById("tblDocBox");
-      if (docBox) docBox.style.display = "none";
-      var searchEl = document.getElementById("tblBranchSearch");
-      if (searchEl) searchEl.value = selectedBranch ? branchOptionLabel(selectedBranch) : "";
-      hideResultsBox();
-      var metaEl = document.getElementById("tblCustomerMeta");
-      if (metaEl) metaEl.textContent = "Πελάτης: " + (cust.name || "-") + " | ΑΦΜ: " + (cust.afm || "-");
+      return fetchBranchesFallback(cust, tenantId).then(function (dbBranches) {
+        currentBranches = mergeBranches(cust.branches, dbBranches);
+        var candidateBranch = window.TRITON_SELECTED_BRANCH || null;
+        if (candidateBranch && currentBranches.length) {
+          var cm = branchMeta(candidateBranch);
+          selectedBranch = currentBranches.find(function (b) {
+            var bm = branchMeta(b);
+            return (cm.id && bm.id && cm.id === bm.id) || (cm.code && bm.code && cm.code === bm.code) || bm.key === cm.key;
+          }) || candidateBranch;
+        } else {
+          selectedBranch = null;
+        }
+        selectedDoc = null;
 
-      populateBranchSelect("", { preserveSelection: Boolean(selectedBranch) });
-      updateModalTitle();
-      setOpen(true);
+        var docBox = document.getElementById("tblDocBox");
+        if (docBox) docBox.style.display = "none";
+        var searchEl = document.getElementById("tblBranchSearch");
+        if (searchEl) searchEl.value = selectedBranch ? branchOptionLabel(selectedBranch) : "";
+        hideResultsBox();
+        var metaEl = document.getElementById("tblCustomerMeta");
+        if (metaEl) metaEl.textContent = "Πελάτης: " + (cust.name || "-") + " | ΑΦΜ: " + (cust.afm || "-");
 
-      return fetchBranchLedger().then(function (entries) {
-        currentEntries = entries;
-        renderLedger(currentEntries);
+        populateBranchSelect("", { preserveSelection: Boolean(selectedBranch) });
+        updateModalTitle();
+        setOpen(true);
+
+        return fetchBranchLedger().then(function (entries) {
+          currentEntries = entries;
+          renderLedger(currentEntries);
+        });
       });
     });
   }
@@ -1377,38 +1433,41 @@
   }
 
   function dispatchBranchGmail(opts) {
-    var tenant_id = getTenantId();
-    if (!tenant_id) return alert("Λείπει ο ενοικιαστής (tenant_id).");
-    var m = branchMeta(selectedBranch);
-    var custEmailEl = document.getElementById("custEmail");
-    var defaultTo = m.email || (custEmailEl ? custEmailEl.value.trim() : "") || (currentCustomer && currentCustomer.email) || "";
-    var raw = window.prompt("Email παραλήπτη καταστήματος (ή πολλά με κόμμα):", defaultTo);
-    if (raw === null) return;
-    var to = raw.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
-    if (!to.length) return alert("Δεν έδωσες έγκυρο email.");
+    resolveTenantIdAsync(currentCustomer).then(function (tenant_id) {
+      if (!tenant_id) return alert("Λείπει ο ενοικιαστής (tenant_id).");
+      var m = branchMeta(selectedBranch);
+      var custEmailEl = document.getElementById("custEmail");
+      var defaultTo = m.email || (custEmailEl ? custEmailEl.value.trim() : "") || (currentCustomer && currentCustomer.email) || "";
+      var raw = window.prompt("Email παραλήπτη καταστήματος (ή πολλά με κόμμα):", defaultTo);
+      if (raw === null) return;
+      var to = raw.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+      if (!to.length) return alert("Δεν έδωσες έγκυρο email.");
 
-    var endpoint = getGmailEndpoint(tenant_id);
-    if (!endpoint) {
-      window.open("mailto:" + encodeURIComponent(to.join(",")) + "?subject=" + encodeURIComponent(opts.subject) + "&body=" + encodeURIComponent(opts.body), "_blank");
-      return;
-    }
+      var endpoint = getGmailEndpoint(tenant_id);
+      if (!endpoint) {
+        window.open("mailto:" + encodeURIComponent(to.join(",")) + "?subject=" + encodeURIComponent(opts.subject) + "&body=" + encodeURIComponent(opts.body), "_blank");
+        return;
+      }
 
-    fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tenant_id: tenant_id,
-        to: to.length === 1 ? to[0] : to,
-        subject: opts.subject,
-        body: opts.body,
-        lang: opts.lang || "el",
-        customer: { name: (currentCustomer && currentCustomer.name) || "", afm: (currentCustomer && currentCustomer.afm) || "" },
-        branch: m,
-        document: opts.doc ? { id: opts.doc.id, type: opts.doc.type, date: opts.doc.date, desc: opts.doc.desc } : null
-      })
-    }).then(function (res) {
-      if (!res.ok) return res.text().catch(function () { return String(res.status); }).then(function (t) { alert("Σφάλμα αποστολής Gmail: " + t); });
-      alert("Στάλθηκε μέσω Gmail.");
+      fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tenant_id: tenant_id,
+          to: to.length === 1 ? to[0] : to,
+          subject: opts.subject,
+          body: opts.body,
+          lang: opts.lang || "el",
+          customer: { name: (currentCustomer && currentCustomer.name) || "", afm: (currentCustomer && currentCustomer.afm) || "" },
+          branch: m,
+          document: opts.doc ? { id: opts.doc.id, type: opts.doc.type, date: opts.doc.date, desc: opts.doc.desc } : null
+        })
+      }).then(function (res) {
+        if (!res.ok) return res.text().catch(function () { return String(res.status); }).then(function (t) { alert("Σφάλμα αποστολής Gmail: " + t); });
+        alert("Στάλθηκε μέσω Gmail.");
+      }).catch(function (err) {
+        alert("Σφάλμα δικτύου κατά την αποστολή Gmail: " + (err && err.message ? err.message : err));
+      });
     });
   }
 
@@ -1524,9 +1583,11 @@
       var a = document.createElement("a");
       var code = branchMeta(selectedBranch).code || "ypokatastima";
       a.href = url;
-      a.download = "kartela_" + (getTenantId() || "tenant") + "_" + ((currentCustomer && currentCustomer.afm) || "pelatis") + "_" + code + ".csv";
-      a.click();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      resolveTenantIdAsync(currentCustomer).then(function (tid) {
+        a.download = "kartela_" + (tid || "tenant") + "_" + ((currentCustomer && currentCustomer.afm) || "pelatis") + "_" + code + ".csv";
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      });
     }
     e.target.value = "";
   });
@@ -1589,8 +1650,6 @@
   });
 })();
 </script>
-
-
 
  
   
@@ -2045,7 +2104,6 @@ async function render() {
         window.allCustomersCache = Array.isArray(customers) ? customers : [];
         const body = document.getElementById('custBody');
         if (!body) return;
-        body.innerHTML = '';
 
         const totalsMap = (transactions || []).reduce((acc, tr) => {
             const typeUpper = String(tr.type || '').trim().toUpperCase();
@@ -2058,26 +2116,48 @@ async function render() {
         }, {});
 
         let gSum = 0;
-        const esc = window.escapeAttr;
+        const esc = window.escapeAttr || (v => String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
 
-        window.allCustomersCache.forEach(c => {
+        const rowsHtml = window.allCustomersCache.map(c => {
             const sum = totalsMap[c.id] !== undefined ? totalsMap[c.id] : (parseFloat(c.balance) || 0);
             gSum = Number((gSum + sum).toFixed(2));
             const pCount = Array.isArray(c.pricelist) ? c.pricelist.length : 0;
 
-            body.innerHTML += `
-                <tr>
+            return `
+                <tr data-customer-id="${esc(c.id)}" style="cursor:pointer;">
                     <td><b>${esc(c.name || '-')}</b></td>
                     <td>${esc(c.afm || '-')}</td>
                     <td>${esc(c.city || '-')}</td>
                     <td><span class="price-badge">${pCount} είδη</span></td>
                     <td style="font-weight:900; color:var(--triton-dark)">${sum.toLocaleString('el-GR', { minimumFractionDigits: 2 })} €</td>
                     <td style="text-align:right; white-space:nowrap;">
-                        <button type="button" class="btn btn-triton" onclick="window.openLedger('${esc(c.id)}')">📋 ΚΑΡΤΕΛΑ</button>
-                        <button type="button" class="btn btn-edit" onclick="window.editCustomer('${esc(c.id)}')" title="Επεξεργασία πελάτη & τιμοκαταλόγου">📝</button>
-                        <button type="button" class="btn btn-danger" onclick="window.deleteCust('${esc(c.id)}')" title="Διαγραφή πελάτη">🗑️</button>
+                        <button type="button" class="btn btn-edit" onclick="event.stopPropagation(); window.editCustomer('${esc(c.id)}')" title="Επεξεργασία πελάτη & τιμοκαταλόγου">📝</button>
+                        <button type="button" class="btn btn-danger" onclick="event.stopPropagation(); window.deleteCust('${esc(c.id)}')" title="Διαγραφή πελάτη">🗑️</button>
                     </td>
                 </tr>`;
+        }).join('');
+
+        body.innerHTML = rowsHtml;
+
+        // Συγχρονισμός επιλεγμένου πελάτη για την πάνω μπάρα
+        body.querySelectorAll('tr[data-customer-id]').forEach(tr => {
+            tr.addEventListener('click', () => {
+                const cid = tr.getAttribute('data-customer-id') || '';
+                const cust = window.allCustomersCache.find(x => String(x.id) === String(cid)) || null;
+                if (!cust) return;
+
+                body.querySelectorAll('tr.is-selected').forEach(r => r.classList.remove('is-selected'));
+                tr.classList.add('is-selected');
+
+                window.TRITON_SELECTED_CUSTOMER = cust;
+                window.__tritonCurrentLedgerCustomer = cust;
+
+                const btnBar = document.getElementById('btnBarCustomerLedger');
+                if (btnBar) btnBar.dataset.customerId = cust.id;
+
+                const ledgerModal = document.getElementById('tritonLedgerModal');
+                if (ledgerModal) ledgerModal.dataset.customerId = cust.id;
+            });
         });
 
         const totalEl = document.getElementById('grandTotal');
@@ -2274,70 +2354,160 @@ if (document.readyState === 'loading') {
  
 
 <script>
-window.ensureLedgerBarButtons = function ensureLedgerBarButtons() {
-  const card = document.getElementById("tenantCompanyCard");
-  if (!card) return;
-
-  // 1. Αφαίρεση badge ΕΚΔΟΤΗΣ
-  const badge = document.getElementById("tenantIdBadge");
-  if (badge) badge.remove();
-
-  // 2. Αφαίρεση κουμπιού «ΚΑΡΤΕΛΑ ΥΠΟΚΑΤΑΣΤΗΜΑΤΟΣ» (και τυχόν διπλότυπων)
-  const toRemove = Array.from(card.querySelectorAll("button, a")).filter((el) => {
-    const txt = (el.textContent || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    return /καρτελα\s*υποκαταστηματος/.test(txt);
-  });
-  toRemove.forEach((el) => el.remove());
-
-  let group = card.querySelector(".tenant-actions-group");
-  if (!group) {
-    group = document.createElement("div");
-    group.className = "tenant-actions-group";
-    group.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
-    card.appendChild(group);
+(function () {
+  function normText(s) {
+    return String(s || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
   }
 
-  // 3. Καρτέλα Πελάτη
-  let btnCust = document.getElementById("btnBarCustomerLedger");
-  if (!btnCust) {
-    btnCust = document.createElement("button");
-    btnCust.id = "btnBarCustomerLedger";
-    btnCust.type = "button";
-    btnCust.className = "btn btn-triton";
-    btnCust.textContent = "📁 ΚΑΡΤΕΛΑ ΠΕΛΑΤΗ";
-    group.appendChild(btnCust);
+  function removeRowCardButtons(root) {
+    var container = root || document;
+    var candidates = container.querySelectorAll("table button, table a, tbody button, tbody a");
+    candidates.forEach(function (el) {
+      var t = normText(el.textContent);
+      if (t === "καρτελα" || t.indexOf("καρτελα") === 0) {
+        el.remove();
+      }
+    });
   }
-  btnCust.onclick = (e) => {
-    e.preventDefault();
-    if (typeof window.TRITON_OPEN_CUSTOMER_LEDGER === "function") return window.TRITON_OPEN_CUSTOMER_LEDGER();
-    if (typeof window.openCustomerLedgerFromBar === "function") return window.openCustomerLedgerFromBar();
-    if (typeof window.openLedger === "function") return window.openLedger();
+
+  function getActiveCustomerId(btn) {
+    return (
+      (btn && btn.dataset && btn.dataset.customerId) ||
+      (window.TRITON_SELECTED_CUSTOMER && window.TRITON_SELECTED_CUSTOMER.id) ||
+      (window.__tritonCurrentLedgerCustomer && window.__tritonCurrentLedgerCustomer.id) ||
+      document.getElementById("tritonLedgerModal")?.dataset?.customerId ||
+      ""
+    );
+  }
+
+  window.ensureLedgerBarButtons = function ensureLedgerBarButtons() {
+    var card = document.getElementById("tenantCompanyCard");
+    if (!card) return;
+
+    // 1. Αφαίρεση badge ΕΚΔΟΤΗΣ
+    var badge = document.getElementById("tenantIdBadge");
+    if (badge) badge.remove();
+
+    // 2. Αφαίρεση κουμπιού «ΚΑΡΤΕΛΑ ΥΠΟΚΑΤΑΣΤΗΜΑΤΟΣ» (και τυχόν διπλότυπων)
+    Array.from(card.querySelectorAll("button, a")).forEach(function (el) {
+      var txt = normText(el.textContent);
+      if (/καρτελα\s*υποκαταστηματος/.test(txt)) {
+        el.remove();
+      }
+    });
+
+    // 3. Χρήση υπαρκτού container αν υπάρχει, αλλιώς δημιουργία ενός
+    var group =
+      document.getElementById("tritonLedgerBarButtons") ||
+      card.querySelector(".tenant-actions-group");
+
+    if (!group) {
+      group = document.createElement("div");
+      group.className = "tenant-actions-group";
+      group.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;";
+      card.appendChild(group);
+    }
+
+    // 4. Καρτέλα Πελάτη
+    var btnCust = document.getElementById("btnBarCustomerLedger");
+    if (!btnCust) {
+      btnCust = document.createElement("button");
+      btnCust.id = "btnBarCustomerLedger";
+      btnCust.type = "button";
+      btnCust.className = "btn btn-triton";
+      btnCust.textContent = "📂 ΚΑΡΤΕΛΑ ΠΕΛΑΤΗ";
+      group.appendChild(btnCust);
+    } else if (btnCust.parentElement !== group) {
+      group.appendChild(btnCust);
+    }
+
+    btnCust.onclick = function (e) {
+      e.preventDefault();
+      var custId = getActiveCustomerId(btnCust);
+
+      if (typeof window.TRITON_OPEN_CUSTOMER_LEDGER === "function") {
+        return window.TRITON_OPEN_CUSTOMER_LEDGER(custId);
+      }
+      if (typeof window.openCustomerLedgerFromBar === "function") {
+        return window.openCustomerLedgerFromBar(custId);
+      }
+      if (typeof window.openTritonLedgerModal === "function") {
+        return window.openTritonLedgerModal(custId);
+      }
+      if (typeof window.openLedger === "function") {
+        return window.openLedger(custId);
+      }
+      if (typeof window.handleCustomerStatement === "function") {
+        return window.handleCustomerStatement(custId);
+      }
+    };
+
+    // 5. Καρτέλα Κινήσεων
+    var btnBranch = document.getElementById("btnBarBranchLedger");
+    if (!btnBranch) {
+      btnBranch = document.createElement("button");
+      btnBranch.id = "btnBarBranchLedger";
+      btnBranch.type = "button";
+      btnBranch.className = "btn btn-triton";
+      btnBranch.textContent = "📊 ΚΑΡΤΕΛΑ ΚΙΝΗΣΕΩΝ";
+      group.appendChild(btnBranch);
+    } else if (btnBranch.parentElement !== group) {
+      group.appendChild(btnBranch);
+    }
+
+    btnBranch.onclick = function (e) {
+      e.preventDefault();
+      if (typeof window.TRITON_OPEN_BRANCH_LEDGER === "function") {
+        return window.TRITON_OPEN_BRANCH_LEDGER(e);
+      }
+      if (typeof window.openBranchLedgerFromBar === "function") {
+        return window.openBranchLedgerFromBar(e);
+      }
+      if (typeof window.openBranchLedger === "function") {
+        return window.openBranchLedger(e);
+      }
+    };
+
+    // 6. Καθαρισμός διπλών κουμπιών «ΚΑΡΤΕΛΑ» μέσα στις γραμμές πινάκων
+    removeRowCardButtons(document);
   };
 
-  // 4. Καρτέλα Κινήσεων
-  let btnBranch = document.getElementById("btnBarBranchLedger");
-  if (!btnBranch) {
-    btnBranch = document.createElement("button");
-    btnBranch.id = "btnBarBranchLedger";
-    btnBranch.type = "button";
-    btnBranch.className = "btn btn-triton";
-    btnBranch.textContent = "📊 ΚΑΡΤΕΛΑ ΚΙΝΗΣΕΩΝ";
-    group.appendChild(btnBranch);
-  }
-  btnBranch.onclick = (e) => {
-    e.preventDefault();
-    if (typeof window.TRITON_OPEN_BRANCH_LEDGER === "function") return window.TRITON_OPEN_BRANCH_LEDGER(e);
-    if (typeof window.openBranchLedgerFromBar === "function") return window.openBranchLedgerFromBar();
-    if (typeof window.openBranchLedger === "function") return window.openBranchLedger();
-  };
-};
+  function startObserver() {
+    if (!document.body || window.__tritonRowCardObserverInstalled) return;
+    window.__tritonRowCardObserverInstalled = true;
 
-document.addEventListener("DOMContentLoaded", () => {
-  if (typeof window.syncTenantCompanyCard === "function") window.syncTenantCompanyCard();
-  window.ensureLedgerBarButtons();
-});
+    var obs = new MutationObserver(function (mutations) {
+      mutations.forEach(function (m) {
+        m.addedNodes.forEach(function (node) {
+          if (node && node.nodeType === 1) {
+            removeRowCardButtons(node);
+          }
+        });
+      });
+    });
+
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function boot() {
+    if (typeof window.syncTenantCompanyCard === "function") {
+      window.syncTenantCompanyCard();
+    }
+    window.ensureLedgerBarButtons();
+    startObserver();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
 </script>
-  
  <script>
 /*
 - Περιγραφή script (TRITON Customer Ledger Modal — Καρτέλα Πελάτη):

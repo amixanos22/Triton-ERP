@@ -770,185 +770,73 @@ body {
  * Τι κάνει: Κρατά το γλωσσάκι κολλημένο στη γωνία με παλέτα TRITON (#002d5c / #00b4d8,
  * χωρίς πορτοκαλί) και ανοίγει το μενού προς τα πάνω μόνο σε hover ή .is-open.
  */
- :root {
-    --triton-navy: #002d5c;
-    --triton-navy-dark: #001b38;
-    --triton-cyan: #00b4d8;
-    --triton-surface: #eef4f9;
-  }
-
+ /* Ελαστικό Workspace μέσα στη ροή του Hub (δεν σπάει το dashboard) */
+  #tritonWorkspace,
   #tritonWorkspace.triton-workspace {
-    position: relative;
-    width: 100%;
-    min-height: calc(100vh - 56px);
-    background: var(--triton-surface);
-    padding: 12px;
-    box-sizing: border-box;
-    overflow: auto;
+    position: relative !important;
+    inset: auto !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: calc(100vh - 76px) !important;
+    min-height: 600px !important;
+    margin: 0 !important;
+    padding: 12px !important;
+    box-sizing: border-box !important;
+    background: #eef4f9 !important;
+    z-index: 20 !important;
+    overflow: hidden !important;
   }
 
+  #tritonStage,
   #tritonStage.triton-stage {
-    width: min(100%, 1440px);
-    height: calc(100vh - 82px);
-    min-height: 620px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    background: #ffffff;
-    border: 1px solid rgba(0, 45, 92, 0.22);
-    border-radius: 12px;
-    box-shadow: 0 12px 32px rgba(0, 27, 56, 0.16);
-    overflow: hidden;
-    position: relative;
-    z-index: 20;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: #ffffff !important;
+    border: 1px solid rgba(0, 45, 92, 0.25) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 10px 28px rgba(0, 27, 56, 0.14) !important;
+    overflow: hidden !important;
   }
 
   #tritonStage .triton-doc-header {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 8px 14px;
-    background: var(--triton-navy);
-    color: #ffffff;
-    border-bottom: 2px solid var(--triton-cyan);
-    font-weight: 600;
-    font-size: 14px;
+    flex: 0 0 42px !important;
+    height: 42px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0 14px !important;
+    background: #002d5c !important;
+    color: #ffffff !important;
+    border-bottom: 2px solid #00b4d8 !important;
   }
 
-  #tritonStage .triton-doc-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  #tritonStage .triton-doc-actions button {
-    background: rgba(0, 180, 216, 0.18);
-    color: #ffffff;
-    border: 1px solid var(--triton-cyan);
-    border-radius: 6px;
-    padding: 3px 10px;
-    cursor: pointer;
-    font-size: 14px;
-    line-height: 1.2;
-  }
-
-  #tritonStage .triton-doc-actions button:hover {
-    background: var(--triton-cyan);
-    color: var(--triton-navy-dark);
-  }
-
+  #tritonFrameHost,
   #tritonFrameHost.triton-frame-host {
-    position: relative;
-    flex: 1 1 auto;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
+    position: relative !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: calc(100% - 42px) !important;
+    min-height: 0 !important;
   }
 
   #tritonFrameHost iframe {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    background: #ffffff;
+    width: 100% !important;
+    height: 100% !important;
+    border: 0 !important;
+    display: block !important;
+    background: #ffffff !important;
   }
 
-  .triton-dock-corner {
-    position: fixed;
-    right: 18px;
-    bottom: 14px;
-    z-index: 99999;
-    display: none;
-  }
-
-  .triton-dock-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 7px 13px;
-    border-radius: 999px;
-    background: var(--triton-navy-dark);
-    color: #ffffff;
-    border: 1px solid var(--triton-cyan);
-    box-shadow: 0 8px 20px rgba(0, 27, 56, 0.35);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .triton-dock-chip .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--triton-cyan);
-  }
-
-  .triton-dock-menu {
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + 8px);
-    min-width: 250px;
-    max-width: 340px;
-    max-height: 280px;
-    overflow-y: auto;
-    display: none;
-    flex-direction: column;
-    gap: 4px;
-    padding: 6px;
-    border-radius: 10px;
-    background: var(--triton-navy);
-    border: 1px solid var(--triton-cyan);
-    box-shadow: 0 12px 28px rgba(0, 27, 56, 0.45);
-  }
-
-  .triton-dock-corner.is-open .triton-dock-menu,
-  .triton-dock-corner:hover .triton-dock-menu {
-    display: flex;
-  }
-
-  .triton-dock-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 4px 6px;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, 0.07);
-  }
-
-  .dock-restore {
-    flex: 1;
-    background: transparent;
-    border: 0;
-    color: #ffffff;
-    text-align: left;
-    font-size: 12px;
-    cursor: pointer;
-    padding: 4px;
-  }
-
-  .dock-close {
-    background: transparent;
-    border: 0;
-    color: #9be7f7;
-    font-size: 15px;
-    line-height: 1;
-    cursor: pointer;
-    padding: 2px 6px;
-  }
-
-  @media (max-width: 900px) {
-    #tritonWorkspace.triton-workspace {
-      padding: 6px;
-    }
-    #tritonStage.triton-stage {
-      width: 100%;
-      height: calc(100vh - 68px);
-      border-radius: 8px;
-    }
+  /* Κράτα το ΝΕΑ ΕΓΓΡΑΦΗ σε μία γραμμή */
+  .top-navbar-right > span {
+    white-space: nowrap !important;
   }
  </style>  
   
@@ -4611,82 +4499,7 @@ function tritonOpenFromMenu(event, id, title, url) {
 })();
 </script>
 
-<style>
-  /* Επαναφορά TRITON Workspace σε πλήρη, ελαστικό χώρο δίπλα στο sidebar */
-  #tritonWorkspace,
-  #tritonWorkspace.triton-workspace {
-    position: fixed !important;
-    top: 56px !important;
-    left: 240px !important; /* ρύθμισέ το στο πλάτος του sidebar σου αν διαφέρει */
-    right: 0 !important;
-    bottom: 0 !important;
-    width: auto !important;
-    height: auto !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 12px !important;
-    background: #eef4f9 !important;
-    z-index: 900 !important;
-    box-sizing: border-box !important;
-    overflow: hidden !important;
-  }
-
-  #tritonStage,
-  #tritonStage.triton-stage {
-    position: relative !important;
-    width: 100% !important;
-    max-width: none !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    background: #ffffff !important;
-    border: 1px solid rgba(0, 45, 92, 0.25) !important;
-    border-radius: 12px !important;
-    box-shadow: 0 10px 28px rgba(0, 27, 56, 0.16) !important;
-    overflow: hidden !important;
-  }
-
-  #tritonStage .triton-doc-header {
-    flex: 0 0 42px !important;
-    height: 42px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    padding: 0 14px !important;
-    background: #002d5c !important;
-    color: #ffffff !important;
-    border-bottom: 2px solid #00b4d8 !important;
-  }
-
-  #tritonFrameHost,
-  #tritonFrameHost.triton-frame-host {
-    position: relative !important;
-    flex: 1 1 auto !important;
-    width: 100% !important;
-    height: calc(100% - 42px) !important;
-    min-height: 0 !important;
-  }
-
-  #tritonFrameHost iframe {
-    position: relative !important;
-    width: 100% !important;
-    height: 100% !important;
-    border: 0 !important;
-    display: block !important;
-    background: #ffffff !important;
-  }
-
-  @media (max-width: 900px) {
-    #tritonWorkspace,
-    #tritonWorkspace.triton-workspace {
-      left: 0 !important;
-      top: 56px !important;
-      padding: 6px !important;
-    }
-  }
-</style>
+ 
   
   
 </body>

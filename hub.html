@@ -4274,12 +4274,11 @@ function tritonOpenFromMenu(event, id, title, url) {
 </script>
 
  <script>
-// Περιγραφή: Πλήρης εκκίνηση window.TritonWorkspace + σύνδεση μενού (+)
-// Τι κάνει: Εφόσον το TritonWorkspace ήταν undefined, ορίζει το controller στο window,
-// διαχειρίζεται τα iframes μέσα στο #tritonFrameHost και το #tritonDockCorner, και
-// ανακατευθύνει #quickAddDropdown, createNewWindow και window.open στο Workspace.
+// Περιγραφή: Οριστικό κλείδωμα κατά των pop-up + καθαρή εναλλαγή Hub / Workspace
+// Τι κάνει: Εμποδίζει το άνοιγμα εξωτερικού pop-up για τις φόρμες TRITON, κρύβει το
+// dashboard όσο είναι ανοιχτό έγγραφο και κρατά σωστή τη θέση του dock.
 (function () {
-  const DOC_MAP = [
+  const DOCS = [
     { re: /invoice\.html/i,   id: 'invoice',   title: '📄 Τιμολόγιο & Δελτίο' },
     { re: /returns\.html/i,   id: 'returns',   title: '📄 Πιστωτικό Τιμολόγιο' },
     { re: /deltio\.html/i,    id: 'deltio',    title: '🚚 Δελτίο Αποστολής' },
@@ -4288,214 +4287,70 @@ function tritonOpenFromMenu(event, id, title, url) {
     { re: /prosxedio\.html/i, id: 'prosxedio', title: '📝 Προσχέδιο Παραγγελίας' }
   ];
 
-  function resolveDoc(url) {
-    const raw = String(url || '');
-    for (const item of DOC_MAP) {
-      if (item.re.test(raw)) return { id: item.id, title: item.title, url: raw };
-    }
-    return null;
+  function matchDoc(url) {
+    const s = String(url || '');
+    return DOCS.find((d) => d.re.test(s)) || null;
   }
 
-  if (!window.TritonWorkspace) {
-    const docs = new Map();
-    let activeId = null;
+  function route(url, title) {
+    const dd = document.getElementById('quickAddDropdown');
+    if (dd) dd.style.display = 'none';
 
-    const stageEl = () => document.getElementById('tritonStage');
-    const homeEl = () => document.getElementById('tritonHubHome');
-    const hostEl = () => document.getElementById('tritonFrameHost');
-    const dockCorner = () => document.getElementById('tritonDockCorner');
-    const dockToggle = () => document.getElementById('tritonDockToggle');
-    const dockCount = () => document.getElementById('tritonDockCount');
-    const dockMenu = () => document.getElementById('tritonDockMenu');
-    const titleEl = () => document.getElementById('tritonActiveTitle');
-
-    function setDockMenuOpen(open) {
-      const corner = dockCorner();
-      const toggle = dockToggle();
-      if (!corner || !toggle) return;
-      corner.classList.toggle('is-open', open);
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-
-    function render() {
-      const activeDoc = activeId ? docs.get(activeId) : null;
-      docs.forEach((doc) => {
-        const isCurrent = activeDoc && activeDoc.id === doc.id && doc.state === 'active';
-        doc.iframe.style.display = isCurrent ? 'block' : 'none';
-      });
-
-      if (activeDoc && activeDoc.state === 'active') {
-        if (homeEl()) homeEl().style.display = 'none';
-        if (stageEl()) stageEl().style.display = 'flex';
-        if (titleEl()) titleEl().textContent = activeDoc.title;
-      } else {
-        if (stageEl()) stageEl().style.display = 'none';
-        if (homeEl()) homeEl().style.display = 'block';
-      }
-
-      const minimizedDocs = [...docs.values()].filter((d) => d.state === 'minimized');
-      if (dockCount()) dockCount().textContent = String(minimizedDocs.length);
-      if (dockCorner()) dockCorner().style.display = minimizedDocs.length ? 'block' : 'none';
-      if (!minimizedDocs.length) setDockMenuOpen(false);
-
-      const menu = dockMenu();
-      if (menu) {
-        menu.innerHTML = '';
-        minimizedDocs.forEach((doc) => {
-          const row = document.createElement('div');
-          row.className = 'triton-dock-item';
-          row.innerHTML =
-            `<button type="button" class="dock-restore">${doc.title}</button>` +
-            `<button type="button" class="dock-close" aria-label="Κλείσιμο">×</button>`;
-          row.querySelector('.dock-restore').addEventListener('click', () => {
-            setDockMenuOpen(false);
-            restore(doc.id);
-          });
-          row.querySelector('.dock-close').addEventListener('click', (e) => {
-            e.stopPropagation();
-            closeDoc(doc.id);
-          });
-          menu.appendChild(row);
-        });
-      }
-    }
-
-    function openDoc({ id, title, url }) {
-      const host = hostEl();
-      if (!host) return;
-      let doc = docs.get(id);
-      if (!doc) {
-        const iframe = document.createElement('iframe');
-        iframe.src = url;
-        iframe.dataset.docId = id;
-        host.appendChild(iframe);
-        doc = { id, title, url, iframe, state: 'active' };
-        docs.set(id, doc);
-      } else {
-        doc.title = title || doc.title;
-        doc.state = 'active';
-      }
-
-      if (activeId && activeId !== id && docs.get(activeId)?.state === 'active') {
-        docs.get(activeId).state = 'minimized';
-      }
-      activeId = id;
-      render();
-    }
-
-    function minimizeActive() {
-      if (!activeId || !docs.has(activeId)) return;
-      docs.get(activeId).state = 'minimized';
-      activeId = null;
-      render();
-    }
-
-    function restore(id) {
-      const doc = docs.get(id);
-      if (!doc) return;
-      if (activeId && activeId !== id && docs.get(activeId)?.state === 'active') {
-        docs.get(activeId).state = 'minimized';
-      }
-      doc.state = 'active';
-      activeId = id;
-      render();
-    }
-
-    function closeDoc(id) {
-      const doc = docs.get(id);
-      if (!doc) return;
-      doc.iframe.remove();
-      docs.delete(id);
-      if (activeId === id) {
-        const nextMin = [...docs.values()].find((d) => d.state === 'minimized');
-        activeId = nextMin ? (nextMin.state = 'active', nextMin.id) : null;
-      }
-      render();
-    }
-
-    function closeActive() {
-      if (activeId) closeDoc(activeId);
-    }
-
-    dockToggle()?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setDockMenuOpen(!dockCorner()?.classList.contains('is-open'));
-    });
-
-    document.addEventListener('click', (e) => {
-      const corner = dockCorner();
-      if (corner && !corner.contains(e.target)) setDockMenuOpen(false);
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') setDockMenuOpen(false);
-    });
-
-    window.addEventListener('message', (event) => {
-      const payload = event.data;
-      if (!payload || typeof payload !== 'object') return;
-      if (payload.type === 'TRITON_DOC_DONE' && payload.id) closeDoc(payload.id);
-      if (payload.type === 'TRITON_DOC_MINIMIZE' && payload.id === 'active') minimizeActive();
-      if (payload.type === 'TRITON_DOC_TITLE' && payload.id && payload.title) {
-        openDoc({ id: payload.id, title: payload.title });
-      }
-    });
-
-    window.TritonWorkspace = { openDoc, minimizeActive, restore, closeDoc, closeActive };
-  }
-
-  const addBtn = document.getElementById('quickAddBtn');
-  const dd = document.getElementById('quickAddDropdown');
-  if (addBtn && dd) {
-    addBtn.removeAttribute('onclick');
-    addBtn.onclick = function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      dd.style.display = dd.style.display === 'flex' ? 'none' : 'flex';
+    const hit = matchDoc(url);
+    const payload = {
+      id: hit ? hit.id : (title || url || 'doc'),
+      title: title || (hit ? hit.title : 'Έγγραφο'),
+      url: url
     };
+
+    if (window.TritonWorkspace && typeof window.TritonWorkspace.openDoc === 'function') {
+      window.TritonWorkspace.openDoc(payload);
+      return true;
+    }
+    return false;
   }
-
-  document.querySelectorAll('#quickAddDropdown a').forEach((a) => {
-    const rawOnclick = a.getAttribute('onclick') || '';
-    const href = a.getAttribute('href') || '';
-    const urlMatch = rawOnclick.match(/['"]([^'"]*\.html[^'"]*)['"]/i);
-    const titleMatch = rawOnclick.match(/createNewWindow\(\s*['"][^'"]+['"]\s*,\s*['"]([^'"]*)['"]/i);
-    const url = urlMatch ? urlMatch[1] : href;
-    const matched = resolveDoc(url);
-    const title = (titleMatch && titleMatch[1]) || matched?.title || a.textContent.trim();
-    const id = matched?.id || title;
-
-    a.removeAttribute('onclick');
-    a.setAttribute('href', 'javascript:void(0)');
-    a.onclick = function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (dd) dd.style.display = 'none';
-      window.TritonWorkspace.openDoc({ id, title, url });
-    };
-  });
 
   const nativeOpen = window.open.bind(window);
-  window.open = function (url, target, features) {
-    const matched = resolveDoc(url);
-    if (matched) {
-      if (dd) dd.style.display = 'none';
-      window.TritonWorkspace.openDoc({ id: matched.id, title: matched.title, url });
-      return null;
-    }
+  function lockedOpen(url, target, features) {
+    if (matchDoc(url) && route(url)) return null;
     return nativeOpen(url, target, features);
-  };
+  }
 
-  window.createNewWindow = function (url, title) {
-    const matched = resolveDoc(url);
-    if (dd) dd.style.display = 'none';
-    window.TritonWorkspace.openDoc({
-      id: matched?.id || title || url,
-      title: title || matched?.title || url,
-      url
+  function lockedCreateNewWindow(url, title) {
+    if (route(url, title)) return null;
+    return nativeOpen(url, '_blank');
+  }
+
+  try {
+    Object.defineProperty(window, 'open', {
+      configurable: true,
+      get() { return lockedOpen; },
+      set() {}
     });
-    return null;
-  };
+    Object.defineProperty(window, 'createNewWindow', {
+      configurable: true,
+      get() { return lockedCreateNewWindow; },
+      set() {}
+    });
+  } catch (_) {
+    window.open = lockedOpen;
+    window.createNewWindow = lockedCreateNewWindow;
+  }
+
+  // Διαγνωστικό για να δούμε αν το iframe φορτώνει όντως URL ή μένει λευκό
+  const origOpenDoc = window.TritonWorkspace && window.TritonWorkspace.openDoc;
+  if (origOpenDoc && !origOpenDoc.__tritonWrapped) {
+    const wrapped = function (doc) {
+      const res = origOpenDoc.call(window.TritonWorkspace, doc);
+      const home = document.getElementById('tritonHubHome') || document.querySelector('.dashboard-content, .main-content');
+      const ws = document.getElementById('tritonWorkspace');
+      if (ws) ws.style.display = 'block';
+      if (home) home.style.display = 'none';
+      return res;
+    };
+    wrapped.__tritonWrapped = true;
+    window.TritonWorkspace.openDoc = wrapped;
+  }
 })();
 </script>
 

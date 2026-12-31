@@ -4292,11 +4292,10 @@ function tritonOpenFromMenu(event, id, title, url) {
 }
 </script>
 
-<script>
-// Περιγραφή: Πλήρης διαγνωστικός & αναγκαστικός interceptor pop-up για τη TRITON Hub
-// Τι κάνει: Αφού συνεχίζει να βγάζει pop-up, κλειδώνει εκ των υστέρων κάθε πιθανό
-// άνοιγμα παραθύρου (createNewWindow, window.open, inline onclick, modals, iframes)
-// και καταγράφει στην Κονσόλα τι ακριβώς το προκάλεσε (χωρίς να σπάει το UI).
+ <script>
+// Περιγραφή: Καθαρή επανασύνδεση κουμπιών (+) και μενού με TritonWorkspace
+// Τι κάνει: Επαναφέρει τη λειτουργία του #quickAddBtn / #quickAddDropdown χωρίς να
+// «νεκρώνει» τα κουμπιά, και ανοίγει τις φόρμες μέσα στο TritonWorkspace.
 (function () {
   const DOC_MAP = [
     { re: /invoice\.html/i, id: 'invoice', title: '📄 Τιμολόγιο & Δελτίο' },
@@ -4315,7 +4314,7 @@ function tritonOpenFromMenu(event, id, title, url) {
     return null;
   }
 
-  function routeToWorkspace(doc) {
+  function openInWorkspace(doc) {
     const dd = document.getElementById('quickAddDropdown');
     if (dd) dd.style.display = 'none';
 
@@ -4326,48 +4325,61 @@ function tritonOpenFromMenu(event, id, title, url) {
     return false;
   }
 
-  // 1. Αφαίρεση inline onclick από το #quickAddDropdown (το πιο σίγουρο αν άλλος listener/script το μπλοκάρει)
-  document.querySelectorAll('#quickAddDropdown a[onclick]').forEach((a) => {
-    const raw = a.getAttribute('onclick') || '';
-    const m = raw.match(/createNewWindow\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]*)['"]/i);
-    const url = m ? m[1] : (a.getAttribute('href') || '');
-    const title = m ? m[2] : a.textContent.trim();
-    const matched = resolveDoc(url) || { id: title || url, title: title || url, url };
+  // Κουμπί (+) να ανοίγει/κλείνει πάντα το dropdown
+  const addBtn = document.getElementById('quickAddBtn');
+  const dd = document.getElementById('quickAddDropdown');
+  if (addBtn && dd) {
+    addBtn.removeAttribute('onclick');
+    addBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const isOpen = dd.style.display === 'flex';
+      dd.style.display = isOpen ? 'none' : 'flex';
+    });
+  }
+
+  // Κλείσιμο dropdown σε κλικ εκτός
+  document.addEventListener('click', (e) => {
+    if (!dd || dd.style.display !== 'flex') return;
+    if (!e.target.closest('.quick-actions-wrapper')) {
+      dd.style.display = 'none';
+    }
+  });
+
+  // Σύνδεση links μέσα στο #quickAddDropdown με το Workspace
+  document.querySelectorAll('#quickAddDropdown a').forEach((a) => {
+    const rawOnclick = a.getAttribute('onclick') || '';
+    const href = a.getAttribute('href') || '';
+    const match = rawOnclick.match(/['"]([^'"]*\.html[^'"]*)['"]/i);
+    const url = match ? match[1] : href;
+    const titleMatch = rawOnclick.match(/createNewWindow\(\s*['"][^'"]+['"]\s*,\s*['"]([^'"]*)['"]/i);
+    const title = (titleMatch && titleMatch[1]) || a.textContent.trim();
+    const doc = resolveDoc(url) || { id: title || url, title, url };
 
     a.removeAttribute('onclick');
     a.setAttribute('href', 'javascript:void(0)');
     a.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      e.stopImmediatePropagation();
-      routeToWorkspace({ ...matched, url });
+      if (!openInWorkspace({ ...doc, url })) {
+        window.location.href = url;
+      }
     });
   });
 
-  // 2. Αναγκαστικό override στο window.open (και αν το ξαναγράψει άλλος κώδικας)
+  // Override createNewWindow & window.open μόνο αν υπάρχει το TritonWorkspace
   const nativeOpen = window.open.bind(window);
-  function guardedOpen(url, target, features) {
-    const matched = resolveDoc(url);
-    if (matched && routeToWorkspace(matched)) {
-      console.warn('[TRITON] Blocked window.open -> Workspace:', url);
-      return null;
-    }
+  window.open = function (url, target, features) {
+    const doc = resolveDoc(url);
+    if (doc && openInWorkspace(doc)) return null;
     return nativeOpen(url, target, features);
-  }
-  window.open = guardedOpen;
-
-  // 3. Αναγκαστικό override στο createNewWindow (αν υπάρχει ή οριστεί αργότερα)
-  window.createNewWindow = function (url, title) {
-    const matched = resolveDoc(url) || { id: title || url, title: title || url, url };
-    if (routeToWorkspace({ ...matched, url })) {
-      console.warn('[TRITON] Blocked createNewWindow -> Workspace:', url);
-      return null;
-    }
-    return null;
   };
 
-  // 4. Αν σε κάποιο iframe/Blogger gadget τρέχει ξεχωριστός κώδικας, το βλέπουμε στην Κονσόλα
-  console.info('[TRITON] Workspace guard active. Check F12 Console on click if a pop-up still opens.');
+  window.createNewWindow = function (url, title) {
+    const doc = resolveDoc(url) || { id: title || url, title: title || url, url };
+    if (openInWorkspace(doc)) return null;
+    return nativeOpen(url, '_blank');
+  };
 })();
 </script>
 </body>

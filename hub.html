@@ -2453,7 +2453,7 @@ window.downloadBackup = function() {
     a.click();
 };
 
-<script>
+ 
 // ==========================================
 // 🚀 6. STARTUP
 // ==========================================
@@ -2484,6 +2484,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             window.TRITON_SUPABASE ||
             window.supabaseClient ||
             window.sb ||
+            window.supabase ||
             null;
         if (sb?.auth?.getSession) {
             const { data } = await sb.auth.getSession();
@@ -2495,7 +2496,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         (k) => k.startsWith('sb-') && k.endsWith('-auth-token') && localStorage.getItem(k)
     );
 
-    const hasValidSession = Boolean(hasLocalFlag && (hasSbSession || hasSbToken) && sessionTenantId);
+    const hasValidSession = Boolean((hasLocalFlag || hasSbSession || hasSbToken) && sessionTenantId);
 
     if (sessionTenantId && typeof setTritonTenantContext === 'function') {
         setTritonTenantContext(sessionTenantId, sessionTenantName);
@@ -2520,6 +2521,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (typeof window.syncInvoiceIframe === 'function') {
             window.syncInvoiceIframe();
         }
+        checkHubReminder();
         return;
     }
 
@@ -2530,6 +2532,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (typeof backToMasterGate === 'function') {
         backToMasterGate();
     }
+    checkHubReminder();
 });
 
 // Έλεγχος για το Popup στο Hub
@@ -2552,8 +2555,6 @@ async function goToMetroAndRemind() {
         alert("🔵 Η METRO βρέθηκε! Άνοιξε την καρτέλα (📄) για να στείλεις το Email.");
     }
 }
-
-window.addEventListener('DOMContentLoaded', checkHubReminder);
 
 window.toggleTritonDropdown = function(event) {
     if (event) event.stopPropagation();
@@ -2611,11 +2612,11 @@ window.addEventListener("load", () => {
     if (!frame) return;
     frame.addEventListener("load", () => {
         if (typeof window.syncInvoiceIframe === "function") {
-            window.syncInvoiceIframe(frame);
+            window.syncInvoiceIframe();
         }
     });
     if (typeof window.syncInvoiceIframe === "function") {
-        window.syncInvoiceIframe(frame);
+        window.syncInvoiceIframe();
     }
 });
 

@@ -4292,6 +4292,107 @@ function tritonOpenFromMenu(event, id, title, url) {
 }
 </script>
 
-  
+  <script>
+// Περιγραφή: Πλήρης παράκαμψη pop-up / createNewWindow / window.open για τη TRITON Hub
+// Τι κάνει: Κόβει από τη ρίζα τα pop-up παράθυρα (καλύπτει και το toggleTritonDropdown /
+// createNewWindow / window.open / inline onclick), κλείνει παλιά modals και δρομολογεί
+// κάθε φόρμα (invoice, returns, deltio, eispraxi, pliromi, prosxedio) στο TritonWorkspace.
+(function () {
+  const DOC_MAP = [
+    { re: /invoice\.html/i, id: 'invoice', title: '📄 Τιμολόγιο & Δελτίο' },
+    { re: /returns\.html/i, id: 'returns', title: '📄 Πιστωτικό Τιμολόγιο' },
+    { re: /deltio\.html/i, id: 'deltio', title: '🚚 Δελτίο Αποστολής' },
+    { re: /eispraxi\.html/i, id: 'eispraxi', title: '💰 Απόδειξη Είσπραξης' },
+    { re: /pliromi\.html/i, id: 'pliromi', title: '💸 Απόδειξη Πληρωμής' },
+    { re: /prosxedio\.html/i, id: 'prosxedio', title: '📝 Προσχέδιο Παραγγελίας' }
+  ];
+
+  function resolveDoc(url) {
+    const raw = String(url || '');
+    for (const entry of DOC_MAP) {
+      if (entry.re.test(raw)) {
+        return { id: entry.id, title: entry.title, url: raw };
+      }
+    }
+    return null;
+  }
+
+  function closeDropdown() {
+    const dd = document.getElementById('quickAddDropdown');
+    if (dd) dd.style.display = 'none';
+  }
+
+  function openInWorkspace(doc) {
+    closeDropdown();
+    if (window.TritonWorkspace && typeof window.TritonWorkspace.openDoc === 'function') {
+      window.TritonWorkspace.openDoc(doc);
+      return true;
+    }
+    return false;
+  }
+
+  window.tritonOpenFromMenu = function (event, id, title, url) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    if (!openInWorkspace({ id, title, url }) && typeof window._tritonNativeCreateNewWindow === 'function') {
+      window._tritonNativeCreateNewWindow(url, title, 1200, 850);
+    }
+  };
+
+  // Αν ορίζει αργότερα η σελίδα createNewWindow, την κλειδώνουμε να μη βγάζει pop-up
+  let _createNewWindow = window.createNewWindow;
+  window._tritonNativeCreateNewWindow = _createNewWindow;
+  Object.defineProperty(window, 'createNewWindow', {
+    configurable: true,
+    get() {
+      return function (url, title) {
+        const matched = resolveDoc(url);
+        const doc = matched || { id: title || url, title: title || url, url };
+        if (!openInWorkspace(doc) && typeof _createNewWindow === 'function') {
+          return _createNewWindow(url, title);
+        }
+        return null;
+      };
+    },
+    set(fn) {
+      _createNewWindow = fn;
+      window._tritonNativeCreateNewWindow = fn;
+    }
+  });
+
+  // Κόβει το window.open μόνο για τις φόρμες του ERP
+  const nativeOpen = window.open.bind(window);
+  window.open = function (url, target, features) {
+    const matched = resolveDoc(url);
+    if (matched && openInWorkspace(matched)) {
+      return null;
+    }
+    return nativeOpen(url, target, features);
+  };
+
+  // Capture-phase intercept σε όλα τα links / κουμπιά του μενού (+) και της σελίδας
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('#quickAddDropdown a, a[href], [onclick]');
+    if (!link) return;
+
+    const onclickAttr = link.getAttribute('onclick') || '';
+    const hrefAttr = link.getAttribute('href') || '';
+    const combined = `${onclickAttr} ${hrefAttr}`;
+    const matched = resolveDoc(combined);
+
+    if (matched) {
+      const urlMatch = combined.match(/['"]([^'"]*\.(?:html)[^'"]*)['"]/i);
+      const finalUrl = urlMatch ? urlMatch[1] : matched.url;
+      if (openInWorkspace({ id: matched.id, title: matched.title, url: finalUrl })) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>

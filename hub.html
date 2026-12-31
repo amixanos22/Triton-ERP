@@ -4610,5 +4610,84 @@ function tritonOpenFromMenu(event, id, title, url) {
   };
 })();
 </script>
+
+<style>
+  /* Επαναφορά TRITON Workspace σε πλήρη, ελαστικό χώρο δίπλα στο sidebar */
+  #tritonWorkspace,
+  #tritonWorkspace.triton-workspace {
+    position: fixed !important;
+    top: 56px !important;
+    left: 240px !important; /* ρύθμισέ το στο πλάτος του sidebar σου αν διαφέρει */
+    right: 0 !important;
+    bottom: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 12px !important;
+    background: #eef4f9 !important;
+    z-index: 900 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  #tritonStage,
+  #tritonStage.triton-stage {
+    position: relative !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: #ffffff !important;
+    border: 1px solid rgba(0, 45, 92, 0.25) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 10px 28px rgba(0, 27, 56, 0.16) !important;
+    overflow: hidden !important;
+  }
+
+  #tritonStage .triton-doc-header {
+    flex: 0 0 42px !important;
+    height: 42px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0 14px !important;
+    background: #002d5c !important;
+    color: #ffffff !important;
+    border-bottom: 2px solid #00b4d8 !important;
+  }
+
+  #tritonFrameHost,
+  #tritonFrameHost.triton-frame-host {
+    position: relative !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: calc(100% - 42px) !important;
+    min-height: 0 !important;
+  }
+
+  #tritonFrameHost iframe {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: 0 !important;
+    display: block !important;
+    background: #ffffff !important;
+  }
+
+  @media (max-width: 900px) {
+    #tritonWorkspace,
+    #tritonWorkspace.triton-workspace {
+      left: 0 !important;
+      top: 56px !important;
+      padding: 6px !important;
+    }
+  }
+</style>
+  
+  
 </body>
 </html>

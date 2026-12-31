@@ -3308,5 +3308,748 @@ document.addEventListener("DOMContentLoaded", () => {
 })();
 </script>  
   
+  <script>
+(function () {
+  var modal = document.getElementById("tritonBranchLedgerModal");
+  if (!modal || modal.dataset.tritonBranchLedgerReady === "1") return;
+  modal.dataset.tritonBranchLedgerReady = "1";
+
+  var currentCustomer = null;
+  var currentBranches = [];
+  var selectedBranch = null;
+  var currentEntries = [];
+  var selectedDoc = null;
+  var searchTimer = null;
+
+  function setOpen(isOpen) {
+    modal.classList.toggle("open", isOpen);
+    modal.setAttribute("aria-hidden", isOpen ? "false" : "true");
+    modal.style.display = isOpen ? "flex" : "none";
+  }
+
+  function cleanId(v) {
+    var s = String(v == null ? "" : v).trim();
+    return (!s || s === "null" || s === "undefined") ? "" : s;
+  }
+
+  function getSb() {
+    return (window.TRITON_DIRECT && window.TRITON_DIRECT.sb) || window.supabaseClient || window.sb || window.supabase || null;
+  }
+
+  function getTenantId() {
+    var q = new URLSearchParams(window.location.search || "");
+    var appEl = document.getElementById("triton-app");
+    return cleanId(
+      q.get("tenant") ||
+      q.get("tenant_id") ||
+      (window.TRITON_DIRECT && window.TRITON_DIRECT.getActiveTenantId && window.TRITON_DIRECT.getActiveTenantId()) ||
+      modal.dataset.tenantId ||
+      (appEl && appEl.dataset.tenantId) ||
+      window.TRITON_TENANT_ID ||
+      sessionStorage.getItem("TRITON_ACTIVE_TENANT") ||
+      sessionStorage.getItem("active_tenant_id") ||
+      localStorage.getItem("TRITON_TENANT_ID") ||
+      localStorage.getItem("active_tenant_id")
+    );
+  }
+
+  function getGmailEndpoint(tenantId) {
+    var map = window.TRITON_GMAIL_ENDPOINTS || window.TRITON_TENANT_GMAIL_ENDPOINTS || null;
+    var byTenant = (tenantId && map && typeof map === "object") ? map[tenantId] : "";
+    var cfg = (window.TRITON_TENANT_CONFIG && window.TRITON_TENANT_CONFIG[tenantId] && window.TRITON_TENANT_CONFIG[tenantId].gmail_endpoint) || "";
+    var sbUrl = String(
+      (window.TRITON_DIRECT && window.TRITON_DIRECT.sb && window.TRITON_DIRECT.sb.supabaseUrl) ||
+      (window.supabaseClient && window.supabaseClient.supabaseUrl) ||
+      window.SUPABASE_URL ||
+      ""
+    ).replace(/\/+$/, "");
+
+    return String(
+      byTenant ||
+      cfg ||
+      (window.TRITON_DIRECT && window.TRITON_DIRECT.gmailEndpoint) ||
+      window.TRITON_GMAIL_ENDPOINT ||
+      (sbUrl ? (sbUrl + "/functions/v1/send-gmail") : "")
+    ).trim();
+  }
+
+  function fmtEur(n) {
+    return Number(n || 0).toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  }
+
+  function fmtDateEl(val) {
+    var s = String(val || "").trim();
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (m[3] + "/" + m[2] + "/" + m[1]) : (s || "-");
+  }
+
+  function norm(s) {
+    return String(s || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
+  }
+
+  function escHtml(s) {
+    var d = document.createElement("div");
+    d.textContent = String(s == null ? "" : s);
+    return d.innerHTML.split(String.fromCharCode(34)).join("");
+  }
+
+  function getActiveCustomerFallback() {
+    var selCust = window.TRITON_SELECTED_CUSTOMER || {};
+    var selRow = document.querySelector("#custBody tr.triton-selected, #custBody tr.selected, #custBody tr.active");
+    var rowBtn = selRow ? selRow.querySelector("[data-customer-id], [data-id]") : null;
+    var rowId = cleanId(
+      (selRow && (selRow.dataset.customerId || selRow.dataset.id || selRow.getAttribute("data-customer-id"))) ||
+      (rowBtn && (rowBtn.dataset.customerId || rowBtn.dataset.id))
+    );
+    var custNameEl = document.getElementById("custName");
+    var custAfmEl = document.getElementById("custAfm");
+    var custEmailEl = document.getElementById("custEmail");
+    var barBtn = document.getElementById("btnBarBranchLedger");
+
+    return {
+      id: cleanId(
+        selCust.id ||
+        window.__tritonSelectedCustomerId ||
+        window.selectedCustomerId ||
+        rowId ||
+        (barBtn && barBtn.dataset.customerId)
+      ),
+      name: selCust.name || (custNameEl && custNameEl.value.trim()) || (selRow && selRow.cells && selRow.cells[0] && selRow.cells[0].textContent.trim()) || "",
+      afm: selCust.afm || (custAfmEl && custAfmEl.value.trim()) || (selRow && selRow.cells && selRow.cells[1] && selRow.cells[1].textContent.trim()) || "",
+      email: selCust.email || (custEmailEl && custEmailEl.value.trim()) || "",
+      branches: Array.isArray(selCust.branches) ? selCust.branches : []
+    };
+  }
+
+  function branchMeta(b) {
+    if (!b) return { id: "", code: "", title: "", address: "", city: "", zip: "", phone: "", email: "", manager: "", key: "" };
+    if (typeof b === "string") {
+      var ms = b.match(/^(\d{2,6})\s*[-–—]/);
+      return {
+        id: "", code: ms ? ms[1] : "", title: b, address: b, city: "", zip: "",
+        phone: "", email: "", manager: "", key: norm(b)
+      };
+    }
+    var id = String(b.id || b.branch_id || "").trim();
+    var rawTitle = String(b.name || b.title || b.branch_name || b.sub_name || b.label || "").trim();
+    var cm = rawTitle.match(/^(\d{2,6})\s*[-–—]/);
+    var code = String(b.code || b.store_code || b.branch_code || b.number || (cm ? cm[1] : "")).trim();
+    var address = String(b.address || b.street || b.addr || b.sub_area || "").trim();
+    var city = String(b.city || b.area || b.municipality || "").trim();
+    var zip = String(b.zip || b.postal_code || b.tk || "").trim();
+    var phone = String(b.phone || b.tel || b.telephone || b.sub_phone || "").trim();
+    var email = String(b.email || b.mail || b.sub_email || "").trim();
+    var manager = String(b.manager || b.manager_name || b.director || b.contact || "").trim();
+    var key = norm(id || [code, rawTitle, address, city].filter(Boolean).join(" "));
+    return { id: id, code: code, title: rawTitle, address: address, city: city, zip: zip, phone: phone, email: email, manager: manager, key: key };
+  }
+
+  function branchOptionLabel(b) {
+    var m = branchMeta(b);
+    var parts = [];
+    if (m.code && norm(m.title).indexOf(norm(m.code)) !== 0) parts.push("[" + m.code + "]");
+    if (m.title) parts.push(m.title);
+    var loc = [m.address, m.city, m.zip].filter(Boolean).join(", ");
+    if (loc) parts.push("- " + loc);
+    return parts.join(" ") || "Υποκατάστημα";
+  }
+
+  function renderBranchCard(b) {
+    var m = branchMeta(b);
+    var map = {
+      tblBCode: m.code,
+      tblBAddr: [m.address, m.city, m.zip].filter(Boolean).join(", ") || m.title,
+      tblBPhone: m.phone,
+      tblBEmail: m.email,
+      tblBManager: m.manager
+    };
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = map[id] || "-";
+    });
+  }
+
+  function updateModalTitle() {
+    var m = branchMeta(selectedBranch);
+    var label = selectedBranch
+      ? ((m.code && norm(m.title).indexOf(norm(m.code)) !== 0 ? ("[" + m.code + "] ") : "") + (m.title || m.address || "Υποκατάστημα"))
+      : "Όλα τα Υποκαταστήματα";
+    var el = document.getElementById("tblTitle");
+    if (el) el.textContent = "Καρτέλα Κινήσεων - " + label;
+  }
+
+  function syncDatalist(list) {
+    var dl = document.getElementById("tblBranchList");
+    if (!dl) return;
+    dl.innerHTML = (list || []).slice(0, 200).map(function (b) {
+      return '<option value="' + escHtml(branchOptionLabel(b)) + '"></option>';
+    }).join("");
+  }
+
+  function scoreBranch(b, q) {
+    if (!q) return 0;
+    var m = branchMeta(b);
+    var code = norm(m.code), title = norm(m.title);
+    var addr = norm([m.address, m.city].filter(Boolean).join(" ")), zip = norm(m.zip);
+    if (/^\d+$/.test(q)) {
+      if (code === q) return 1000;
+      if (code.indexOf(q) === 0) return 800;
+      if (code.indexOf(q) >= 0) return 600;
+      if (title.indexOf(q) === 0) return 550;
+      if (title.indexOf(q) >= 0) return 450;
+      if (zip === q) return 120;
+      if (addr.indexOf(q) >= 0) return 80;
+      return -1;
+    }
+    if (title.indexOf(q) === 0) return 700;
+    if (addr.indexOf(q) >= 0) return 500;
+    if (title.indexOf(q) >= 0) return 400;
+    if (code.indexOf(q) >= 0) return 300;
+    return -1;
+  }
+
+  function ensureResultsBox() {
+    var searchInput = document.getElementById("tblBranchSearch");
+    if (!searchInput) return null;
+    var box = document.getElementById("tblBranchResults");
+    if (box) return box;
+    var wrap = searchInput.parentElement;
+    if (wrap && getComputedStyle(wrap).position === "static") wrap.style.position = "relative";
+    box = document.createElement("div");
+    box.id = "tblBranchResults";
+    box.style.cssText = "display:none;position:absolute;top:100%;left:0;right:42px;z-index:9999;max-height:260px;overflow:auto;background:#fff;border:1px solid #002d5c;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.15);margin-top:4px;";
+    (wrap || searchInput.parentNode).appendChild(box);
+    return box;
+  }
+
+  function hideResultsBox() {
+    var box = document.getElementById("tblBranchResults");
+    if (box) { box.style.display = "none"; box.innerHTML = ""; }
+  }
+
+  function selectBranchAndRefresh(branch) {
+    selectedBranch = branch || null;
+    window.TRITON_SELECTED_BRANCH = selectedBranch;
+    var searchInput = document.getElementById("tblBranchSearch");
+    if (searchInput && selectedBranch) searchInput.value = branchOptionLabel(selectedBranch);
+    hideResultsBox();
+    renderBranchCard(selectedBranch);
+    updateModalTitle();
+    return fetchBranchLedger().then(function (entries) {
+      currentEntries = entries;
+      renderLedger(currentEntries);
+    });
+  }
+
+  function renderSearchResults(queryText) {
+    var box = ensureResultsBox();
+    if (!box) return;
+    var q = norm(queryText || "");
+    if (!q) { modal._filteredBranches = currentBranches; hideResultsBox(); return; }
+
+    var matches = currentBranches
+      .map(function (b) { return { b: b, s: scoreBranch(b, q) }; })
+      .filter(function (x) { return x.s >= 0; })
+      .sort(function (a, b) { return b.s - a.s; })
+      .slice(0, 40)
+      .map(function (x) { return x.b; });
+
+    modal._filteredBranches = matches;
+    syncDatalist(matches);
+
+    if (!matches.length) {
+      box.innerHTML = '<div style="padding:8px 10px;color:#64748b;font-size:13px;">Δεν βρέθηκε υποκατάστημα για "' + escHtml(queryText) + '".</div>';
+      box.style.display = "block";
+      return;
+    }
+
+    box.innerHTML = matches.map(function (b, i) {
+      var m = branchMeta(b);
+      var line2 = [m.address, m.city, m.zip].filter(Boolean).join(", ");
+      return '<div class="tbl-br-item" data-i="' + i + '" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid #e2e8f0;font-size:13px;color:#002d5c;">' +
+        '<div><strong>' + escHtml(m.code || "-") + '</strong> - ' + escHtml(m.title || m.address || "Υποκατάστημα") + '</div>' +
+        (line2 ? '<div style="color:#475569;font-size:12px;">' + escHtml(line2) + '</div>' : '') +
+      '</div>';
+    }).join("");
+    box.style.display = "block";
+
+    Array.prototype.forEach.call(box.querySelectorAll(".tbl-br-item"), function (el) {
+      el.addEventListener("click", function () {
+        var chosen = matches[Number(el.dataset.i)];
+        if (chosen) selectBranchAndRefresh(chosen);
+      });
+    });
+  }
+
+  function populateBranchSelect(filterText, opts) {
+    opts = opts || {};
+    var preserveSelection = opts.preserveSelection !== false;
+    var sel = document.getElementById("tblBranchSelect");
+    var q = norm(filterText || "");
+    var list = q
+      ? currentBranches
+          .map(function (b) { return { b: b, s: scoreBranch(b, q) }; })
+          .filter(function (x) { return x.s >= 0; })
+          .sort(function (a, b) { return b.s - a.s; })
+          .map(function (x) { return x.b; })
+      : currentBranches;
+
+    modal._filteredBranches = list;
+    syncDatalist(list);
+
+    if (sel) {
+      var emptyOpt = '<option value="">— Επιλογή / Καθαρισμός υποκαταστήματος —</option>';
+      var itemsOpt = list.map(function (b, i) {
+        return '<option value="' + i + '">' + escHtml(branchOptionLabel(b)) + '</option>';
+      }).join("");
+      sel.innerHTML = emptyOpt + (list.length ? itemsOpt : '<option value="" disabled>Δεν βρέθηκε υποκατάστημα</option>');
+    }
+
+    if (!preserveSelection) {
+      selectedBranch = null;
+      if (sel) sel.value = "";
+      renderBranchCard(null);
+      return;
+    }
+
+    if (selectedBranch && list.length) {
+      var currentKey = branchMeta(selectedBranch).key;
+      var idx = list.findIndex(function (b) { return branchMeta(b).key === currentKey; });
+      if (idx >= 0) {
+        if (sel) sel.value = String(idx);
+        selectedBranch = list[idx];
+      } else if (!q) {
+        if (sel) sel.value = "";
+        selectedBranch = null;
+      }
+    }
+    renderBranchCard(selectedBranch);
+  }
+
+  function mergeBranches(a, b) {
+    var map = new Map();
+    (a || []).concat(b || []).forEach(function (item) {
+      if (!item) return;
+      var m = branchMeta(item);
+      var k = m.id || m.key;
+      if (k && !map.has(k)) map.set(k, item);
+    });
+    return Array.from(map.values());
+  }
+
+  function fetchBranchesFallback(cust, tenantId) {
+    var sb = getSb();
+    if (!sb || !cust || !cust.id || !tenantId) return Promise.resolve([]);
+    return sb.from("customer_branches").select("*").eq("tenant_id", tenantId).eq("customer_id", cust.id).limit(1000)
+      .then(function (res) { return (!res.error && Array.isArray(res.data)) ? res.data : []; })
+      .catch(function () { return []; });
+  }
+
+  function matchesInvoiceBranch(inv, branch) {
+    if (!branch) return true;
+    var bm = branchMeta(branch);
+    var invBranchId = cleanId(inv.branch_id);
+    if (bm.id && invBranchId && invBranchId === bm.id) return true;
+
+    var haystack = norm([inv.branch_code, inv.branch_name, inv.delivery_point, inv.notes].filter(Boolean).join(" "));
+    if (!haystack) return false;
+    if (bm.code && new RegExp("(^|[^0-9])" + norm(bm.code) + "([^0-9]|$)").test(haystack)) return true;
+    if (bm.title && haystack.indexOf(norm(bm.title)) >= 0) return true;
+    if (bm.address && haystack.indexOf(norm(bm.address)) >= 0) return true;
+    return false;
+  }
+
+  function fetchBranchLedger() {
+    var sb = getSb();
+    var tenantId = getTenantId();
+    if (!sb || !currentCustomer || !tenantId) return Promise.resolve([]);
+
+    var fromEl = document.getElementById("tblFrom");
+    var toEl = document.getElementById("tblTo");
+    var from = fromEl ? fromEl.value : "";
+    var to = toEl ? toEl.value : "";
+
+    var q = sb.from("invoices").select("*").eq("tenant_id", tenantId).order("issue_date", { ascending: true }).limit(400);
+    if (currentCustomer.afm) q = q.eq("customer_afm", currentCustomer.afm);
+    else if (currentCustomer.id) q = q.eq("customer_id", currentCustomer.id);
+    if (from) q = q.gte("issue_date", from);
+    if (to) q = q.lte("issue_date", to + "T23:59:59.999Z");
+
+    return q.then(function (res) {
+      var data = (!res.error && Array.isArray(res.data)) ? res.data : [];
+      var byCustomer = data.filter(function (inv) {
+        if (currentCustomer.id && inv.customer_id && currentCustomer.afm && inv.customer_afm) {
+          return String(inv.customer_id) === String(currentCustomer.id) || String(inv.customer_afm) === String(currentCustomer.afm);
+        }
+        return true;
+      });
+      var filtered = byCustomer.filter(function (inv) { return matchesInvoiceBranch(inv, selectedBranch); });
+
+      var running = 0, purchases = 0, returnsSum = 0;
+      var entries = filtered.map(function (inv) {
+        var rawAmt = Number(inv.grand_total != null ? inv.grand_total : (inv.gross_total != null ? inv.gross_total : (inv.total_amount != null ? inv.total_amount : (inv.total || 0))));
+        var isReturn = /πιστωτ|επιστρ|credit/i.test(String(inv.doc_type || "")) || rawAmt < 0;
+        var absAmt = Math.abs(rawAmt);
+        var debit = isReturn ? 0 : absAmt;
+        var credit = isReturn ? absAmt : 0;
+        purchases += debit;
+        returnsSum += credit;
+        running += debit - credit;
+        var label = isReturn ? "Πιστωτικό" : "Παραστατικό";
+        return {
+          id: inv.id,
+          date: fmtDateEl(inv.issue_date || inv.created_at),
+          desc: inv.doc_number ? (label + " #" + inv.doc_number) : (inv.notes || label),
+          type: inv.doc_type || (isReturn ? "credit" : "invoice"),
+          debit: debit,
+          credit: credit,
+          balance: running,
+          raw: inv
+        };
+      });
+
+      var sums = { tblPurchases: purchases, tblReturns: returnsSum, tblTurnover: purchases - returnsSum, tblBalance: running };
+      Object.keys(sums).forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = fmtEur(sums[id]);
+      });
+      return entries;
+    }).catch(function () { return []; });
+  }
+
+  function renderLedger(entries) {
+    var tbody = document.getElementById("tblRows");
+    if (!tbody) return;
+    if (!entries.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">Δεν υπάρχουν κινήσεις για το υποκατάστημα.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = entries.map(function (e, i) {
+      return '<tr class="tbl-row" data-i="' + i + '">' +
+        '<td class="tbl-no-print"><input type="checkbox" class="tbl-chk" data-i="' + i + '"></td>' +
+        '<td>' + escHtml(fmtDateEl(e.date)) + '</td>' +
+        '<td>' + escHtml(e.desc) + '</td>' +
+        '<td>' + escHtml(e.type) + '</td>' +
+        '<td>' + (e.debit ? fmtEur(e.debit) : "-") + '</td>' +
+        '<td>' + (e.credit ? fmtEur(e.credit) : "-") + '</td>' +
+        '<td><strong>' + fmtEur(e.balance) + '</strong></td>' +
+      '</tr>';
+    }).join("");
+
+    Array.prototype.forEach.call(tbody.querySelectorAll("tr.tbl-row"), function (tr) {
+      tr.addEventListener("click", function (ev) {
+        if (ev.target.closest('input[type="checkbox"], label, .tbl-chk, td:first-child')) return;
+        var item = entries[Number(tr.dataset.i)];
+        if (!item) return;
+        selectedDoc = item;
+        var box = document.getElementById("tblDocBox");
+        var titleEl = document.getElementById("tblDocTitle");
+        var prevEl = document.getElementById("tblDocPreview");
+        if (box) box.style.display = "block";
+        if (titleEl) titleEl.textContent = item.type + " - " + item.desc + " (" + fmtDateEl(item.date) + ")";
+        if (prevEl) prevEl.textContent = JSON.stringify(item.raw, null, 2);
+      });
+    });
+  }
+
+  function openBranchLedger() {
+    var tenantId = getTenantId();
+    if (!tenantId) return alert("Επιλέξτε πρώτα ενοικιαστή.");
+    var cust = getActiveCustomerFallback();
+    if (!cust.name && !cust.afm && !cust.id) return alert("Επιλέξτε πρώτα πελάτη.");
+
+    modal.dataset.tenantId = tenantId;
+    modal.dataset.customerId = cust.id || "";
+    currentCustomer = cust;
+
+    return fetchBranchesFallback(cust, tenantId).then(function (dbBranches) {
+      currentBranches = mergeBranches(cust.branches, dbBranches);
+      var candidateBranch = window.TRITON_SELECTED_BRANCH || null;
+      if (candidateBranch && currentBranches.length) {
+        var cm = branchMeta(candidateBranch);
+        selectedBranch = currentBranches.find(function (b) {
+          var bm = branchMeta(b);
+          return (cm.id && bm.id && cm.id === bm.id) || (cm.code && bm.code && cm.code === bm.code) || bm.key === cm.key;
+        }) || candidateBranch;
+      } else {
+        selectedBranch = null;
+      }
+      selectedDoc = null;
+
+      var docBox = document.getElementById("tblDocBox");
+      if (docBox) docBox.style.display = "none";
+      var searchEl = document.getElementById("tblBranchSearch");
+      if (searchEl) searchEl.value = selectedBranch ? branchOptionLabel(selectedBranch) : "";
+      hideResultsBox();
+      var metaEl = document.getElementById("tblCustomerMeta");
+      if (metaEl) metaEl.textContent = "Πελάτης: " + (cust.name || "-") + " | ΑΦΜ: " + (cust.afm || "-");
+
+      populateBranchSelect("", { preserveSelection: Boolean(selectedBranch) });
+      updateModalTitle();
+      setOpen(true);
+
+      return fetchBranchLedger().then(function (entries) {
+        currentEntries = entries;
+        renderLedger(currentEntries);
+      });
+    });
+  }
+
+  window.addEventListener("triton:invoice-saved", function () {
+    var isOpen = modal.classList.contains("open") || getComputedStyle(modal).display !== "none";
+    if (!isOpen || !currentCustomer) return;
+    fetchBranchLedger().then(function (entries) {
+      currentEntries = entries;
+      renderLedger(currentEntries);
+    });
+  });
+
+  function printModal() {
+    var target = modal.querySelector(".modal-content, .tbl-body") || modal;
+    var oldArea = document.getElementById("tritonPrintArea");
+    if (oldArea) oldArea.remove();
+
+    var area = document.createElement("div");
+    area.id = "tritonPrintArea";
+    var clone = target.cloneNode(true);
+    clone.querySelectorAll("button, select, input, .tbl-no-print, .tl-no-print").forEach(function (el) { el.remove(); });
+    area.appendChild(clone);
+    document.body.appendChild(area);
+
+    document.body.classList.add("tbl-printing");
+
+    var cleaned = false;
+    var cleanup = function () {
+      if (cleaned) return;
+      cleaned = true;
+      document.body.classList.remove("tbl-printing");
+      area.remove();
+      window.removeEventListener("afterprint", cleanup);
+    };
+
+    window.addEventListener("afterprint", cleanup, { once: true });
+    window.print();
+    setTimeout(cleanup, 1500);
+  }
+
+  function dispatchBranchGmail(opts) {
+    var tenant_id = getTenantId();
+    if (!tenant_id) return alert("Λείπει ο ενοικιαστής (tenant_id).");
+    var m = branchMeta(selectedBranch);
+    var custEmailEl = document.getElementById("custEmail");
+    var defaultTo = m.email || (custEmailEl ? custEmailEl.value.trim() : "") || (currentCustomer && currentCustomer.email) || "";
+    var raw = window.prompt("Email παραλήπτη καταστήματος (ή πολλά με κόμμα):", defaultTo);
+    if (raw === null) return;
+    var to = raw.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!to.length) return alert("Δεν έδωσες έγκυρο email.");
+
+    var endpoint = getGmailEndpoint(tenant_id);
+    if (!endpoint) {
+      window.open("mailto:" + encodeURIComponent(to.join(",")) + "?subject=" + encodeURIComponent(opts.subject) + "&body=" + encodeURIComponent(opts.body), "_blank");
+      return;
+    }
+
+    fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tenant_id: tenant_id,
+        to: to.length === 1 ? to[0] : to,
+        subject: opts.subject,
+        body: opts.body,
+        lang: opts.lang || "el",
+        customer: { name: (currentCustomer && currentCustomer.name) || "", afm: (currentCustomer && currentCustomer.afm) || "" },
+        branch: m,
+        document: opts.doc ? { id: opts.doc.id, type: opts.doc.type, date: opts.doc.date, desc: opts.doc.desc } : null
+      })
+    }).then(function (res) {
+      if (!res.ok) return res.text().catch(function () { return String(res.status); }).then(function (t) { alert("Σφάλμα αποστολής Gmail: " + t); });
+      alert("Στάλθηκε μέσω Gmail.");
+    });
+  }
+
+  window.TRITON_OPEN_BRANCH_LEDGER = openBranchLedger;
+  window.TRITON_PRINT_BRANCH_LEDGER = printModal;
+  window.refreshTritonLedgers = function () {
+    var isOpen = modal.classList.contains("open") || getComputedStyle(modal).display !== "none";
+    if (!isOpen || !currentCustomer) return Promise.resolve();
+    return fetchBranchLedger().then(function (entries) {
+      currentEntries = entries;
+      renderLedger(currentEntries);
+    });
+  };
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("button, a");
+    if (!btn) return;
+    var t = (btn.textContent || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (/καρτελα\s*κινησεων/i.test(t) || btn.id === "btnBarBranchLedger") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openBranchLedger();
+    }
+  }, true);
+
+  var closeBtn = document.getElementById("tblCloseBtn");
+  if (closeBtn) closeBtn.addEventListener("click", function () { hideResultsBox(); setOpen(false); });
+
+  var printBtn = document.getElementById("tblPrintBtn");
+  if (printBtn) printBtn.addEventListener("click", printModal);
+
+  var searchInput = document.getElementById("tblBranchSearch");
+  var clearBtn = document.getElementById("tblBranchClearBtn");
+  if (searchInput && !clearBtn) {
+    clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.id = "tblBranchClearBtn";
+    clearBtn.textContent = "×";
+    clearBtn.title = "Καθαρισμός υποκαταστήματος";
+    clearBtn.style.cssText = "margin-left:4px;padding:4px 8px;border:1px solid #002d5c;background:#f0f9ff;color:#002d5c;border-radius:6px;cursor:pointer;";
+    searchInput.insertAdjacentElement("afterend", clearBtn);
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener("click", function () {
+      clearTimeout(searchTimer);
+      if (searchInput) searchInput.value = "";
+      hideResultsBox();
+      selectBranchAndRefresh(null);
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener("input", function (e) {
+      clearTimeout(searchTimer);
+      var val = e.target.value;
+      searchTimer = setTimeout(function () {
+        renderSearchResults(val);
+        if (!val.trim()) selectBranchAndRefresh(null);
+      }, 180);
+    });
+    searchInput.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { hideResultsBox(); return; }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        var first = (modal._filteredBranches || [])[0];
+        if (first) selectBranchAndRefresh(first);
+      }
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var box = document.getElementById("tblBranchResults");
+    if (!box) return;
+    if (!e.target.closest("#tblBranchResults") && e.target !== searchInput) hideResultsBox();
+  });
+
+  var branchSel = document.getElementById("tblBranchSelect");
+  if (branchSel) {
+    branchSel.addEventListener("change", function (e) {
+      var list = modal._filteredBranches || currentBranches;
+      var chosen = e.target.value === "" ? null : (list[Number(e.target.value)] || null);
+      selectBranchAndRefresh(chosen);
+    });
+  }
+
+  var filterBtn = document.getElementById("tblFilterBtn");
+  if (filterBtn) filterBtn.addEventListener("click", function () {
+    fetchBranchLedger().then(function (entries) { currentEntries = entries; renderLedger(currentEntries); });
+  });
+
+  var selAllBtn = document.getElementById("tblSelectAllBtn");
+  if (selAllBtn) selAllBtn.addEventListener("click", function () {
+    var chks = Array.prototype.slice.call(document.querySelectorAll(".tbl-chk"));
+    var all = chks.length && chks.every(function (c) { return c.checked; });
+    chks.forEach(function (c) { c.checked = !all; });
+  });
+
+  var expSel = document.getElementById("tblExportSel");
+  if (expSel) expSel.addEventListener("change", function (e) {
+    var mode = e.target.value;
+    if (!mode) return;
+    if (mode === "pdf") {
+      printModal();
+    } else if (mode === "excel") {
+      var checked = Array.prototype.slice.call(document.querySelectorAll(".tbl-chk:checked"))
+        .map(function (c) { return currentEntries[Number(c.dataset.i)]; }).filter(Boolean);
+      var rows = checked.length ? checked : currentEntries;
+      var csv = ["Ημερομηνία;Περιγραφή;Τύπος;Αγορές;Επιστροφές;Υπόλοιπο"].concat(
+        rows.map(function (r) { return [fmtDateEl(r.date), r.desc, r.type, r.debit, r.credit, r.balance].join(";"); })
+      ).join("\n");
+      var url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+      var a = document.createElement("a");
+      var code = branchMeta(selectedBranch).code || "ypokatastima";
+      a.href = url;
+      a.download = "kartela_" + (getTenantId() || "tenant") + "_" + ((currentCustomer && currentCustomer.afm) || "pelatis") + "_" + code + ".csv";
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+    e.target.value = "";
+  });
+
+  var emailBranchBtn = document.getElementById("tblEmailBranchBtn");
+  if (emailBranchBtn) emailBranchBtn.addEventListener("click", function () {
+    var m = branchMeta(selectedBranch);
+    var turnEl = document.getElementById("tblTurnover");
+    var balEl = document.getElementById("tblBalance");
+    dispatchBranchGmail({
+      subject: "Καρτέλα Κινήσεων - " + ((currentCustomer && currentCustomer.name) || "") + " (" + (m.code || m.title || "") + ")",
+      body: "Διεύθυνση: " + (m.address || "-") + " " + (m.city || "") + "\nΤηλ: " + (m.phone || "-") + "\nΔιευθυντής: " + (m.manager || "-") + "\nΤζίρος: " + (turnEl ? turnEl.textContent : "0,00 €") + "\nΥπόλοιπο: " + (balEl ? balEl.textContent : "0,00 €")
+    });
+  });
+
+  var docMailBtn = document.getElementById("tblDocMailBtn");
+  if (docMailBtn) docMailBtn.addEventListener("click", function () {
+    if (!selectedDoc) return alert("Επιλέξτε πρώτα παραστατικό.");
+    var m = branchMeta(selectedBranch);
+    var langEl = document.getElementById("tblDocLang");
+    dispatchBranchGmail({
+      lang: (langEl && langEl.value) || "el",
+      doc: selectedDoc,
+      subject: selectedDoc.type + " - " + selectedDoc.desc + " (" + (m.code || m.title || "") + ")",
+      body: "Πελάτης: " + ((currentCustomer && currentCustomer.name) || "") + "\nΥποκατάστημα: " + branchOptionLabel(selectedBranch) + "\nΗμερομηνία: " + fmtDateEl(selectedDoc.date) + "\nΑξία: " + fmtEur(selectedDoc.debit || selectedDoc.credit)
+    });
+  });
+
+  var docDlBtn = document.getElementById("tblDocDownloadBtn");
+  if (docDlBtn) docDlBtn.addEventListener("click", function () {
+    var langEl = document.getElementById("tblDocLang");
+    var lang = (langEl && langEl.value) || "el";
+    var w = window.open("", "_blank");
+    if (!w) return;
+    var heading = lang === "en" ? "Branch Document" : "Παραστατικό Υποκαταστήματος";
+    var prevEl = document.getElementById("tblDocPreview");
+    var previewText = prevEl ? prevEl.textContent : "";
+
+    var doc = w.document;
+    doc.title = heading;
+    doc.body.style.fontFamily = "Arial,sans-serif";
+    doc.body.style.padding = "24px";
+    doc.body.style.color = "#002d5c";
+
+    var h2 = doc.createElement("h2");
+    h2.textContent = heading + " - " + branchOptionLabel(selectedBranch || {});
+
+    var pre = doc.createElement("pre");
+    pre.style.whiteSpace = "pre-wrap";
+    pre.style.background = "#f0f9ff";
+    pre.style.padding = "14px";
+    pre.style.borderRadius = "6px";
+    pre.textContent = previewText;
+
+    doc.body.innerHTML = "";
+    doc.body.appendChild(h2);
+    doc.body.appendChild(pre);
+    w.focus();
+    w.print();
+  });
+})();
+</script>
+  
 </body>
 </html>

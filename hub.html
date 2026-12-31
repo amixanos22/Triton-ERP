@@ -4354,7 +4354,58 @@ function tritonOpenFromMenu(event, id, title, url) {
 })();
 </script>
 
- 
+ <style>
+  /* Όταν είναι ανοιχτό το Workspace, κρύψε το dashboard ώστε να μην στριμώχνεται */
+  body.triton-workspace-active #tritonHubHome,
+  body.triton-workspace-active .dashboard-content,
+  body.triton-workspace-active .main-content > :not(#tritonWorkspace) {
+    display: none !important;
+  }
+
+  /* Πλήρες πλάτος μέσα στο κύριο κοντέινερ, χωρίς οριζόντιο σπάσιμο */
+  #tritonWorkspace,
+  #tritonWorkspace.triton-workspace {
+    position: relative !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 1 1 100% !important;
+    height: calc(100vh - 76px) !important;
+    min-height: 580px !important;
+    padding: 12px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  #tritonStage,
+  #tritonStage.triton-stage {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+  }
+
+  /* Κράτα την πάνω μπάρα σε μία γραμμή */
+  .top-navbar,
+  .top-navbar-right {
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+  }
+
+  .top-navbar-right > span {
+    white-space: nowrap !important;
+  }
+
+  /* Dock πάντα μέσα στην οθόνη κάτω δεξιά */
+  .triton-dock-corner {
+    position: fixed !important;
+    right: 16px !important;
+    bottom: 12px !important;
+    top: auto !important;
+    left: auto !important;
+    max-width: calc(100vw - 32px) !important;
+    z-index: 99999 !important;
+  }
+</style>
   
   
 </body>

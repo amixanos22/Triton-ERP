@@ -611,7 +611,14 @@
     font-weight: 700;
   }
 </style>
-
+<style>
+  #tenantIdBadge,
+  .triton-issuer-pill,
+  #btnBarBranchStore,
+  #btnBarBranchLedgerExtra {
+    display: none !important;
+  }
+</style>
  
   
 </head>
@@ -809,12 +816,13 @@
                         style="background:#002d5c; color:#ffffff; border:none; padding:7px 14px; border-radius:8px; cursor:pointer; font-weight:800; font-size:0.75rem; display:flex; align-items:center; gap:5px; box-shadow:0 2px 4px rgba(0,45,92,0.12);">
                     📂 ΚΑΡΤΕΛΑ ΠΕΛΑΤΗ
                 </button>
-               <button type="button"
-                    onclick="window.openPaymentInterface && window.openPaymentInterface(event)"
-                    class="btn-side"
-                    style="padding: 7px 14px; background: linear-gradient(135deg, #002d5c 0%, #00b4d8 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.75rem;">
-              📊 ΚΑΡΤΕΛΑ ΚΙΝΗΣΕΩΝ
-            </button>
+              <button type="button"
+        id="btnBarBranchLedger"
+        onclick="window.TRITON_OPEN_BRANCH_LEDGER && window.TRITON_OPEN_BRANCH_LEDGER(event)"
+        class="btn-side"
+        style="padding:7px 14px; background:linear-gradient(135deg,#002d5c 0%,#00b4d8 100%); color:#ffffff; border:none; border-radius:8px; cursor:pointer; font-weight:bold; font-size:0.75rem;">
+    📊 ΚΑΡΤΕΛΑ ΚΙΝΗΣΕΩΝ
+</button>
             </div>
             <div id="tenantIdBadge" class="tenant-badge">ΕΚΔΟΤΗΣ</div>
         </div>
@@ -1482,8 +1490,11 @@ if (document.readyState === 'loading') {
     setText("tenantAddress", address);
     setText("tenantContact", contact);
 
-    const badge = document.getElementById("tenantIdBadge");
-    if (badge) badge.textContent = tenantId ? `ΕΚΔΟΤΗΣ #${tenantId}` : "ΕΚΔΟΤΗΣ";
+  const badge = document.getElementById("tenantIdBadge");
+    if (badge) {
+      badge.textContent = tenantId ? `ΕΚΔΟΤΗΣ #${tenantId}` : "ΕΚΔΟΤΗΣ";
+      badge.style.display = "none";
+    }
 
     const logoEl = document.getElementById("tenantLogo");
     if (logoEl) {
@@ -1511,65 +1522,67 @@ if (document.readyState === 'loading') {
   });
 })();
 </script>
-  <script>
-/**
- * Ομαδοποιεί τα κουμπιά «ΚΑΡΤΕΛΑ ΠΕΛΑΤΗ» και «ΚΑΡΤΕΛΑ ΥΠΟΚΑΤΑΣΤΗΜΑΤΟΣ» σε σφιχτή
- * διάταξη δίπλα στο badge «ΕΚΔΟΤΗΣ» μέσα στο #tenantCompanyCard, ώστε να μην
- * αφήνουν μεγάλα κενά και να παραμένουν παρόντα μετά από επαναφόρτωση/sync.
- */
+ 
+
+<script>
 window.ensureLedgerBarButtons = function ensureLedgerBarButtons() {
-  // Εντοπισμός κάρτας ενοικιαστή, badge και δημιουργία/ανάκτηση δεξιού wrapper
   const card = document.getElementById("tenantCompanyCard");
   if (!card) return;
 
+  // 1. Αφαίρεση badge ΕΚΔΟΤΗΣ
   const badge = document.getElementById("tenantIdBadge");
-  let group = card.querySelector(".tenant-actions-group");
+  if (badge) badge.remove();
 
+  // 2. Αφαίρεση κουμπιού «ΚΑΡΤΕΛΑ ΥΠΟΚΑΤΑΣΤΗΜΑΤΟΣ» (και τυχόν διπλότυπων)
+  const toRemove = Array.from(card.querySelectorAll("button, a")).filter((el) => {
+    const txt = (el.textContent || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return /καρτελα\s*υποκαταστηματος/.test(txt);
+  });
+  toRemove.forEach((el) => el.remove());
+
+  let group = card.querySelector(".tenant-actions-group");
   if (!group) {
     group = document.createElement("div");
     group.className = "tenant-actions-group";
-    if (badge && badge.parentElement === card) {
-      card.insertBefore(group, badge);
-    } else {
-      card.appendChild(group);
-    }
+    group.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
+    card.appendChild(group);
   }
 
-  // Προσθήκη κουμπιού Καρτέλας Πελάτη αν δεν υπάρχει ήδη
-  if (!document.getElementById("btnBarCustomerLedger")) {
-    const btnCust = document.createElement("button");
+  // 3. Καρτέλα Πελάτη
+  let btnCust = document.getElementById("btnBarCustomerLedger");
+  if (!btnCust) {
+    btnCust = document.createElement("button");
     btnCust.id = "btnBarCustomerLedger";
     btnCust.type = "button";
     btnCust.className = "btn btn-triton";
-    btnCust.textContent = "📋 ΚΑΡΤΕΛΑ ΠΕΛΑΤΗ";
-    btnCust.onclick = () => {
-      if (typeof window.openCustomerLedgerFromBar === "function") return window.openCustomerLedgerFromBar();
-      if (typeof window.openLedger === "function") return window.openLedger();
-    };
+    btnCust.textContent = "📁 ΚΑΡΤΕΛΑ ΠΕΛΑΤΗ";
     group.appendChild(btnCust);
   }
+  btnCust.onclick = (e) => {
+    e.preventDefault();
+    if (typeof window.TRITON_OPEN_CUSTOMER_LEDGER === "function") return window.TRITON_OPEN_CUSTOMER_LEDGER();
+    if (typeof window.openCustomerLedgerFromBar === "function") return window.openCustomerLedgerFromBar();
+    if (typeof window.openLedger === "function") return window.openLedger();
+  };
 
-  // Προσθήκη κουμπιού Καρτέλας Υποκαταστήματος αν δεν υπάρχει ήδη
-  if (!document.getElementById("btnBarBranchLedger")) {
-    const btnBranch = document.createElement("button");
+  // 4. Καρτέλα Κινήσεων
+  let btnBranch = document.getElementById("btnBarBranchLedger");
+  if (!btnBranch) {
+    btnBranch = document.createElement("button");
     btnBranch.id = "btnBarBranchLedger";
     btnBranch.type = "button";
     btnBranch.className = "btn btn-triton";
-    btnBranch.textContent = "🏬 ΚΑΡΤΕΛΑ ΥΠΟΚΑΤΑΣΤΗΜΑΤΟΣ";
-    btnBranch.onclick = () => {
-      if (typeof window.openBranchLedgerFromBar === "function") return window.openBranchLedgerFromBar();
-      if (typeof window.openBranchLedger === "function") return window.openBranchLedger();
-    };
+    btnBranch.textContent = "📊 ΚΑΡΤΕΛΑ ΚΙΝΗΣΕΩΝ";
     group.appendChild(btnBranch);
   }
-
-  // Μετακίνηση του badge ΕΚΔΟΤΗΣ στο τέλος της ίδιας ομάδας
-  if (badge && badge.parentElement !== group) {
-    group.appendChild(badge);
-  }
+  btnBranch.onclick = (e) => {
+    e.preventDefault();
+    if (typeof window.TRITON_OPEN_BRANCH_LEDGER === "function") return window.TRITON_OPEN_BRANCH_LEDGER(e);
+    if (typeof window.openBranchLedgerFromBar === "function") return window.openBranchLedgerFromBar();
+    if (typeof window.openBranchLedger === "function") return window.openBranchLedger();
+  };
 };
 
-// Αρχικός συγχρονισμός κάρτας ενοικιαστή και κουμπιών κατά το φόρτωμα της σελίδας
 document.addEventListener("DOMContentLoaded", () => {
   if (typeof window.syncTenantCompanyCard === "function") window.syncTenantCompanyCard();
   window.ensureLedgerBarButtons();

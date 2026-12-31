@@ -5017,7 +5017,156 @@ if (document.readyState === 'loading') {
 };
  </script> 
     
-    
+<script>
+/*
+ * Περιγραφή: Συμπλήρωση & συγχρονισμός στοιχείων πελάτη στο #tritonLedgerModal (#tlCustomerCard).
+ * - Γεμίζει Πελάτης (με fallback από #tlTitle), ΑΦΜ, ΔΟΥ, Διεύθυνση, Τηλέφωνο, Email και Υπεύθυνος.
+ * - Αν λείπουν πεδία από την cache/global πελάτη, κάνει προαιρετικό select * από Supabase customers (με id ή afm).
+ * - Κρατά το tenant_id στο data-tenant-id του #tlTenantLabel (και στο modal) χωρίς να καταλαμβάνει γραμμή στη σύνοψη.
+ * - Χρώματα: αποκλειστικά TRITON (#002d5c / #00b4d8), χωρίς πορτοκαλί.
+ */
+(function () {
+  function cleanStr(v) {
+    var s = String(v == null ? "" : v).trim();
+    return (!s || s === "null" || s === "undefined") ? "" : s;
+  }
+
+  function getSb() {
+    return (window.TRITON_DIRECT && window.TRITON_DIRECT.sb) || window.supabaseClient || window.sb || window.supabase || null;
+  }
+
+  function firstNonEmpty(obj, keys) {
+    if (!obj || typeof obj !== "object") return "";
+    for (var i = 0; i < keys.length; i++) {
+      var val = cleanStr(obj[keys[i]]);
+      if (val) return val;
+    }
+    return "";
+  }
+
+  function hydrateLedgerCustomerCard(cust, tenantId) {
+    var modal = document.getElementById("tritonLedgerModal");
+    var c = (cust && typeof cust === "object") ? cust : {};
+
+    var titleEl = document.getElementById("tlTitle");
+    var titleText = cleanStr(titleEl && titleEl.textContent).replace(/^Καρτέλα:\s*/i, "").trim();
+
+    var name = firstNonEmpty(c, ["name", "company_name", "title", "customer_name", "legal_name"]) || titleText || "-";
+    var afm = firstNonEmpty(c, ["afm", "vat", "tax_id", "tin"]) || "-";
+    var doy = firstNonEmpty(c, ["doy", "tax_office", "dou"]) || "-";
+
+    var street = firstNonEmpty(c, ["address", "street", "addr", "street_address"]);
+    var city = firstNonEmpty(c, ["city", "area", "municipality"]);
+    var zip = firstNonEmpty(c, ["zip", "postal_code", "tk", "zip_code"]);
+    var addr = [street, city, zip].filter(Boolean).join(", ") || "-";
+
+    var phone = firstNonEmpty(c, ["phone", "tel", "telephone", "mobile", "cell"]) || "-";
+    var email = firstNonEmpty(c, ["email", "mail", "contact_email"]) || "-";
+    var contact = firstNonEmpty(c, ["contact", "manager", "responsible", "person", "contact_person"]) || "-";
+
+    var map = {
+      tlCustomerName: "Πελάτης: " + name,
+      tlAfm: "ΑΦΜ: " + afm,
+      tlDoy: "ΔΟΥ: " + doy,
+      tlAddress: "Διεύθυνση: " + addr,
+      tlPhone: "Τηλέφωνο: " + phone,
+      tlEmailText: "Email: " + email,
+      tlContact: "Υπεύθυνος: " + contact
+    };
+
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = map[id];
+    });
+
+    var tid = cleanStr(tenantId || c.tenant_id || c.tenantId || (modal && modal.dataset && modal.dataset.tenantId) || window.TRITON_TENANT_ID);
+    var tEl = document.getElementById("tlTenantLabel");
+    if (tEl && tid) {
+      tEl.dataset.tenantId = tid;
+      tEl.title = "Tenant ID: " + tid;
+    }
+    if (modal && tid) {
+      modal.dataset.tenantId = tid;
+    }
+  }
+
+  function resolveCustomerFromCacheOrDb(cust, tenantId) {
+    var base = (cust && typeof cust === "object") ? Object.assign({}, cust) : {};
+    var id = cleanStr(base.id || (window.TRITON_SELECTED_CUSTOMER && window.TRITON_SELECTED_CUSTOMER.id));
+    var afm = cleanStr(base.afm || (window.TRITON_SELECTED_CUSTOMER && window.TRITON_SELECTED_CUSTOMER.afm));
+
+    if (Array.isArray(window.allCustomersCache)) {
+      var cached = window.allCustomersCache.find(function (row) {
+        if (!row) return false;
+        if (id && String(row.id) === id) return true;
+        if (afm && String(row.afm || row.vat || "") === afm) return true;
+        return false;
+      });
+      if (cached) base = Object.assign({}, cached, base);
+    }
+
+    var missingDetails = !(
+      firstNonEmpty(base, ["doy", "tax_office", "dou"]) &&
+      firstNonEmpty(base, ["address", "street", "addr"]) &&
+      firstNonEmpty(base, ["phone", "tel", "mobile"]) &&
+      firstNonEmpty(base, ["contact", "manager", "responsible"])
+    );
+
+    var sb = getSb();
+    if (!missingDetails || !sb || (!id && !afm)) {
+      return Promise.resolve(base);
+    }
+
+    var q = sb.from("customers").select("*");
+    if (tenantId) q = q.eq("tenant_id", tenantId);
+    if (id) q = q.eq("id", id);
+    else q = q.eq("afm", afm);
+
+    return Promise.race([
+      q.limit(1).then(function (res) {
+        var row = (!res.error && Array.isArray(res.data) && res.data[0]) || null;
+        return row ? Object.assign({}, row, base) : base;
+      }).catch(function () { return base; }),
+      new Promise(function (resolve) { setTimeout(function () { resolve(base); }, 2000); })
+    ]);
+  }
+
+  window.TRITON_HYDRATE_LEDGER_CUSTOMER = function (cust, tenantId) {
+    hydrateLedgerCustomerCard(cust, tenantId);
+    return resolveCustomerFromCacheOrDb(cust, tenantId).then(function (merged) {
+      hydrateLedgerCustomerCard(merged, tenantId);
+      return merged;
+    });
+  };
+
+  var modal = document.getElementById("tritonLedgerModal");
+  if (modal && !modal.dataset.tritonCustomerCardObserver) {
+    modal.dataset.tritonCustomerCardObserver = "1";
+    var timer = null;
+    var obs = new MutationObserver(function () {
+      var isOpen = modal.classList.contains("open") || getComputedStyle(modal).display !== "none";
+      if (!isOpen) return;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        var raw = window.TRITON_SELECTED_CUSTOMER || window.__tritonCurrentLedgerCustomer || {};
+        var custObj = (typeof raw === "string") ? { id: raw } : raw;
+        var afmEl = document.getElementById("tlAfm");
+        var emailEl = document.getElementById("tlEmailText");
+        if (!custObj.afm && afmEl) {
+          var mAfm = (afmEl.textContent || "").match(/ΑΦΜ:\s*(.+)/i);
+          if (mAfm && cleanStr(mAfm[1]) !== "-") custObj = Object.assign({ afm: cleanStr(mAfm[1]) }, custObj);
+        }
+        if (!custObj.email && emailEl) {
+          var mMail = (emailEl.textContent || "").match(/Email:\s*(.+)/i);
+          if (mMail && cleanStr(mMail[1]) !== "-") custObj = Object.assign({ email: cleanStr(mMail[1]) }, custObj);
+        }
+        window.TRITON_HYDRATE_LEDGER_CUSTOMER(custObj, modal.dataset.tenantId || window.TRITON_TENANT_ID || "");
+      }, 80);
+    });
+    obs.observe(modal, { attributes: true, attributeFilter: ["class", "style"], childList: true, subtree: true });
+  }
+})();
+</script>    
     
     
     

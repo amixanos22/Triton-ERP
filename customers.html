@@ -2930,17 +2930,98 @@ document.addEventListener("DOMContentLoaded", () => {
 })();
 </script>
   
-  <script>
+<script>
 /*
-- Περιγραφή script (TRITON Tenant Bar Fallbacks & Badge Binding):
-- 1. Εντοπίζει τον ενεργό tenant_id και τον επιλεγμένο πελάτη από URL, DOM,
--    sessionStorage και localStorage.
-- 2. Ορίζει ασφαλή fallbacks για window.handleCustomerStatement (καρτέλα πελάτη /
--    ledger / modal) και window.openPaymentInterface (πλοήγηση στο pliromi.html με
--    τις παραμέτρους tenant_id και customer_id).
-- 3. Συνδέει το badge #tenantIdBadge (ΕΚΔΟΤΗΣ) ώστε να ανοίγει modal εκδότη ή
--    να επιστρέφει στο hub.html?flow=gate με το ενεργό tenant_id.
+- Περιγραφή script (TRITON Row Selection & Ledger Bar Sync):
+- 1. Εντοπίζει το customerId κάθε γραμμής στο #custBody (από data-* ή από το
+-    κουμπί ΚΑΡΤΕΛΑ της γραμμής).
+- 2. Με κλικ στη γραμμή ορίζει ενεργό πελάτη και τονίζει τη γραμμή σε navy/cyan.
+- 3. Συνδέει το #btnBarCustomerLedger ώστε να ανοίγει τον επιλεγμένο πελάτη
+-    (ή τον πρώτο της λίστας αν δεν έχεις πατήσει γραμμή).
  */
+(() => {
+  const cleanId = (v) => {
+    const s = String(v ?? '').trim();
+    return (!s || s === 'null' || s === 'undefined') ? '' : s;
+  };
+
+  const getRowId = (tr) => {
+    if (!tr) return '';
+    const direct = cleanId(
+      tr.dataset?.customerId || tr.dataset?.id || tr.getAttribute('data-customer-id')
+    );
+    if (direct) return direct;
+
+    const btn = tr.querySelector('button[onclick*="openLedger"], button[onclick*="editCustomer"], [data-id], [data-customer-id]');
+    const attrId = cleanId(btn?.dataset?.customerId || btn?.dataset?.id);
+    if (attrId) return attrId;
+
+    const onclick = btn?.getAttribute('onclick') || '';
+    const m = onclick.match(/(?:openLedger|editCustomer)\(\s*['"]?([^'"),\s]+)['"]?\s*\)/);
+    return m ? cleanId(m[1]) : '';
+  };
+
+  const selectRow = (tr) => {
+    const tbody = document.getElementById('custBody');
+    if (!tbody || !tr) return;
+    tbody.querySelectorAll('tr.triton-selected').forEach(r => {
+      r.classList.remove('triton-selected');
+      r.style.background = '';
+      r.style.outline = '';
+    });
+    tr.classList.add('triton-selected');
+    tr.style.background = 'rgba(0, 180, 216, 0.10)';
+    tr.style.outline = '2px solid #0077b6';
+
+    const id = getRowId(tr);
+    if (!id) return;
+    window.selectedCustomerId = id;
+    const app = document.getElementById('triton-app');
+    if (app) app.dataset.customerId = id;
+    const barBtn = document.getElementById('btnBarCustomerLedger');
+    if (barBtn) barBtn.dataset.customerId = id;
+  };
+
+  const tbody = document.getElementById('custBody');
+  if (tbody && !tbody.dataset.tritonRowBound) {
+    tbody.dataset.tritonRowBound = '1';
+    tbody.addEventListener('click', (e) => {
+      const tr = e.target.closest('tr');
+      if (!tr) return;
+      selectRow(tr);
+    });
+  }
+
+  const barBtn = document.getElementById('btnBarCustomerLedger');
+  if (barBtn) {
+    barBtn.removeAttribute('onclick');
+    barBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const firstRow = document.querySelector('#custBody tr.triton-selected') || document.querySelector('#custBody tr');
+      if (firstRow && !document.querySelector('#custBody tr.triton-selected')) {
+        selectRow(firstRow);
+      }
+
+      const id =
+        cleanId(barBtn.dataset.customerId) ||
+        cleanId(window.selectedCustomerId) ||
+        getRowId(firstRow);
+
+      if (!id) {
+        alert('Δεν βρέθηκε πελάτης στη λίστα.');
+        return;
+      }
+      if (typeof window.openLedger === 'function') {
+        return window.openLedger(id);
+      }
+    }, true);
+  }
+})();
+</script>
+  
+  <script>
 (() => {
   const getTenant = () => {
     const qs = new URLSearchParams(location.search);
@@ -2959,108 +3040,55 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const getCustomerId = () =>
+    document.getElementById('btnBarCustomerLedger')?.dataset?.customerId ||
+    window.selectedCustomerId ||
     document.getElementById('triton-app')?.dataset?.customerId ||
     document.getElementById('customerId')?.value ||
-    document.querySelector('[name="customer_id"]')?.value ||
-    window.TRITON_SELECTED_CUSTOMER?.id ||
     '';
 
-  if (typeof window.handleCustomerStatement !== 'function') {
-    window.handleCustomerStatement = () => {
-      const custId = getCustomerId();
-      if (typeof window.openLedger === 'function') return window.openLedger(custId);
-      if (typeof window.editCustomer === 'function' && custId) return window.editCustomer(custId);
-      if (typeof window.openAddCustomerModal === 'function') return window.openAddCustomerModal();
-      alert('Δεν έχει οριστεί καρτέλα πελάτη.');
-    };
-  }
+  const goPayments = (e) => {
+    e?.preventDefault?.();
+    e?.stopImmediatePropagation?.();
+    if (typeof window._tritonOrigOpenPayment === 'function') {
+      return window._tritonOrigOpenPayment(e);
+    }
+    const params = new URLSearchParams();
+    const tenantId = getTenant();
+    const custId = getCustomerId();
+    if (tenantId) params.set('tenant_id', tenantId);
+    if (custId) params.set('customer_id', custId);
+    window.location.href = `pliromi.html${params.toString() ? `?${params.toString()}` : ''}`;
+  };
 
-  if (typeof window.openPaymentInterface !== 'function') {
-    window.openPaymentInterface = (event) => {
-      event?.preventDefault?.();
-      const tenantId = getTenant();
-      const custId = getCustomerId();
-      const params = new URLSearchParams();
-      if (tenantId) params.set('tenant_id', tenantId);
-      if (custId) params.set('customer_id', custId);
-      const url = `pliromi.html${params.toString() ? `?${params.toString()}` : ''}`;
-      window.location.href = url;
-    };
+  if (typeof window.openPaymentInterface === 'function' && !window.openPaymentInterface._tritonSaved) {
+    window._tritonOrigOpenPayment = window.openPaymentInterface;
+  }
+  window.openPaymentInterface = goPayments;
+  window.openPaymentInterface._tritonSaved = true;
+
+  const branchBtn = document.getElementById('btnBarBranchLedger');
+  if (branchBtn && !branchBtn.dataset.tritonBranchBound) {
+    branchBtn.dataset.tritonBranchBound = '1';
+    branchBtn.style.cursor = 'pointer';
+    branchBtn.addEventListener('click', goPayments, true);
   }
 
   const badge = document.getElementById('tenantIdBadge');
-  if (badge && !badge.dataset.tritonBound) {
-    badge.dataset.tritonBound = '1';
+  if (badge && !badge.dataset.tritonBadgeBound) {
+    badge.dataset.tritonBadgeBound = '1';
     badge.style.cursor = 'pointer';
-    badge.addEventListener('click', () => {
+    badge.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
       const tenantId = getTenant();
       if (typeof window.openIssuerModal === 'function') return window.openIssuerModal(tenantId);
-      const target = tenantId
+      window.location.href = tenantId
         ? `hub.html?flow=gate&tenant_id=${encodeURIComponent(tenantId)}`
         : 'hub.html?flow=gate';
-      window.location.href = target;
-    });
+    }, true);
   }
 })();
 </script>
- 
- 
- <script>
-/*
-- Περιγραφή script (TRITON Ledger Modal Wiring):
-- 1. Εντοπίζει ενεργό customerId από επιλεγμένη γραμμή του #custBody,
--    URL/DOM/state.
-- 2. Συνδέει το #btnBarCustomerLedger ώστε να ανοίγει το #ledgerModal μέσω
--    window.openLedger(id) όταν υπάρχει πελάτης, και να προειδοποιεί
--    (χωρίς να ανοίγει το #custModal) όταν δεν έχει επιλεγεί κανείς.
- */
-(() => {
-  const cleanId = (v) => {
-    const s = String(v ?? '').trim();
-    return (!s || s === 'null' || s === 'undefined') ? '' : s;
-  };
-
-  const getActiveCustomerId = () =>
-    cleanId(new URLSearchParams(location.search).get('customer_id')) ||
-    cleanId(document.getElementById('triton-app')?.dataset?.customerId) ||
-    cleanId(document.getElementById('customerId')?.value) ||
-    cleanId(window.TRITON_SELECTED_CUSTOMER?.id) ||
-    cleanId(window.selectedCustomerId) ||
-    cleanId(document.querySelector('#custBody tr.selected, #custBody tr.active')?.dataset?.customerId) ||
-    cleanId(document.querySelector('#custBody [data-customer-id]')?.dataset?.customerId);
-
-  const showModalEl = (el) => {
-    if (!el) return;
-    el.classList.add('show', 'open', 'active');
-    el.style.display = 'flex';
-  };
-
-  const openCustomerLedger = (e) => {
-    e?.preventDefault?.();
-    e?.stopImmediatePropagation?.();
-
-    const custId = getActiveCustomerId();
-    if (!custId) {
-      alert('Επιλέξτε πρώτα πελάτη από τη λίστα για να ανοίξει η Καρτέλα Πελάτη.');
-      return;
-    }
-
-    if (typeof window.openLedger === 'function') {
-      const res = window.openLedger(custId);
-      showModalEl(document.getElementById('ledgerModal'));
-      return res;
-    }
-    showModalEl(document.getElementById('ledgerModal'));
-  };
-
-  const btn = document.getElementById('btnBarCustomerLedger');
-  if (btn) {
-    btn.removeAttribute('onclick');
-    btn.addEventListener('click', openCustomerLedger, true);
-  }
-  window.handleCustomerStatement = openCustomerLedger;
-})();
-</script> 
   
 </body>
 </html>

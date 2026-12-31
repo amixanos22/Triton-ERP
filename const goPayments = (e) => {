@@ -3786,12 +3786,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.openPaymentInterface = goPayments;
   window.openPaymentInterface._tritonSaved = true;
 
-  const branchBtn = document.getElementById('btnBarBranchLedger');
-  if (branchBtn && !branchBtn.dataset.tritonBranchBound) {
-    branchBtn.dataset.tritonBranchBound = '1';
-    branchBtn.style.cursor = 'pointer';
-    branchBtn.addEventListener('click', goPayments, true);
-  }
+   
 
   const badge = document.getElementById('tenantIdBadge');
   if (badge && !badge.dataset.tritonBadgeBound) {

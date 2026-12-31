@@ -4407,6 +4407,65 @@ function tritonOpenFromMenu(event, id, title, url) {
   }
 </style>
   
-  
+  <style>
+  body.triton-workspace-active #tritonHubHome {
+    display: none !important;
+  }
+
+  body:not(.triton-workspace-active) #tritonWorkspace {
+    display: none !important;
+  }
+
+  body.triton-workspace-active #tritonWorkspace {
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    height: calc(100vh - 56px) !important;
+    padding: 12px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  .triton-dock-corner:empty,
+  .triton-dock-corner[data-count="0"] {
+    display: none !important;
+  }
+</style>
+
+<script>
+// Περιγραφή: Συγχρονισμός κλάσης triton-workspace-active στο <body> και μετρητή dock
+(function () {
+  const stage = document.getElementById('tritonStage');
+  const dockCorner = document.querySelector('.triton-dock-corner');
+  const dockCount = document.getElementById('tritonDockCount');
+
+  function syncWorkspaceState() {
+    const isStageVisible = stage && getComputedStyle(stage).display !== 'none';
+    document.body.classList.toggle('triton-workspace-active', Boolean(isStageVisible));
+
+    if (dockCorner && dockCount) {
+      const n = parseInt(dockCount.textContent, 10) || 0;
+      dockCorner.setAttribute('data-count', String(n));
+      dockCorner.style.display = n > 0 ? '' : 'none';
+    }
+  }
+
+  if (stage) {
+    new MutationObserver(syncWorkspaceState).observe(stage, {
+      attributes: true,
+      attributeFilter: ['style', 'class']
+    });
+  }
+  if (dockCount) {
+    new MutationObserver(syncWorkspaceState).observe(dockCount, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
+
+  syncWorkspaceState();
+})();
+</script>
 </body>
 </html>

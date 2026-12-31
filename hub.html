@@ -1145,7 +1145,12 @@ async function checkTritonContractStatus() {
 </aside>
   
   
- <div class="main-container">
+<!--
+  ΠΕΡΙΓΡΑΦΗ: Μενού (+) γρήγορων εγγραφών συνδεδεμένο με το TRITON Workspace
+  Τι κάνει: Διατηρεί αυτούσια τη δομή, τις μεταφράσεις και το layout σου, αλλάζοντας μόνο
+  το onclick από createNewWindow() σε TritonWorkspace.openDoc() ώστε να μη βγάζει pop-up.
+-->
+<div class="main-container">
     <header class="top-navbar">
         <div class="current-page translate" data-el="Επισκόπηση" data-en="Dashboard">Επισκόπηση</div>
         
@@ -1156,23 +1161,23 @@ async function checkTritonContractStatus() {
                 <button class="add-btn" id="quickAddBtn" onclick="toggleTritonDropdown(event)">＋</button>
                 
             <div class="actions-dropdown" id="quickAddDropdown" style="position: absolute; right: 0; top: 50px; background: white; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); display: none; min-width: 250px; z-index: 9999; flex-direction: column; overflow: hidden;">
-                    <a href="javascript:void(0)" onclick="createNewWindow('invoice.html?type=TIM', '📄 Τιμολόγιο & Δελτίο', 1200, 850)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;">
+                    <a href="javascript:void(0)" onclick="tritonOpenFromMenu(event, 'invoice', '📄 Τιμολόγιο & Δελτίο', 'invoice.html?type=TIM')" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;">
                         <span>📄</span> <span class="translate" data-el="Τιμολόγιο & Δελτίο Αποστολής" data-en="Invoice & Delivery Note">Τιμολόγιο & Δελτίο Αποστολής</span>
                     </a>
-                  <a href="javascript:void(0)" onclick="createNewWindow('returns.html', '📄 Πιστωτικό Τιμολόγιο ', 1400, 850)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
+                  <a href="javascript:void(0)" onclick="tritonOpenFromMenu(event, 'returns', '📄 Πιστωτικό Τιμολόγιο', 'returns.html')" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
                         <span>📄</span> <span class="translate" data-el="Πιστωτικό Τιμολόγιο" data-en="Credit Note">Πιστωτικό Τιμολόγιο</span>
                     </a>
                     
-                    <a href="javascript:void(0)" onclick="createNewWindow('deltio.html', '🚚 Δελτίο Αποστολής', 950, 700)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
+                    <a href="javascript:void(0)" onclick="tritonOpenFromMenu(event, 'deltio', '🚚 Δελτίο Αποστολής', 'deltio.html')" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
                         <span>🚚</span> <span class="translate" data-el="Δελτίο Αποστολής" data-en="Delivery Note">Δελτίο Αποστολής</span>
                     </a>
-                    <a href="javascript:void(0)" onclick="createNewWindow('eispraxi.html?type=ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ', '💰 Απόδειξη Είσπραξης', 550, 600)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
+                    <a href="javascript:void(0)" onclick="tritonOpenFromMenu(event, 'eispraxi', '💰 Απόδειξη Είσπραξης', 'eispraxi.html?type=ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ')" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
                         <span>💰</span> <span class="translate" data-el="Απόδειξη Είσπραξης" data-en="Receipt">Απόδειξη Είσπραξης</span>
                     </a>
-                    <a href="javascript:void(0)" onclick="createNewWindow('pliromi.html?type=ΑΠΟΔΕΙΞΗ ΠΛΗΡΩΜΗΣ', '💸 Απόδειξη Πληρωμής', 550, 600)" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
+                    <a href="javascript:void(0)" onclick="tritonOpenFromMenu(event, 'pliromi', '💸 Απόδειξη Πληρωμής', 'pliromi.html?type=ΑΠΟΔΕΙΞΗ ΠΛΗΡΩΜΗΣ')" style="padding: 12px 15px; text-decoration: none; color: #1e293b; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; font-size: 14px;">
                         <span>💸</span> <span class="translate" data-el="Απόδειξη Πληρωμής" data-en="Payment Voucher">Απόδειξη Πληρωμής</span>
                     </a>
-               <a href="javascript:void(0)" onclick="createNewWindow('prosxedio.html', '📝 Προσχέδιο Παραγγελίας', 1200, 850)" style="padding: 12px 15px; text-decoration: none; color: #002d5c; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; background: #f8fafc;">
+               <a href="javascript:void(0)" onclick="tritonOpenFromMenu(event, 'prosxedio', '📝 Προσχέδιο Παραγγελίας', 'prosxedio.html')" style="padding: 12px 15px; text-decoration: none; color: #002d5c; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; background: #f8fafc;">
                         <span>📝</span> <span class="translate" data-el="Προσχέδιο Παραγγελίας" data-en="Order Draft">Προσχέδιο Παραγγελίας</span>
                     </a>
                 </div>
@@ -4270,6 +4275,23 @@ const TritonWorkspace = (() => {
 })();
 </script>
   
+ <script>
+// Περιγραφή: Γέφυρα μενού (+) προς TritonWorkspace
+// Τι κάνει: Κλείνει το dropdown #quickAddDropdown και ανοίγει τη φόρμα στο Workspace
+// (ή καλεί το fallback createNewWindow μόνο αν δεν έχει φορτωθεί το TritonWorkspace).
+function tritonOpenFromMenu(event, id, title, url) {
+  if (event) event.preventDefault();
+  const dd = document.getElementById('quickAddDropdown');
+  if (dd) dd.style.display = 'none';
+
+  if (window.TritonWorkspace && typeof window.TritonWorkspace.openDoc === 'function') {
+    window.TritonWorkspace.openDoc({ id, title, url });
+  } else if (typeof window.createNewWindow === 'function') {
+    window.createNewWindow(url, title, 1200, 850);
+  }
+}
+</script>
+
   
 </body>
 </html>

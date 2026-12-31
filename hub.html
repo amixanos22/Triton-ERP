@@ -770,93 +770,186 @@ body {
  * Τι κάνει: Κρατά το γλωσσάκι κολλημένο στη γωνία με παλέτα TRITON (#002d5c / #00b4d8,
  * χωρίς πορτοκαλί) και ανοίγει το μενού προς τα πάνω μόνο σε hover ή .is-open.
  */
-.triton-dock-corner {
-  position: fixed;
-  right: 16px;
-  bottom: 12px;
-  z-index: 950;
-  display: none;
-}
+ :root {
+    --triton-navy: #002d5c;
+    --triton-navy-dark: #001b38;
+    --triton-cyan: #00b4d8;
+    --triton-surface: #eef4f9;
+  }
 
-.triton-dock-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: #001b38;
-  color: #ffffff;
-  border: 1px solid #00b4d8;
-  box-shadow: 0 6px 18px rgba(0, 45, 92, 0.3);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
+  #tritonWorkspace.triton-workspace {
+    position: relative;
+    width: 100%;
+    min-height: calc(100vh - 56px);
+    background: var(--triton-surface);
+    padding: 12px;
+    box-sizing: border-box;
+    overflow: auto;
+  }
 
-.triton-dock-chip .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #00b4d8;
-}
+  #tritonStage.triton-stage {
+    width: min(100%, 1440px);
+    height: calc(100vh - 82px);
+    min-height: 620px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid rgba(0, 45, 92, 0.22);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 27, 56, 0.16);
+    overflow: hidden;
+    position: relative;
+    z-index: 20;
+  }
 
-.triton-dock-menu {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 8px);
-  min-width: 240px;
-  max-width: 340px;
-  max-height: 280px;
-  overflow-y: auto;
-  display: none;
-  flex-direction: column;
-  gap: 4px;
-  padding: 6px;
-  border-radius: 10px;
-  background: #002d5c;
-  border: 1px solid #00b4d8;
-  box-shadow: 0 10px 26px rgba(0, 27, 56, 0.45);
-}
+  #tritonStage .triton-doc-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    background: var(--triton-navy);
+    color: #ffffff;
+    border-bottom: 2px solid var(--triton-cyan);
+    font-weight: 600;
+    font-size: 14px;
+  }
 
-.triton-dock-corner.is-open .triton-dock-menu,
-.triton-dock-corner:hover .triton-dock-menu {
-  display: flex;
-}
+  #tritonStage .triton-doc-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
 
-.triton-dock-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 6px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.06);
-}
+  #tritonStage .triton-doc-actions button {
+    background: rgba(0, 180, 216, 0.18);
+    color: #ffffff;
+    border: 1px solid var(--triton-cyan);
+    border-radius: 6px;
+    padding: 3px 10px;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1.2;
+  }
 
-.triton-dock-item:hover {
-  background: rgba(0, 180, 216, 0.18);
-}
+  #tritonStage .triton-doc-actions button:hover {
+    background: var(--triton-cyan);
+    color: var(--triton-navy-dark);
+  }
 
-.dock-restore {
-  flex: 1;
-  background: transparent;
-  border: 0;
-  color: #ffffff;
-  text-align: left;
-  font-size: 12px;
-  cursor: pointer;
-  padding: 4px;
-}
+  #tritonFrameHost.triton-frame-host {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
 
-.dock-close {
-  background: transparent;
-  border: 0;
-  color: #9be7f7;
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
-  padding: 2px 6px;
-}
+  #tritonFrameHost iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #ffffff;
+  }
+
+  .triton-dock-corner {
+    position: fixed;
+    right: 18px;
+    bottom: 14px;
+    z-index: 99999;
+    display: none;
+  }
+
+  .triton-dock-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: var(--triton-navy-dark);
+    color: #ffffff;
+    border: 1px solid var(--triton-cyan);
+    box-shadow: 0 8px 20px rgba(0, 27, 56, 0.35);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .triton-dock-chip .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--triton-cyan);
+  }
+
+  .triton-dock-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    min-width: 250px;
+    max-width: 340px;
+    max-height: 280px;
+    overflow-y: auto;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 10px;
+    background: var(--triton-navy);
+    border: 1px solid var(--triton-cyan);
+    box-shadow: 0 12px 28px rgba(0, 27, 56, 0.45);
+  }
+
+  .triton-dock-corner.is-open .triton-dock-menu,
+  .triton-dock-corner:hover .triton-dock-menu {
+    display: flex;
+  }
+
+  .triton-dock-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .dock-restore {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    color: #ffffff;
+    text-align: left;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  .dock-close {
+    background: transparent;
+    border: 0;
+    color: #9be7f7;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+
+  @media (max-width: 900px) {
+    #tritonWorkspace.triton-workspace {
+      padding: 6px;
+    }
+    #tritonStage.triton-stage {
+      width: 100%;
+      height: calc(100vh - 68px);
+      border-radius: 8px;
+    }
+  }
  </style>  
   
   

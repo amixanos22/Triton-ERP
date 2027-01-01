@@ -1,479 +1,4 @@
-  <!DOCTYPE html>
-<html lang="el">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>index.html</title>
-
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
-    /* Αυτό θα "ξεκλειδώσει" τα κλικ σου αναγκαστικά */
-    #loginOverlay.hidden, #loginOverlay[style*="display: none"] {
-      display: none !important;
-      pointer-events: none !important;
-      visibility: hidden !important;
-      z-index: -9999 !important;
-    }
-
-    /* Ανέβασε τις μπάρες σου πάνω από το "αόρατο τείχος" */
-    .bottom-taskbar, #taskbar-apps, .sidebar, #minimizedBar {
-      z-index: 999999 !important;
-      pointer-events: auto !important;
-    }
-
-    /* Διορθωμένο Overlay για να μην μπλοκάρει τα κουμπιά */
-    #loginOverlay {
-      transition: opacity 0.5s;
-      z-index: 10000;
-    }
-
-    #loginOverlay.hidden {
-      display: none !important;
-      visibility: hidden !important;
-      pointer-events: none !important;
-      z-index: -1 !important;
-    }
-
-    /* Οι μπάρες σου πρέπει να είναι ακόμα πιο πάνω */
-    #taskbar-apps, #minimizedBar {
-      z-index: 99999 !important;
-      position: fixed;
-    }
-
-    /* Search & Body */
-    .modal-search-wrapper { padding: 15px; background: white; border-bottom: 1px solid #e2e8f0; }
-    .modal-search-input {
-      width: 100%; padding: 10px 15px; border: 1px solid #cbd5e1; border-radius: 8px;
-      font-size: 14px; outline: none; transition: 0.2s; box-sizing: border-box;
-    }
-    .modal-search-input:focus { border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1); }
-
-    .modal-body { max-height: 400px; overflow-y: auto; background: #f8fafc; }
-
-    /* Table Style */
-    .customer-mini-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .customer-mini-table th {
-      background: #f1f5f9; color: #64748b; text-align: left; padding: 12px;
-      font-weight: 800; text-transform: uppercase; font-size: 10px; position: sticky; top: 0;
-    }
-    .customer-mini-table td { padding: 12px; border-bottom: 1px solid #f1f5f9; color: #334155; }
-    .customer-mini-table tr:hover { background: #f0f9ff; }
-
-    .modal-footer-triton { padding: 15px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; }
-
-    /* Το σώμα του παραθύρου */
-    .triton-draggable-modal {
-      display: none;
-      position: fixed;
-      z-index: 10005;
-      background: white;
-      border: 2px solid #003366;
-      border-radius: 8px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-      width: min(1150px, 95vw);
-      height: 88vh;
-      max-height: 92vh;
-      min-width: 300px;
-      min-height: 200px;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      overflow: hidden;
-      flex-direction: column;
-    }
-
-    .triton-draggable-modal .modal-body {
-      flex: 1 1 auto;
-      height: auto;
-      max-height: none;
-      overflow-y: auto;
-      background: #f8fafc;
-    }
-
-    .modal-header-drag {
-      padding: 12px 15px;
-      cursor: grab;
-      background: #0f172a;
-      color: white;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: bold;
-      user-select: none;
-      border-top-left-radius: 12px;
-      border-top-right-radius: 12px;
-    }
-
-    .modal-header-drag:active { cursor: grabbing; }
-
-    .close-btn-modal {
-      font-size: 24px;
-      cursor: pointer;
-      line-height: 1;
-      transition: color 0.2s;
-    }
-    .close-btn-modal:hover { color: #0ea5e9; }
-
-    .modal-body {
-      height: calc(100% - 45px);
-      overflow-y: auto;
-      background: #f8fafc;
-    }
-
-    /* Στυλ για το Login Overlay */
-    #loginOverlay {
-      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: #020617; z-index: 10001;
-      display: flex; align-items: center; justify-content: center;
-      color: white;
-    }
-    .login-box {
-      background: rgba(255,255,255,0.05); padding: 40px;
-      border-radius: 20px; border: 1px solid #1e293b;
-      width: 100%; max-width: 400px; text-align: center;
-    }
-    .login-box input {
-      width: 100%; padding: 12px; margin: 10px 0;
-      background: #0f172a; border: 1px solid #334155;
-      color: white; border-radius: 8px;
-    }
-    .login-btn {
-      width: 100%; padding: 12px; background: #0ea5e9;
-      color: white; border: none; border-radius: 8px;
-      font-weight: bold; cursor: pointer; margin-top: 10px;
-    }
-
-    /* --- STARFIELD EFFECT FOR SIDEBAR --- */
-    .sidebar::before {
-      content: "";
-      position: absolute;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background-image:
-        radial-gradient(1px 1px at 20px 30px, #fff, rgba(0,0,0,0)),
-        radial-gradient(1px 1px at 40px 70px, #fff, rgba(0,0,0,0)),
-        radial-gradient(1px 1px at 50px 160px, #fff, rgba(0,0,0,0)),
-        radial-gradient(1px 1px at 80px 120px, #fff, rgba(0,0,0,0)),
-        radial-gradient(1px 1px at 110px 210px, #fff, rgba(0,0,0,0)),
-        radial-gradient(1px 1px at 150px 250px, #fff, rgba(0,0,0,0));
-      background-repeat: repeat;
-      background-size: 200px 200px;
-      opacity: 0.2;
-      animation: starsTwinkle 4s infinite ease-in-out;
-      pointer-events: none;
-    }
-
-    @keyframes starsTwinkle {
-      0%, 100% { opacity: 0.2; }
-      50% { opacity: 0.5; }
-    }
-
-    .logo-container, .nav-group, .promo-card {
-      position: relative;
-      z-index: 2;
-    }
-
-    /* --- ΒΑΣΙΚΑ & LAYOUT --- */
-    #navbar-iframe, .navbar, .b-navbar, #controls { display: none !important; }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-
-    body {
-      display: flex;
-      background-color: #f0f9ff;
-      min-height: 100vh;
-      color: #1e293b;
-    }
-
-    /* --- DEEP SPACE SIDEBAR --- */
-    .sidebar {
-      width: 260px;
-      background-color: #020617;
-      color: #f8fafc;
-      display: flex;
-      flex-direction: column;
-      position: fixed;
-      height: 100vh;
-      padding: 30px 20px;
-      z-index: 1000;
-      overflow-y: auto;
-    }
-
-    .logo-container { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; padding-left: 4px; flex-wrap: nowrap; }
-    .logo-text {
-      font-size: 22px;
-      font-weight: 800;
-      color: #7dd3fc;
-      letter-spacing: -0.5px;
-      text-shadow: 0 0 5px rgba(125, 211, 252, 0.2);
-      animation: logoGlow 3s infinite ease-in-out;
-    }
-    .logo-tri { color: #ffffff; }
-    .logo-ton { color: #00b4d8; }
-
-    @keyframes logoGlow {
-      0%, 100% { filter: drop-shadow(0 0 8px rgba(0, 180, 216, 0.35)); }
-      50% { filter: drop-shadow(0 0 16px rgba(0, 180, 216, 0.75)); }
-    }
-
-   .nav-group { display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 2; }
-
-    .nav-item {
-      display: flex; align-items: center; gap: 12px;
-      text-decoration: none; color: #94a3b8;
-      padding: 12px 15px; border-radius: 10px; transition: 0.2s; font-weight: 500;
-      position: relative; z-index: 2; background: rgba(255, 255, 255, 0.03);
-      margin-bottom: 2px; cursor: pointer;
-    }
-
-    .nav-item:hover,
-    .nav-item.is-active {
-      background: rgba(125, 211, 252, 0.14);
-      color: #ffffff;
-      box-shadow: inset 0 0 10px rgba(125, 211, 252, 0.08);
-    }
-
-    .nav-item-container { position: relative; width: 100%; z-index: 2; }
-    .submenu {
-      margin-left: 45px; border-left: 1px solid #1e293b;
-      padding-left: 15px; max-height: 0; opacity: 0;
-      overflow: hidden; transition: 0.3s ease-in-out;
-    }
-    .nav-item-container:hover .submenu,
-    .nav-item-container.is-open .submenu { max-height: 200px; opacity: 1; margin-top: 5px; }
-    .submenu-item { display: block; padding: 8px 0; color: #64748b; text-decoration: none; font-size: 0.9rem; transition: 0.2s; }
-    .submenu-item:hover { color: #7dd3fc; transform: translateX(5px); }
-
-    .promo-card {
-      margin-top: auto; background: linear-gradient(135deg, #0ea5e9, #1e40af);
-      padding: 20px; border-radius: 15px; color: white; text-align: center;
-      text-decoration: none; font-size: 0.85rem; font-weight: 700;
-    }
-    /* --- MAIN CONTENT --- */
-    .main-container { margin-left: 260px; flex: 1; display: flex; flex-direction: column; min-width: 0; }
-    .top-navbar {
-      height: 70px; background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px);
-      border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between;
-      align-items: center; padding: 0 40px; position: sticky; top: 0; z-index: 900;
-    }
-
-    .top-navbar-right { display: flex; align-items: center; gap: 20px; }
-    .add-btn {
-      background: linear-gradient(135deg, #7dd3fc 0%, #0ea5e9 100%);
-      color: white; border: none; width: 45px; height: 45px; border-radius: 50%;
-      font-size: 1.8rem; cursor: pointer; display: flex; align-items: center;
-      justify-content: center; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-      box-shadow: 0 0 15px rgba(125, 211, 252, 0.5);
-    }
-    .add-btn:hover { transform: rotate(180deg) scale(1.1); box-shadow: 0 0 25px rgba(125, 211, 252, 0.8); }
-
-    .quick-actions-wrapper { position: relative; display: inline-block; }
-
-    .actions-dropdown {
-      position: absolute;
-      top: 50px;
-      right: 0;
-      width: 260px;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(10px);
-      border: 1px solid #e0f2fe;
-      border-radius: 18px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
-      display: none;
-      flex-direction: column;
-      overflow: hidden;
-      z-index: 1100;
-    }
-    .actions-dropdown.active { display: flex !important; animation: slideDown 0.3s ease-out; }
-    .actions-dropdown a { white-space: nowrap; padding: 14px 20px; color: #0f172a; text-decoration: none; font-size: 14px; border-bottom: 1px solid #f1f5f9; }
-    .actions-dropdown a:hover { background: #f0f9ff; color: #002d5c; }
-
-    /* --- STATUS BADGES --- */
-    .status { padding: 6px 14px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
-    .status-paid { background: #e0f2fe; color: #0369a1; }
-    .status-paid::before { content: ''; width: 8px; height: 8px; background: #38bdf8; border-radius: 50%; box-shadow: 0 0 8px #7dd3fc; }
-    .status-pending { background: #f5f3ff; color: #6d28d9; }
-    .status-pending::before { content: ''; width: 8px; height: 8px; background: #a78bfa; border-radius: 50%; }
-
-    /* --- CARDS --- */
- .content-body { padding: 40px; max-width: 1200px; margin: 0 auto; width: 100%; }
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 25px; margin-bottom: 30px; }
-    .invoice-card {
-      background: white; border-radius: 16px; padding: 25px; border: 1px solid #e2e8f0;
-      transition: 0.3s; cursor: pointer;
-    }
-    .invoice-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
-
-    .lang-switcher { display: flex; background: #e0f2fe; padding: 4px; border-radius: 8px; }
-    .lang-btn { padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; cursor: pointer; border: none; background: transparent; }
-    .lang-btn.active { background: white; color: #0ea5e9; }
-
-    /* Μόνο όταν φορτώνει άλλη σελίδα στο SPA */
-    .content-body.is-spa-view {
-      max-width: none !important;
-      width: 100% !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      flex: 1 1 auto;
-      height: calc(100vh - 70px);
-      background: #f0f9ff;
-      overflow: hidden;
-    }
-    .content-body.is-spa-view > .spa-frame-wrap,
-    .content-body.is-spa-view iframe {
-      width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
-      background: #f0f9ff;
-    }
-    
-    
-    
-    @media print {
-      body * { visibility: hidden; }
-      #invoiceModal, #invoiceModal * { visibility: visible; }
-      #invoiceModal { position: absolute; left: 0; top: 0; width: 100%; background: white !important; }
-      .add-btn, button, .sidebar, .top-navbar { display: none !important; }
-      input, select { border: none !important; appearance: none; background: transparent !important; }
-    }
-
-    .blink-profile {
-      animation: triton-pulse 1.5s infinite;
-      border: 2px solid #0ea5e9 !important;
-      box-shadow: 0 0 15px rgba(14, 165, 233, 0.4);
-    }
-
-    @keyframes triton-pulse {
-      0% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.1); opacity: 0.7; border-color: #002d5c; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-
-    @keyframes slideDown { from { top: -100px; } to { top: 20px; } }
-  </style>
-</head>
-<body>
-  <aside class="sidebar">
-    <!-- TRITON LOGO LOCKED: ΜΟΝΟ εικόνα + TRI (λευκό) / TON (κυανό) + ERP. ΧΩΡΙΣ τρίαινα. -->
-    <div class="logo-container">
-      <img id="tritonHeaderLogo" src="https://i.postimg.cc/vBbsbW5n/Untitled-2.jpg" alt="TRITON" style="height:40px; width:auto; object-fit:contain; display:block; border-radius:6px;">
-      <span class="logo-text" style="margin:0; font-family:Georgia,'Times New Roman',serif;">
-        <span class="logo-tri">TRI</span><span class="logo-ton">TON</span>
-        <span style="font-weight:100; color:#cbd5e1; letter-spacing:2px; font-size:14px;">ERP</span>
-      </span>
-    </div>
-
-    <nav class="nav-group">
-      <a href="#summary" data-page="index.html" data-title="Επισκόπηση" class="nav-item is-active">☄️ <span>Συνοπτική Κατάσταση</span></a>
-      <a href="#invoices" data-page="invoice.html" data-title="Παραστατικά" class="nav-item">📑 <span>Παραστατικά</span></a>
-     <div class="nav-item-container" id="paymentsGroup">
-  <a href="#payments" class="nav-item" id="paymentsToggleBtn">💎 <span>Πληρωμές</span></a>
-  <div class="submenu">
-    <a href="#eispraxi" data-page="eispraxi.html" data-title="Είσπραξη" class="submenu-item">Είσπραξη</a>
-    <a href="#pliromi" data-page="pliromi.html" data-title="Πληρωμή" class="submenu-item">Πληρωμή</a>
-  </div>
-</div>
-      </div>
-      <a href="#customers" data-page="customers.html" data-title="Πελάτες" class="nav-item">🛸 <span>Πελάτες</span></a>
-      <a href="#suppliers" class="nav-item">🏛️ <span>Προμηθευτές</span></a>
-      <a href="#inventory" class="nav-item" style="position:relative;">
-        📦 <span>Αποθήκη</span>
-        <span id="lowStockBadge" style="display:none; background:#0284c7; color:#fff; border-radius:50%; padding:2px 6px; font-size:10px; font-weight:bold;">0</span>
-      </a>
-      <a href="#shopping" class="nav-item" style="border-left:4px solid #0ea5e9; margin-top:5px;">🛒 <span>ShoppingTriton (Αγορές)</span></a>
-      <a href="#recipes" class="nav-item" style="border-left:4px solid #ffffff; margin-top:5px;">🧪 <span>Συνταγές &amp; Κοστολόγηση</span></a>
-      <a href="#dashboard" class="nav-item" style="border-left:4px solid #6366f1; margin-top:5px;">📊 <span>ΟΙΚΟΝΟΜΙΚΟ DASHBOARD</span></a>
-      <a href="#finance" class="nav-item" style="border-left:4px solid #00b4d8; margin-top:5px;">📊 <span>Οικονομικό Πλάνο (Κέρδη/Έξοδα)</span></a>
-    </nav>
-
-    <div style="margin-top:auto; padding:15px 10px; border-top:1px solid #1e293b;">
-      <button type="button" class="promo-card" style="width:100%; border:none; cursor:pointer;">💾 ΛΗΨΗ BACKUP</button>
-    </div>
-  </aside>
-
-  <div class="main-container">
-    <header class="top-navbar">
-      <div class="current-page" style="font-weight:800; color:#002d5c;">Επισκόπηση</div>
-
-      <div class="top-navbar-right">
-        <span style="font-size:12px; font-weight:700; color:#002d5c;">ΝΕΑ ΕΓΓΡΑΦΗ</span>
-
-        <div class="quick-actions-wrapper">
-          <button type="button" class="add-btn" id="quickAddBtn">＋</button>
-          <div class="actions-dropdown" id="quickAddDropdown">
-            <a href="#tim" data-page="invoice.html" data-title="Τιμολόγιο &amp; Δελτίο Αποστολής">📄 Τιμολόγιο &amp; Δελτίο Αποστολής</a>
-            <a href="#deltio" data-page="deltio.html" data-title="Δελτίο Αποστολής">🚚 Δελτίο Αποστολής</a>
-            <a href="#eispraxi-doc" data-page="eispraxi.html" data-title="Απόδειξη Είσπραξης">💰 Απόδειξη Είσπραξης</a>
-            <a href="#pliromi-doc" data-page="pliromi.html" data-title="Απόδειξη Πληρωμής">💸 Απόδειξη Πληρωμής</a>
-            <a href="#draft" data-page="prosxedio.html" data-title="Προσχέδιο Παραγγελίας">📝 Προσχέδιο Παραγγελίας</a>
-          </div>
-        </div>
-
-        <div class="lang-switcher">
-          <button type="button" class="lang-btn active">ΕΛ</button>
-          <button type="button" class="lang-btn">EN</button>
-        </div>
-
-        <div role="button" tabindex="0" title="Προφίλ Εταιρείας &amp; Αποσύνδεση" style="width:40px; height:40px; background:#e0f2fe; border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer;">👤</div>
-      </div>
-    </header>
-
-    <main class="content-body" id="tritonMainContent">
-      <div class="stats-grid">
-        <div class="invoice-card" style="border-top:4px solid #7dd3fc;">
-          <p style="color:#64748b; font-size:0.85rem; font-weight:600;">ΦΠΑ ΠΡΟΣ ΑΠΟΔΟΣΗ</p>
-          <h2 id="vatDue" style="margin-top:10px; font-size:1.8rem;">0,00 €</h2>
-        </div>
-        <div class="invoice-card" style="border-top:4px solid #002d5c;">
-          <p style="color:#64748b; font-size:0.85rem; font-weight:600;">ΑΝΕΞΟΦΛΗΤΑ</p>
-          <h2 id="unpaidAmount" style="margin-top:10px; font-size:1.8rem; color:#002d5c;">0,00 €</h2>
-        </div>
-        <div class="invoice-card" style="border-top:4px solid #00b4d8;">
-          <p style="color:#64748b; font-size:0.85rem; font-weight:600;">ΕΣΟΔΑ ΜΗΝΑ</p>
-          <h2 id="monthlyIncome" style="margin-top:10px; font-size:1.8rem; color:#0077b6;">0,00 €</h2>
-        </div>
-        <div class="invoice-card" style="border-top:4px solid #0284c7;">
-          <p style="color:#64748b; font-size:0.85rem; font-weight:600;">ΕΛΛΕΙΨΕΙΣ STOCK</p>
-          <ul id="lowStockList" style="margin-top:10px; list-style:none; font-size:0.85rem; color:#1e293b; padding:0;">
-            <li style="color:#94a3b8;">Ενημέρωση...</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="invoice-card" style="margin-bottom:30px;">
-        <h3 style="margin-bottom:20px;">Ανάλυση Εσόδων</h3>
-        <div style="height:350px;"><canvas id="mainChart"></canvas></div>
-      </div>
-
-      <div class="invoice-card">
-        <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
-          <thead>
-            <tr style="text-align:left; color:#64748b; border-bottom:1px solid #f1f5f9;">
-              <th style="padding:12px 0;">Πελάτης</th>
-              <th>Ημερομηνία</th>
-              <th>Ποσό</th>
-              <th>Κατάσταση</th>
-            </tr>
-          </thead>
-          <tbody id="recentInvoicesTable">
-            <tr style="border-bottom:1px solid #f1f5f9;">
-              <td style="padding:15px 0; font-weight:600;">Acme Corp</td>
-              <td>10/02/2026</td>
-              <td style="font-weight:600;">450,00 €</td>
-              <td><span class="status status-paid">Πληρώθηκε</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </main>
-  </div>
-
-  <!-- Κρυφό loginOverlay για μελλοντική φάση auth -->
-  <div id="loginOverlay" class="hidden" style="display:none;"></div>
-
-  <script>
+ <script>
     (() => {
       const ALLOWED_PAGES = new Set([
         'customers.html',
@@ -502,7 +27,7 @@
         if (topbar) {
           topbar.style.display = 'flex';
           topbar.style.visibility = 'visible';
-          topbar.style.zIndex = '900';
+          topbar.style.zIndex = '950';
         }
         const loginOverlay = document.getElementById('loginOverlay');
         if (loginOverlay) {
@@ -523,22 +48,75 @@
       function extractBodyContent(htmlText) {
         const parser = new DOMParser();
         const doc = parser.parseFromString(htmlText, 'text/html');
-        doc.querySelectorAll('.sidebar, .top-navbar, #loginOverlay, #triton-hub-overlay').forEach(n => n.remove());
+        doc.querySelectorAll('.sidebar, .top-navbar, #loginOverlay, #triton-hub-overlay, header.system-bar, [class*="system-header"]').forEach(n => n.remove());
         const target = doc.querySelector('main, .content-body, #tritonMainContent') || doc.body;
         return target ? target.innerHTML : htmlText;
       }
 
-    function renderIframeFallback(page) {
-  if (!mainEl) return;
-  mainEl.classList.add('is-spa-view');
-  mainEl.innerHTML = `
-    <div class="spa-frame-wrap">
-      <iframe src="${page}" loading="eager"></iframe>
-    </div>
-  `;
-}
+      function attachIframeCleanup(iframe) {
+        if (!iframe) return;
+        iframe.addEventListener('load', () => {
+          try {
+            const doc = iframe.contentDocument;
+            if (!doc) return;
+            const st = doc.createElement('style');
+            st.textContent = `
+              html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: none !important; background: #f0f9ff !important; }
+              .top-navbar, .sidebar, header.system-bar, [class*="system-header"] { display: none !important; }
+              .container, .main, .page-wrapper, main { max-width: none !important; width: 100% !important; margin: 0 !important; border-radius: 0 !important; }
+            `;
+            doc.head.appendChild(st);
+          } catch (_) {
+            // Cross-origin iframe
+          }
+        }, { once: true });
+      }
 
-const quickAddBtn = document.getElementById('quickAddBtn');
+      function renderIframeFallback(page) {
+        if (!mainEl) return;
+        mainEl.classList.add('is-spa-view');
+        mainEl.innerHTML = `
+          <div class="spa-frame-wrap">
+            <iframe src="${page}" loading="eager"></iframe>
+          </div>
+        `;
+        attachIframeCleanup(mainEl.querySelector('iframe'));
+      }
+
+      async function loadPageIntoMain(page, label, linkEl) {
+        if (!mainEl || !ALLOWED_PAGES.has(page)) return;
+
+        setActiveLink(linkEl);
+        if (titleEl && label) titleEl.textContent = label;
+        ensureBarsVisible();
+
+        if (page === 'index.html' && initialDashboardHtml) {
+          mainEl.classList.remove('is-spa-view');
+          mainEl.innerHTML = initialDashboardHtml;
+          return;
+        }
+
+        mainEl.classList.add('is-spa-view');
+        mainEl.innerHTML = `
+          <div class="spa-frame-wrap" style="display:flex; align-items:center; justify-content:center; color:#002d5c; font-weight:700;">
+            Φόρτωση ${page}...
+          </div>
+        `;
+
+        try {
+          const res = await fetch(page, { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const html = await res.text();
+          if (/Η σελίδα δεν βρέθηκε|Page not found/i.test(html)) {
+            throw new Error('Missing page');
+          }
+          mainEl.innerHTML = `<div class="spa-frame-wrap" style="overflow:auto; padding:0;">${extractBodyContent(html)}</div>`;
+        } catch (_) {
+          renderIframeFallback(page);
+        }
+      }
+
+      const quickAddBtn = document.getElementById('quickAddBtn');
       const quickAddDropdown = document.getElementById('quickAddDropdown');
       if (quickAddBtn && quickAddDropdown) {
         quickAddBtn.addEventListener('click', (e) => {
@@ -575,5 +153,3 @@ const quickAddBtn = document.getElementById('quickAddBtn');
       ensureBarsVisible();
     })();
   </script>
-</body>
-</html>

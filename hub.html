@@ -764,63 +764,24 @@ body {
     border: 1.5px solid #00b4d8;
   }
 </style>  
- <style>  
- :root {
-  --triton-navy: #002d5c;
-  --triton-cyan: #00b4d8;
-  --triton-border: rgba(0, 180, 216, 0.35);
-
-  /* Προσάρμοσέ τα στα ακριβή pixels του Hub σου */
-  --sb-w: 220px;   /* πλάτος αριστερού μενού */
-  --top-h: 56px;   /* ύψος πάνω μπάρας */
-  --bot-h: 36px;   /* ύψος κάτω μπάρας (taskbar) */
-}
-
-#tritonWorkspace {
-  position: fixed;
-  top: var(--top-h);
-  left: var(--sb-w);
-  right: 0;
-  bottom: var(--bot-h);
-  overflow: hidden;
-  pointer-events: none; /* να περνάνε τα κλικ στο Hub όταν δεν έχει παράθυρο */
-}
-
-.triton-win {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  width: calc(100% - 24px);
-  height: calc(100% - 24px);
-  pointer-events: auto;
-  background: #fff;
-  border: 1px solid var(--triton-border);
-  border-radius: 10px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  z-index: 20;
-}
-
-/* Μεγιστοποίηση ΜΟΝΟ μέσα στο διαθέσιμο χώρο — δεν καλύπτει καμία μπάρα */
-.triton-win.maximized {
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 0;
-}
-
-#tritonTaskbar {
-  position: fixed;
-  left: var(--sb-w); /* ή 0 αν θες η κάτω μπάρα να πιάνει όλο το πλάτος */
-  right: 0;
-  bottom: 0;
-  height: var(--bot-h);
-  z-index: 9999;
-}
-</style> 
+<style>
+  /* Κρατάμε χρώματα TRITON (navy + cyan), χωρίς πορτοκαλί */
+  .triton-app-shell {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    grid-template-rows: 56px 1fr 34px;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .triton-topbar { grid-column: 1 / -1; background: #002d5c; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+  .triton-sidebar { grid-row: 2 / 4; background: #081c33; color: #fff; overflow-y: auto; }
+  .triton-main { position: relative; background: #f3f6fa; overflow: hidden; }
+  .triton-view { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: none; background: #fff; }
+  .triton-view.active { display: block; }
+  .triton-tabbar { background: #e6eef7; border-top: 1px solid #cbd9e8; display: flex; align-items: center; gap: 6px; padding: 0 10px; }
+  .triton-tab { border: 0; background: transparent; color: #002d5c; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .triton-tab.active { background: #00b4d8; color: #002d5c; font-weight: 700; }
+</style>
  
 </head>
 <body>
@@ -4000,59 +3961,39 @@ async function saveTenantFormSettings() {
   };
 })();
 </script>
-  
 <script>
-(function () {
-  // 1. Μπλοκάρει ακούσια window.open σε modules του ERP αν ξεφύγει κάποιο παλιό script
-  const nativeOpen = window.open.bind(window);
-  window.open = function (url, target, features) {
-    const u = String(url || '');
-    if (/invoice\.html|pliromi\.html|customers|branches/i.test(u) && typeof window.openTritonWindow === 'function') {
-      const id = u.includes('pliromi') ? 'pliromi' : 'invoice';
-      const title = id === 'pliromi' ? 'Απόδειξη Πληρωμής' : 'Τιμολόγηση';
-      window.openTritonWindow(id, title, u);
-      return null;
+  // Ανοίγει/εναλλάσσει view μέσα στο <main> ΧΩΡΙΣ pop-up και ΧΩΡΙΣ να σβήνει ό,τι γράφεις
+  function switchTritonView(key, title, url) {
+    const main = document.getElementById('tritonMain');
+    const tabbar = document.getElementById('tritonTabbar');
+    if (!main || !tabbar) return;
+
+    let frame = main.querySelector(`iframe[data-view="${key}"]`);
+    if (!frame) {
+      frame = document.createElement('iframe');
+      frame.className = 'triton-view';
+      frame.dataset.view = key;
+      frame.src = url;
+      main.appendChild(frame);
     }
-    return nativeOpen(url, target, features);
-  };
 
-  // 2. Πιάνει τα κλικ σε κουμπιά/links πριν από παλιούς listeners
-  document.addEventListener('click', function (e) {
-    const el = e.target.closest('a, button, [data-url], [data-page], [onclick]');
-    if (!el) return;
+    main.querySelectorAll('.triton-view').forEach(el => el.classList.remove('active'));
+    frame.classList.add('active');
 
-    const raw =
-      el.getAttribute('data-url') ||
-      el.getAttribute('data-page') ||
-      el.getAttribute('href') ||
-      el.getAttribute('onclick') ||
-      '';
-
-    const match = raw.match(/(invoice\.html|pliromi\.html)/i);
-    if (!match) return;
-
-    // Μην πειράζεις κλικ μέσα σε ήδη ανοιχτό iframe/toolbar
-    if (el.closest('.triton-win-actions')) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-
-    const file = match[1].toLowerCase();
-    const isPliromi = file.includes('pliromi');
-    const url = /^https?:\/\//i.test(raw)
-      ? raw.match(/https?:\/\/[^\s'"]+/)?.[0] || ('https://triton-erp.vercel.app/' + file)
-      : 'https://triton-erp.vercel.app/' + file;
-
-    if (typeof window.openTritonWindow === 'function') {
-      window.openTritonWindow(
-        isPliromi ? 'pliromi' : 'invoice',
-        isPliromi ? 'Απόδειξη Πληρωμής' : 'Τιμολόγηση',
-        url
-      );
+    let tab = tabbar.querySelector(`button[data-tab="${key}"]`);
+    if (!tab) {
+      tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'triton-tab';
+      tab.dataset.tab = key;
+      tab.textContent = title;
+      tab.onclick = () => switchTritonView(key, title, url);
+      tabbar.appendChild(tab);
     }
-  }, true);
-})();
+
+    tabbar.querySelectorAll('.triton-tab').forEach(el => el.classList.remove('active'));
+    tab.classList.add('active');
+  }
 </script>
   
 </body>

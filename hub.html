@@ -473,7 +473,7 @@
   <!-- Κρυφό loginOverlay για μελλοντική φάση auth -->
   <div id="loginOverlay" class="hidden" style="display:none;"></div>
 
- <script>
+<script>
     (() => {
       const ALLOWED_PAGES = new Set([
         'customers.html',
@@ -523,7 +523,17 @@
       function extractBodyContent(htmlText) {
         const parser = new DOMParser();
         const doc = parser.parseFromString(htmlText, 'text/html');
-        doc.querySelectorAll('.sidebar, .top-navbar, #loginOverlay, #triton-hub-overlay, header.system-bar, [class*="system-header"]').forEach(n => n.remove());
+
+        doc.querySelectorAll(
+          '.sidebar, .top-navbar, #loginOverlay, #triton-hub-overlay, header, .header, .app-header, .page-header, .topbar, header.system-bar, [class*="system-header"], [class*="topbar"], [class*="header-bar"]'
+        ).forEach(n => n.remove());
+
+        doc.querySelectorAll('div, header, nav').forEach(el => {
+          if (el.children.length <= 4 && /v\d+\.\d+\s*[—-]\s*(ΕΙΣΠΡΑΞΕΙΣ|ΠΛΗΡΩΜΕΣ|ΠΑΡΑΣΤΑΤΙΚΑ)/i.test(el.textContent || '')) {
+            el.remove();
+          }
+        });
+
         const target = doc.querySelector('main, .content-body, #tritonMainContent') || doc.body;
         return target ? target.innerHTML : htmlText;
       }
@@ -537,7 +547,7 @@
             const st = doc.createElement('style');
             st.textContent = `
               html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: none !important; background: #f0f9ff !important; }
-              .top-navbar, .sidebar, header.system-bar, [class*="system-header"] { display: none !important; }
+              .top-navbar, .sidebar, header, .header, .topbar, header.system-bar, [class*="system-header"] { display: none !important; }
               .container, .main, .page-wrapper, main { max-width: none !important; width: 100% !important; margin: 0 !important; border-radius: 0 !important; }
             `;
             doc.head.appendChild(st);

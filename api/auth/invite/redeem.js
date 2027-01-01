@@ -1,4 +1,4 @@
-const ALLOWED_ORIGINS = new Set([
+ const ALLOWED_ORIGINS = new Set([
   'https://sasdfgff.blogspot.com',
   'https://logintriton.blogspot.com',
   'https://triton-erp.vercel.app'
@@ -45,9 +45,10 @@ module.exports = async function handler(req, res) {
 
   try {
     const baseUrl = supabaseUrl.replace(/\/+$/, '');
+    const encodedCode = encodeURIComponent(code);
     const queryUrl =
       `${baseUrl}/rest/v1/tenant_invites` +
-      `?code=eq.${encodeURIComponent(code)}` +
+      `?code=eq.${encodedCode}` +
       `&select=code,tenant_id,expires_at,max_uses,used_count,active&limit=1`;
 
     const r = await fetch(queryUrl, {
@@ -75,25 +76,39 @@ module.exports = async function handler(req, res) {
     const used = Number(invite.used_count ?? 0);
     const max = invite.max_uses == null ? null : Number(invite.max_uses);
     if (max !== null && used >= max) {
-      return res.status(401).json({ valid: false, message: 'Έχει συμπληρωθεί το όριο χρήσεων.' });
+      return res.status(409).json({ valid: false, message: 'Έχει συμπληρωθεί το όριο χρήσεων.' });
     }
 
-    // Προαιρετική αύξηση μετρητή χρήσεων
-    await fetch(`${baseUrl}/rest/v1/tenant_invites?code=eq.${encodeURIComponent(code)}`, {
+    // Ατομικότερη αύξηση μετρητή στη Supabase REST (αποφεύγει race σε διπλό κλικ)
+    const patchUrl =
+      max !== null
+        ? `${baseUrl}/rest/v1/tenant_invites?code=eq.${encodedCode}&active=is.true&used_count=lt.${max}`
+        : `${baseUrl}/rest/v1/tenant_invites?code=eq.${encodedCode}&active=is.true`;
+
+    const patchRes = await fetch(patchUrl, {
       method: 'PATCH',
       headers: {
         apikey: serviceKey,
         Authorization: `Bearer ${serviceKey}`,
         'Content-Type': 'application/json',
-        Prefer: 'return=minimal'
+        Prefer: 'return=representation'
       },
       body: JSON.stringify({ used_count: used + 1 })
-    }).catch(() => {});
+    });
+
+    const updatedRows = await patchRes.json().catch(() => null);
+    if (!patchRes.ok) {
+      return res.status(500).json({ valid: false, message: 'Αποτυχία ενημέρωσης χρήσεων πρόσκλησης.' });
+    }
+
+    if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
+      return res.status(409).json({ valid: false, message: 'Έχει συμπληρωθεί το όριο χρήσεων.' });
+    }
 
     return res.status(200).json({
       valid: true,
       tenant_id: invite.tenant_id,
-      tenant_name: 'TRITON',
+      tenant_name: invite.tenant_name || 'TRITON',
       needs_onboarding: false
     });
   } catch (err) {

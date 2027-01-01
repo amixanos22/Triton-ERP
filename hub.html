@@ -4001,101 +4001,57 @@ async function saveTenantFormSettings() {
 })();
 </script>
   
-  <script>
+<script>
 (function () {
-  const windows = new Map();
-  let zCounter = 30;
-
-  function syncTaskbar() {
-    const bar = document.getElementById('tritonTaskbar');
-    if (!bar) return;
-    bar.innerHTML = '';
-    bar.classList.toggle('has-windows', windows.size > 0);
-
-    windows.forEach((win, id) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'triton-task-btn' + (!win.minimized && win.isTop ? ' active' : '');
-      btn.textContent = (win.minimized ? '⤢ ' : '▣ ') + win.title;
-      btn.onclick = () => restoreTritonWindow(id, true);
-      bar.appendChild(btn);
-    });
-  }
-
-  function focusWindow(id) {
-    const win = windows.get(id);
-    if (!win) return;
-    zCounter += 1;
-    win.el.style.zIndex = String(zCounter);
-    windows.forEach((w) => { w.isTop = false; });
-    win.isTop = true;
-    syncTaskbar();
-  }
-
-  window.minimizeTritonWindow = function (id) {
-    const win = windows.get(id);
-    if (!win) return;
-    win.minimized = true;
-    win.el.classList.add('minimized');
-    syncTaskbar();
-  };
-
-  window.toggleMaximizeTritonWindow = function (id) {
-    const win = windows.get(id);
-    if (!win) return;
-    win.minimized = false;
-    win.el.classList.remove('minimized');
-    win.el.classList.toggle('maximized');
-    focusWindow(id);
-  };
-
-  window.restoreTritonWindow = function (id, maximize = false) {
-    const win = windows.get(id);
-    if (!win) return;
-    win.minimized = false;
-    win.el.classList.remove('minimized');
-    if (maximize) win.el.classList.add('maximized');
-    focusWindow(id);
-  };
-
-  window.closeTritonWindow = function (id) {
-    const win = windows.get(id);
-    if (!win) return;
-    win.el.remove();
-    windows.delete(id);
-    syncTaskbar();
-  };
-
-  window.openTritonWindow = function (id, title, url) {
-    const workspace = document.getElementById('tritonWorkspace');
-    if (!workspace) return;
-
-    if (windows.has(id)) {
-      restoreTritonWindow(id, false);
-      return;
+  // 1. Μπλοκάρει ακούσια window.open σε modules του ERP αν ξεφύγει κάποιο παλιό script
+  const nativeOpen = window.open.bind(window);
+  window.open = function (url, target, features) {
+    const u = String(url || '');
+    if (/invoice\.html|pliromi\.html|customers|branches/i.test(u) && typeof window.openTritonWindow === 'function') {
+      const id = u.includes('pliromi') ? 'pliromi' : 'invoice';
+      const title = id === 'pliromi' ? 'Απόδειξη Πληρωμής' : 'Τιμολόγηση';
+      window.openTritonWindow(id, title, u);
+      return null;
     }
-
-    const el = document.createElement('div');
-    el.className = 'triton-win maximized'; // ανοίγει άνετα γεμίζοντας τον χώρο εργασίας
-    el.dataset.winId = id;
-    el.innerHTML = `
-      <div class="triton-win-bar">
-        <div class="triton-win-title">${title}</div>
-        <div class="triton-win-actions">
-          <button type="button" title="Ελαχιστοποίηση" onclick="minimizeTritonWindow('${id}')">—</button>
-          <button type="button" title="Μεγιστοποίηση / Επαναφορά" onclick="toggleMaximizeTritonWindow('${id}')">□</button>
-          <button type="button" title="Κλείσιμο" onclick="closeTritonWindow('${id}')">×</button>
-        </div>
-      </div>
-      <iframe src="${url}" loading="lazy"></iframe>
-    `;
-
-    el.addEventListener('mousedown', () => focusWindow(id));
-    workspace.appendChild(el);
-
-    windows.set(id, { id, title, url, el, minimized: false, isTop: true });
-    focusWindow(id);
+    return nativeOpen(url, target, features);
   };
+
+  // 2. Πιάνει τα κλικ σε κουμπιά/links πριν από παλιούς listeners
+  document.addEventListener('click', function (e) {
+    const el = e.target.closest('a, button, [data-url], [data-page], [onclick]');
+    if (!el) return;
+
+    const raw =
+      el.getAttribute('data-url') ||
+      el.getAttribute('data-page') ||
+      el.getAttribute('href') ||
+      el.getAttribute('onclick') ||
+      '';
+
+    const match = raw.match(/(invoice\.html|pliromi\.html)/i);
+    if (!match) return;
+
+    // Μην πειράζεις κλικ μέσα σε ήδη ανοιχτό iframe/toolbar
+    if (el.closest('.triton-win-actions')) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+
+    const file = match[1].toLowerCase();
+    const isPliromi = file.includes('pliromi');
+    const url = /^https?:\/\//i.test(raw)
+      ? raw.match(/https?:\/\/[^\s'"]+/)?.[0] || ('https://triton-erp.vercel.app/' + file)
+      : 'https://triton-erp.vercel.app/' + file;
+
+    if (typeof window.openTritonWindow === 'function') {
+      window.openTritonWindow(
+        isPliromi ? 'pliromi' : 'invoice',
+        isPliromi ? 'Απόδειξη Πληρωμής' : 'Τιμολόγηση',
+        url
+      );
+    }
+  }, true);
 })();
 </script>
   

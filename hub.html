@@ -217,7 +217,7 @@
       50% { filter: drop-shadow(0 0 16px rgba(0, 180, 216, 0.75)); }
     }
 
-    .nav-group { display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 2; }
+   .nav-group { display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 2; }
 
     .nav-item {
       display: flex; align-items: center; gap: 12px;
@@ -240,7 +240,8 @@
       padding-left: 15px; max-height: 0; opacity: 0;
       overflow: hidden; transition: 0.3s ease-in-out;
     }
-    .nav-item-container:hover .submenu { max-height: 200px; opacity: 1; margin-top: 5px; }
+    .nav-item-container:hover .submenu,
+    .nav-item-container.is-open .submenu { max-height: 200px; opacity: 1; margin-top: 5px; }
     .submenu-item { display: block; padding: 8px 0; color: #64748b; text-decoration: none; font-size: 0.9rem; transition: 0.2s; }
     .submenu-item:hover { color: #7dd3fc; transform: translateX(5px); }
 
@@ -249,7 +250,6 @@
       padding: 20px; border-radius: 15px; color: white; text-align: center;
       text-decoration: none; font-size: 0.85rem; font-weight: 700;
     }
-
     /* --- MAIN CONTENT --- */
     .main-container { margin-left: 260px; flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .top-navbar {
@@ -368,12 +368,13 @@
     <nav class="nav-group">
       <a href="#summary" data-page="index.html" data-title="Επισκόπηση" class="nav-item is-active">☄️ <span>Συνοπτική Κατάσταση</span></a>
       <a href="#invoices" data-page="invoice.html" data-title="Παραστατικά" class="nav-item">📑 <span>Παραστατικά</span></a>
-      <div class="nav-item-container">
-        <a href="#payments" data-page="history.html" data-title="Πληρωμές" class="nav-item">💎 <span>Πληρωμές</span></a>
-        <div class="submenu">
-          <a href="#eispraxi" data-page="eispraxi.html" data-title="Είσπραξη" class="submenu-item">Είσπραξη</a>
-          <a href="#pliromi" data-page="pliromi.html" data-title="Πληρωμή" class="submenu-item">Πληρωμή</a>
-        </div>
+     <div class="nav-item-container" id="paymentsGroup">
+  <a href="#payments" class="nav-item" id="paymentsToggleBtn">💎 <span>Πληρωμές</span></a>
+  <div class="submenu">
+    <a href="#eispraxi" data-page="eispraxi.html" data-title="Είσπραξη" class="submenu-item">Είσπραξη</a>
+    <a href="#pliromi" data-page="pliromi.html" data-title="Πληρωμή" class="submenu-item">Πληρωμή</a>
+  </div>
+</div>
       </div>
       <a href="#customers" data-page="customers.html" data-title="Πελάτες" class="nav-item">🛸 <span>Πελάτες</span></a>
       <a href="#suppliers" class="nav-item">🏛️ <span>Προμηθευτές</span></a>
@@ -537,39 +538,7 @@
   `;
 }
 
-async function loadPageIntoMain(page, label, linkEl) {
-  if (!mainEl || !ALLOWED_PAGES.has(page)) return;
-
-  setActiveLink(linkEl);
-  if (titleEl && label) titleEl.textContent = label;
-  ensureBarsVisible();
-
-  if (page === 'index.html' && initialDashboardHtml) {
-    mainEl.classList.remove('is-spa-view');
-    mainEl.innerHTML = initialDashboardHtml;
-    return;
-  }
-
-  mainEl.classList.add('is-spa-view');
-  mainEl.innerHTML = `
-    <div class="spa-frame-wrap" style="display:flex; align-items:center; justify-content:center; color:#002d5c; font-weight:700;">
-      Φόρτωση ${page}...
-    </div>
-  `;
-
-  try {
-    const res = await fetch(page, { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const html = await res.text();
-    if (/Η σελίδα δεν βρέθηκε|Page not found/i.test(html)) {
-      throw new Error('Missing page');
-    }
-    mainEl.innerHTML = `<div class="spa-frame-wrap" style="overflow:auto; padding:24px;">${extractBodyContent(html)}</div>`;
-  } catch (_) {
-    renderIframeFallback(page);
-  }
-}
-      const quickAddBtn = document.getElementById('quickAddBtn');
+const quickAddBtn = document.getElementById('quickAddBtn');
       const quickAddDropdown = document.getElementById('quickAddDropdown');
       if (quickAddBtn && quickAddDropdown) {
         quickAddBtn.addEventListener('click', (e) => {
@@ -580,6 +549,16 @@ async function loadPageIntoMain(page, label, linkEl) {
           if (!e.target.closest('.quick-actions-wrapper')) {
             quickAddDropdown.classList.remove('active');
           }
+        });
+      }
+
+      const paymentsToggleBtn = document.getElementById('paymentsToggleBtn');
+      const paymentsGroup = document.getElementById('paymentsGroup');
+      if (paymentsToggleBtn && paymentsGroup) {
+        paymentsToggleBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          paymentsGroup.classList.toggle('is-open');
         });
       }
 

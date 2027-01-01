@@ -2448,30 +2448,24 @@ function bringToFront(el) {
     el.style.zIndex = '10015';
 }
 // ==========================================
+// 5. NAVIGATION & BACKUP (Wrapp-style views)
 // ==========================================
-// 5. NAVIGATION & BACKUP
-// ==========================================
-window.openInvoiceModal   = () => createNewWindow('invoice.html', 'Έκδοση Τιμολογίου', 1350, 900);
-window.openCustomerModal  = () => createNewWindow('customers.html', 'Πελάτες', 1200, 800);
-window.openInventoryModal = () => createNewWindow('inventory.html', 'Αποθήκη & Stock', 1200, 850);
-window.openDashboardModal = () => createNewWindow('dashboard.html', 'Στατιστικά', 1400, 900);
-window.openSupplierModal  = () => createNewWindow('suppliers.html', 'Προμηθευτές', 1200, 800);
-window.openFinancialModal = () => createNewWindow('finance.html', 'Οικονομικά', 1250, 850);
-
-window.downloadBackup = function() {
-    const data = {
-        products: JSON.parse(localStorage.getItem('triton_products')),
-        invoices: JSON.parse(localStorage.getItem('triton_invoices')),
-        customers: JSON.parse(localStorage.getItem('customersDB')),
-        settings: JSON.parse(localStorage.getItem('bizSettings')),
-        date: new Date().toLocaleString()
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `TRITON_BACKUP_${new Date().toISOString().slice(0,10)}.json`;
-    a.click();
+const TRITON_BASE = 'https://triton-erp.vercel.app';
+const openTritonPage = (key, title, file) => {
+  const url = `${TRITON_BASE}/${file}`;
+  if (typeof window.switchTritonView === 'function') {
+    window.switchTritonView(key, title, url);
+  } else {
+    createNewWindow(url, title);
+  }
 };
+
+window.openInvoiceModal   = () => openTritonPage('invoice',   'Έκδοση Τιμολογίου', 'invoice.html');
+window.openCustomerModal  = () => openTritonPage('customers', 'Πελάτες',            'customers.html');
+window.openInventoryModal = () => openTritonPage('inventory', 'Αποθήκη & Stock',   'inventory.html');
+window.openDashboardModal = () => openTritonPage('dashboard', 'Στατιστικά',         'dashboard.html');
+window.openSupplierModal  = () => openTritonPage('suppliers', 'Προμηθευτές',       'suppliers.html');
+window.openFinancialModal = () => openTritonPage('finance',   'Οικονομικά',         'finance.html');
 
  
 // ==========================================

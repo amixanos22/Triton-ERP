@@ -1,14 +1,83 @@
-  <!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="el">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>index.html</title>
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+  <style>
+    /* === ΒΑΣΙΚΟ SETUP ΓΙΑ ΟΛΕΣ ΤΙΣ ΟΘΟΝΕΣ === */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Κύρια containers: απλώνουν παντού με σωστό περιθώριο */
+    .container, .wrapper, main, #app {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 auto;
+      padding: clamp(8px, 2vw, 24px);
+    }
+
+    /* Πίνακες: σκρολάρουν οριζόντια μόνο μέσα στο πλαίσιό τους */
+    .table-wrap, .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    /* === 1. ΚΙΝΗΤΑ (έως 600px) === */
+    @media (max-width: 600px) {
+      body {
+        font-size: 14px;
+      }
+
+      .form-row, .grid, .row {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      input, select, textarea, button {
+        width: 100%;
+        max-width: 100%;
+        font-size: 16px;
+      }
+    }
+
+    /* === 2. TABLET (601px - 1024px) === */
+    @media (min-width: 601px) and (max-width: 1024px) {
+      .grid, .form-row {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+    }
+
+    /* === 3. DESKTOP / LAPTOP & ΜΕΓΑΛΕΣ ΟΘΟΝΕΣ === */
+    @media (min-width: 1025px) {
+      .container, .wrapper, main, #app {
+        padding: 16px 24px;
+      }
+    }
+  </style>
   <style>
     /* Αυτό θα "ξεκλειδώσει" τα κλικ σου αναγκαστικά */
     #loginOverlay.hidden, #loginOverlay[style*="display: none"] {
